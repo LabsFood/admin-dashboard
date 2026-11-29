@@ -268,6 +268,12 @@ function BookingRow({ booking: b }: { booking: Booking }) {
                 Plat à remplacer (allergie)
               </Badge>
             )}
+            {/* Réservé en connaissance de cause (29/11) : rien à faire, mais à savoir. */}
+            {b.allergyCheckReasons?.includes("ALLERGEN_ACKNOWLEDGED") && (
+              <Badge tone="warning" dot>
+                Allergène accepté par le client
+              </Badge>
+            )}
           </p>
           <p className="mt-0.5 truncate font-mono text-xs text-ink-soft">
             {[
@@ -325,10 +331,11 @@ function MiniStat({ label, value }: { label: string; value: string | number }) {
 /**
  * Ce qu'une formule comprend, et ce qui se facture au-delà.
  *
- * Ces trois nombres valent pour tout le réseau : ils décident du prix que le
- * client voit pendant qu'il compose sa réservation
- * (`GET /service-offers/{id}/price` les applique). Les réservations déjà
- * créées gardent leurs montants — changer ces réglages ne récrit pas le passé.
+ * Le plat en plus vaut pour tout le réseau. Les personnes sont la règle d'une formule
+ * que son batch cooker n'a pas réglée : depuis le 29/11 il fixe, formule par formule,
+ * les personnes et les portions comprises et le prix d'une de plus
+ * (`GET /service-offers/{id}/price` applique le tout). Les réservations déjà créées
+ * gardent leurs montants — changer ces réglages ne récrit pas le passé.
  */
 function SupplementsCard() {
   const toast = useToast();
@@ -376,8 +383,9 @@ function SupplementsCard() {
               </p>
             )}
             <p className="mt-1 text-xs leading-relaxed text-ink-soft">
-              Vaut pour les prochaines réservations. Celles déjà créées gardent
-              leurs montants.
+              Pour les personnes, vaut tant que le batch cooker n’a pas fixé les
+              siennes dans sa formule. Les réservations déjà créées gardent leurs
+              montants.
             </p>
           </div>
         </div>
