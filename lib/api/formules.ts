@@ -90,6 +90,14 @@ export interface ChefFormule {
   currency: string;
   shoppingIncluded: boolean;
   shoppingFeeCents: number;
+  /** Ce qui s'applique : réglé par le batch cooker, sinon la règle des réservations (29/11). */
+  supplements?: {
+    includedPersons: number;
+    extraPersonCents: number;
+    /** `null` : portions libres. */
+    includedPortions: number | null;
+    extraPortionCents: number;
+  };
   active: boolean;
   chef: { id: string; displayName: string };
   bookingsCount: number;
