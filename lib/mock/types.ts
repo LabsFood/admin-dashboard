@@ -211,22 +211,6 @@ export interface Candidature {
   createdAt: string;
 }
 
-// ─── Avis / témoignages ──────────────────────────────────────────────────────
-export type AvisService = "batch-cooking" | "atelier" | "kossam";
-
-export interface Avis {
-  id: string;
-  author: string;
-  city: string;
-  rating: number;
-  text: string;
-  service: AvisService;
-  date: string;
-  verified: boolean;
-  published: boolean;
-  source: string;
-}
-
 // ─── Zones de service ────────────────────────────────────────────────────────
 export interface ServiceZone {
   id: string;

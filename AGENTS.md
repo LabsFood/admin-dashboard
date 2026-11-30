@@ -38,12 +38,11 @@ La console est **branchee sur l'API reelle** (`LF-BackEnd`, NestJS + Clerk + Pos
 
 **Reste mocke** (`lib/mock/`) :
 
-- `/avis` (Avis & temoignages) — `lib/mock/avis.ts`, pas encore d'endpoint branche.
 - `/kossam` et `/kossam/[id]` — retires de la nav, routes encore presentes sur mock.
 - `lib/mock/types.ts` fournit encore quelques types d'affichage (ex. `ClientStatus`)
   importes par des pages branchees sur l'API.
 
-Pistes restantes : brancher les avis, supprimer les pages Kossam et le reste de
+Pistes restantes : supprimer les pages Kossam et le reste de
 `lib/mock/`, generer les types depuis `/openapi.json` plutot que les maintenir a la main.
 
 ## Stack
