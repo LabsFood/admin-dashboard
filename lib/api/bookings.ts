@@ -331,13 +331,15 @@ export type ShoppingListStatus =
   | "sent"
   | "update_sent"
   | "final_received"
+  | "final_sent"
   | "frozen";
 
 export const shoppingListStatusLabel: Record<ShoppingListStatus, string> = {
   preparing: "Pas encore envoyée au client",
   sent: "Envoyée, sans réponse du client",
   update_sent: "Mise à jour envoyée, sans nouvelle réponse du client",
-  final_received: "Liste finale reçue du client",
+  final_received: "Coches du client reçues",
+  final_sent: "Version finale envoyée, liste figée",
   frozen: "Figée",
 };
 

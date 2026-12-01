@@ -256,7 +256,7 @@ function FormulesDesBatchCookers() {
                           {euros(o.supplements.extraPersonCents / 100)} par personne
                           {" · "}
                           {o.supplements.includedPortions == null
-                            ? "portions libres"
+                            ? "1 portion par personne"
                             : `${o.supplements.includedPortions} portion${o.supplements.includedPortions > 1 ? "s" : ""} par plat, puis ${euros(o.supplements.extraPortionCents / 100)} par portion`}
                         </p>
                       )}
