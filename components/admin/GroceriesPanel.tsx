@@ -18,7 +18,7 @@ import {
   useGroceryReceiptUrl,
 } from "@/lib/api/groceries";
 import { centimes } from "@/lib/api/money";
-import { formatDateLong } from "@/lib/utils";
+import { formatDateLong, formatTime } from "@/lib/utils";
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Les courses d'une réservation (Recettes lot 6) : le mandat signé et sa
@@ -28,6 +28,9 @@ import { formatDateLong } from "@/lib/utils";
    ───────────────────────────────────────────────────────────────────────────── */
 
 const quand = (iso: string | null | undefined) => (iso ? formatDateLong(iso) : "—");
+/** La date et l'heure : « mardi 1 décembre 2026 à 15:20 ». */
+const quandHeure = (iso: string | null | undefined) =>
+  iso ? `${formatDateLong(iso)} à ${formatTime(iso)}` : "—";
 
 export default function GroceriesPanel({ bookingId }: { bookingId: string }) {
   const query = useBookingGroceries(bookingId);
@@ -99,7 +102,7 @@ export default function GroceriesPanel({ bookingId }: { bookingId: string }) {
           <>
             <Ligne
               label="Message avant les courses"
-              value={`Courses le ${quand(g.notice.shoppingAt)}, annulables jusqu’au ${quand(g.notice.cancelDeadline)}`}
+              value={`Courses le ${quandHeure(g.notice.shoppingAt)}, annulables jusqu’au ${quandHeure(g.notice.cancelDeadline)}`}
             />
             <Ligne
               label="Remise par canal"
@@ -145,7 +148,12 @@ export default function GroceriesPanel({ bookingId }: { bookingId: string }) {
       {g.receiptsSubmittedAt && (
         <div className="mt-4 border-t border-[rgba(0,35,75,0.08)] pt-4">
           <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-navy">
-            Tickets : {centimes(g.receiptsTotalCents ?? 0)} · déposés le {quand(g.receiptsSubmittedAt)}
+            Tickets : {centimes(g.receiptsTotalCents ?? 0)} · déposés le {quandHeure(g.receiptsSubmittedAt)}
+            {g.dueCents != null && g.dueCents !== g.receiptsTotalCents && (
+              <span className="font-normal text-ink-mid">
+                · {g.capture ? "prélevé" : "à prélever"} : <strong className="font-semibold text-navy">{centimes(g.capture?.cents ?? g.dueCents)}</strong>
+              </span>
+            )}
             {g.receipts.map((r, i) => (
               <button
                 key={r.id}
@@ -174,8 +182,10 @@ export default function GroceriesPanel({ bookingId }: { bookingId: string }) {
                   )}
                   {line.contestedAt && (
                     <span className="mt-0.5 block text-[12px] italic text-ink-mid">
-                      Contestée : « {line.contestReason} »
-                      {line.decision && ` — ${line.decision === "upheld" ? "fondée" : "rejetée"}`}
+                      {line.contestedCents ? `Article contesté (${centimes(line.contestedCents)})` : "Ligne contestée"} : « {line.contestReason} »
+                      {line.decision === "upheld" &&
+                        ` — fondée, ${centimes(line.upheldCents ?? line.amountCents)} retirés${line.refundedCents ? ` (${centimes(line.refundedCents)} remboursés)` : ""}`}
+                      {line.decision === "rejected" && " — rejetée"}
                     </span>
                   )}
                 </span>
@@ -237,27 +247,64 @@ function Arbitrage({
   const decide = useDecideGroceryLine();
   const [decision, setDecision] = useState<"upheld" | "rejected">("upheld");
   const [note, setNote] = useState("");
+  // Le montant retiré si la contestation est fondée : l'article contesté par défaut.
+  const [montant, setMontant] = useState<string | null>(null);
+  const defaut = line ? (line.contestedCents ?? line.amountCents) : 0;
+  const saisi = montant === null ? defaut : Math.round(Number(montant.replace(",", ".")) * 100);
+  const montantOk = Number.isFinite(saisi) && saisi > 0 && saisi <= (line?.amountCents ?? 0);
+  const fermer = () => {
+    setNote("");
+    setMontant(null);
+    onClose();
+  };
   return (
     <ConfirmDialog
       open={line !== null}
-      onClose={onClose}
+      onClose={fermer}
       onConfirm={() =>
         line &&
+        (decision === "rejected" || montantOk) &&
         decide.mutate(
-          { bookingId, lineId: line.id, decision, note: note.trim() || undefined },
-          { onSuccess: () => { setNote(""); onClose(); } },
+          {
+            bookingId,
+            lineId: line.id,
+            decision,
+            note: note.trim() || undefined,
+            ...(decision === "upheld" && saisi !== defaut && { upheldCents: saisi }),
+          },
+          { onSuccess: fermer },
         )
       }
       pending={decide.isPending}
       error={decide.isError ? adminErrorMessage(decide.error) : null}
       title={`Trancher « ${line?.label ?? ""} »`}
-      lead="Fondée : la ligne est remboursée au client et reprise sur le virement du batch cooker (ou laissée hors du prélèvement s’il n’a pas eu lieu)."
+      lead="Fondée : seul le montant contesté est remboursé au client et repris sur le virement du batch cooker (ou laissé hors du prélèvement s’il n’a pas eu lieu). Le reste de la ligne reste dû."
       confirmLabel="Enregistrer la décision"
     >
       <div className="mt-3 space-y-2 text-[13px]">
+        {line && (
+          <p className="text-ink-mid">
+            Ligne : {centimes(line.amountCents)} ·{" "}
+            {line.contestedCents
+              ? `le client conteste un article à ${centimes(line.contestedCents)}`
+              : "le client conteste toute la ligne"}
+          </p>
+        )}
         <label className="flex items-center gap-2">
           <input type="radio" checked={decision === "upheld"} onChange={() => setDecision("upheld")} /> Fondée
         </label>
+        {decision === "upheld" && (
+          <label className="ml-6 flex flex-wrap items-center gap-2 text-ink-mid">
+            Montant retiré (€)
+            <input
+              value={montant ?? (defaut / 100).toFixed(2).replace(".", ",")}
+              onChange={(e) => setMontant(e.target.value)}
+              inputMode="decimal"
+              className="input-base w-28 py-1.5 tabular-nums"
+            />
+            {!montantOk && <span className="text-danger">Entre 0,01 € et {line ? centimes(line.amountCents) : "—"}.</span>}
+          </label>
+        )}
         <label className="flex items-center gap-2">
           <input type="radio" checked={decision === "rejected"} onChange={() => setDecision("rejected")} /> Rejetée
         </label>
