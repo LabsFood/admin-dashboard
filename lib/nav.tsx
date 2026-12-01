@@ -149,7 +149,7 @@ export const NAV_SECTIONS: NavSection[] = [
         Icon: Star,
         eyebrow: "Réputation",
         title: "Avis & témoignages",
-        subtitle: "Modération des avis affichés sur le site.",
+        subtitle: "Avis vérifiés des clients sur les batch cookers, et signalements à trancher.",
       },
     ],
   },

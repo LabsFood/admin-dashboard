@@ -4,4 +4,3 @@ export * from "./clients";
 // export * from "./messages";
 // export * from "./demandes";
 export * from "./candidatures";
-export * from "./avis";
