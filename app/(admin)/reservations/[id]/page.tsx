@@ -397,7 +397,9 @@ export default function ReservationDetailPage({
                     : "Calculée depuis les recettes de la prestation"}
                   {b.shoppingByClient
                     ? " · les courses sont à la charge du client"
-                    : " · les courses sont à la charge du batch cooker"}
+                    : b.contract?.deboursMandateAcceptedAt
+                      ? " · achetées par le batch cooker, payées par le client (mandat de débours)"
+                      : " · les courses sont à la charge du batch cooker"}
                 </p>
                 {!b.shoppingByClient && courses.data?.status && (
                   <p className="mt-1.5 flex flex-wrap items-center gap-1 text-[12px] text-ink-mid">

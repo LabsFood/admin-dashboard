@@ -47,9 +47,15 @@ export interface GroceryLine {
   clientApprovedAt: string | null;
   contestedAt: string | null;
   contestReason: string | null;
+  /** Le prix de l'article contesté (un seul article du ticket) ; null : toute la ligne. */
+  contestedCents?: number | null;
   decision: "upheld" | "rejected" | null;
   decidedAt: string | null;
   decisionNote: string | null;
+  /** Ce qu'une contestation fondée retire de la ligne. */
+  upheldCents?: number | null;
+  /** Ce que la carte paie pour cette ligne. */
+  dueCents?: number;
   refundedCents: number;
 }
 
@@ -103,6 +109,8 @@ export interface BookingGroceries {
   lines: GroceryLine[];
   receiptsSubmittedAt: string | null;
   receiptsTotalCents: number | null;
+  /** Ce que la carte paie : lignes avec ticket ou acceptées, moins les contestations fondées. */
+  dueCents?: number | null;
   contestClosesAt: string | null;
   captureDueAt: string | null;
   capture: { at: string; cents: number | null; releasedCents: number | null; safety: boolean } | null;
@@ -169,10 +177,19 @@ export function useDecideGroceryLine() {
       lineId: string;
       decision: "upheld" | "rejected";
       note?: string;
+      /** Fondée : le montant retiré de la ligne ; absent, l'article contesté (ou toute la ligne). */
+      upheldCents?: number;
     }) =>
       apiFetch<BookingGroceries>(
         `/admin/bookings/${input.bookingId}/groceries/lines/${input.lineId}/decision`,
-        { method: "POST", body: { decision: input.decision, note: input.note } },
+        {
+          method: "POST",
+          body: {
+            decision: input.decision,
+            note: input.note,
+            ...(input.decision === "upheld" && input.upheldCents ? { upheldCents: input.upheldCents } : {}),
+          },
+        },
       ),
     onSuccess: (data) => {
       qc.setQueryData([...CLE, "reservation", data.bookingId], data);
