@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { Download, ExternalLink, FileText, Loader2, X } from "lucide-react";
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -13,6 +14,12 @@ import { Download, ExternalLink, FileText, Loader2, X } from "lucide-react";
 
    Une fenêtre modale se ferme de trois façons, et les trois doivent marcher :
    la croix, la touche Échap, et un clic à côté. Il n'y en avait qu'une.
+
+   Rendue dans <body>, comme les aperçus du site client et chef : posée dans
+   la colonne « Pièces du dossier », qui est `sticky`, la fenêtre restait
+   enfermée dans l'empilement de cette colonne. La Topbar (sticky, z-30) passait
+   alors par-dessus : croix cachée, et le clic « à côté » tombait sur la Topbar
+   au lieu du voile.
    ───────────────────────────────────────────────────────────────────────────── */
 
 export interface SignedDoc {
@@ -71,7 +78,7 @@ export default function SignedDocDialog({
     mime.startsWith("image/") ||
     (!mime && ["jpg", "jpeg", "png", "webp", "gif", "avif"].includes(ext));
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-[80] flex flex-col bg-navy/60 p-4 sm:p-8"
       // Un clic sur le fond ferme ; un clic dans la fenêtre ne remonte pas.
@@ -200,6 +207,7 @@ export default function SignedDocDialog({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
