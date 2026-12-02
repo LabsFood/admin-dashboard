@@ -1,140 +1,273 @@
 "use client";
 
 import { useState } from "react";
-import { BadgeCheck, Eye, EyeOff, Star } from "lucide-react";
+import { BadgeCheck, EyeOff, Flag, MessageSquareQuote, Star } from "lucide-react";
 import Badge from "@/components/ui/Badge";
+import EmptyState from "@/components/ui/EmptyState";
 import FilterTabs from "@/components/ui/FilterTabs";
+import ReasonDialog from "@/components/ui/ReasonDialog";
+import StatCard from "@/components/ui/StatCard";
+import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton";
+import { useToast } from "@/components/ui/Toaster";
+import { adminErrorMessage } from "@/lib/api/errors";
+import {
+  HIDE_REASONS,
+  useAdminReviews,
+  useModerateReview,
+  type AdminReview,
+  type HideReason,
+  type ReviewFilter,
+} from "@/lib/api/reviews";
 import { formatDate } from "@/lib/utils";
-import { AVIS, AVIS_SERVICE_LABEL } from "@/lib/mock/avis";
-import type { AvisService } from "@/lib/mock/types";
 
-type Filter = "all" | "published" | "pending" | AvisService;
-
+/*
+ * Avis clients (FLOW-06, CGU art. 9). Un avis est publié dès qu'il est écrit :
+ * la prestation réalisée en est la vérification. La console tranche les
+ * signalements des batch cookers, le plus ancien d'abord : maintenir, ou
+ * masquer avec un motif. Un avis masqué sort de la note ; son auteur et le
+ * batch cooker reçoivent la décision par e-mail.
+ */
 export default function AvisPage() {
-  const [filter, setFilter] = useState<Filter>("all");
-  const [published, setPublished] = useState<Record<string, boolean>>(
-    Object.fromEntries(AVIS.map((a) => [a.id, a.published])),
-  );
+  const [filter, setFilter] = useState<ReviewFilter>("reported");
+  const [page, setPage] = useState(1);
+  const reviews = useAdminReviews(filter, page);
+  const stats = reviews.data?.stats;
 
-  const filtered = AVIS.filter((a) => {
-    if (filter === "all") return true;
-    if (filter === "published") return published[a.id];
-    if (filter === "pending") return !published[a.id];
-    return a.service === filter;
-  });
-
-  const avg = (
-    AVIS.reduce((n, a) => n + a.rating, 0) / AVIS.length
-  ).toFixed(1);
-  const publishedCount = Object.values(published).filter(Boolean).length;
+  const choose = (f: ReviewFilter) => {
+    setFilter(f);
+    setPage(1);
+  };
 
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-        <div className="card flex items-center gap-3 p-4">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-terra/12 text-terra-deep">
-            <Star className="h-5 w-5 fill-current" />
-          </span>
-          <div>
-            <p className="font-display text-2xl font-bold text-navy">{avg}</p>
-            <p className="text-xs uppercase tracking-wide text-ink-soft">
-              Note moyenne
-            </p>
-          </div>
-        </div>
-        <MiniStat label="Avis reçus" value={AVIS.length} />
-        <MiniStat label="Publiés" value={publishedCount} />
-        <MiniStat label="À modérer" value={AVIS.length - publishedCount} />
+        <StatCard
+          Icon={Star}
+          label="Note moyenne"
+          value={stats?.averageRating != null ? stats.averageRating.toLocaleString("fr-FR") : "—"}
+          loading={reviews.isPending}
+        />
+        <StatCard
+          Icon={BadgeCheck}
+          label="Avis publiés"
+          value={stats?.published ?? 0}
+          tone="teal"
+          loading={reviews.isPending}
+        />
+        <StatCard
+          Icon={Flag}
+          label="Signalés"
+          value={stats?.reported ?? 0}
+          tone="terra"
+          loading={reviews.isPending}
+        />
+        <StatCard
+          Icon={EyeOff}
+          label="Masqués"
+          value={stats?.hidden ?? 0}
+          tone="navy"
+          loading={reviews.isPending}
+        />
       </div>
 
-      <FilterTabs<Filter>
+      <FilterTabs<ReviewFilter>
         value={filter}
-        onChange={setFilter}
+        onChange={choose}
         options={[
-          { id: "all", label: "Tous", count: AVIS.length },
-          { id: "pending", label: "À modérer", count: AVIS.length - publishedCount },
-          { id: "published", label: "Publiés", count: publishedCount },
-          { id: "batch-cooking", label: "Batch cooking" },
-          { id: "kossam", label: "Kossam" },
-          { id: "atelier", label: "Atelier" },
+          { id: "reported", label: "Signalés", count: stats?.reported },
+          { id: "published", label: "Publiés" },
+          { id: "hidden", label: "Masqués" },
+          { id: "all", label: "Tous" },
         ]}
       />
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        {filtered.map((a) => (
-          <article
-            key={a.id}
-            className="card flex flex-col p-5"
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <div className="flex items-center gap-1.5">
-                  <p className="font-display text-base font-bold text-navy">
-                    {a.author}
-                  </p>
-                  {a.verified && (
-                    <BadgeCheck className="h-4 w-4 text-info" />
-                  )}
-                </div>
-                <p className="text-xs text-ink-soft tabular-nums">
-                  {a.city} · {formatDate(a.date)} · {a.source}
-                </p>
-              </div>
-              <div className="flex gap-0.5">
-                {Array.from({ length: 5 }).map((_, s) => (
-                  <Star
-                    key={s}
-                    className={`h-4 w-4 ${
-                      s < a.rating
-                        ? "fill-terra text-terra"
-                        : "fill-cream-deep text-cream-deep"
-                    }`}
-                  />
-                ))}
-              </div>
-            </div>
-
-            <p className="mt-3 flex-1 text-sm leading-relaxed text-ink-mid">
-              “{a.text}”
-            </p>
-
-            <div className="mt-4 flex items-center justify-between border-t border-[rgba(0,35,75,0.06)] pt-3">
-              <Badge tone="navy">{AVIS_SERVICE_LABEL[a.service]}</Badge>
+      {reviews.isPending ? (
+        <SkeletonGroup label="Chargement des avis" className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <Skeleton className="h-44" />
+          <Skeleton className="h-44" />
+        </SkeletonGroup>
+      ) : reviews.isError ? (
+        <EmptyState
+          Icon={MessageSquareQuote}
+          title="Les avis n’ont pas pu être chargés"
+          text={adminErrorMessage(reviews.error)}
+        />
+      ) : reviews.data.data.length === 0 ? (
+        <EmptyState
+          Icon={MessageSquareQuote}
+          title={filter === "reported" ? "Aucun avis signalé" : "Aucun avis"}
+          text={
+            filter === "reported"
+              ? "Quand un batch cooker signale un avis, il arrive ici. L’avis reste en ligne jusqu’à votre décision."
+              : "Les avis arrivent après les prestations réalisées : les clients ont 30 jours pour noter."
+          }
+        />
+      ) : (
+        <>
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            {reviews.data.data.map((review) => (
+              <ReviewCard key={review.id} review={review} />
+            ))}
+          </div>
+          {(reviews.data.meta.hasNextPage || page > 1) && (
+            <div className="flex justify-between text-sm font-semibold text-navy">
+              <button disabled={page === 1} onClick={() => setPage((p) => p - 1)} className="disabled:text-ink-soft">
+                ← Précédents
+              </button>
               <button
-                onClick={() =>
-                  setPublished((p) => ({ ...p, [a.id]: !p[a.id] }))
-                }
-                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
-                  published[a.id]
-                    ? "bg-success-soft text-success"
-                    : "bg-cream-deep text-ink-mid hover:bg-warning-soft hover:text-[#9A6E15]"
-                }`}
+                disabled={!reviews.data.meta.hasNextPage}
+                onClick={() => setPage((p) => p + 1)}
+                className="disabled:text-ink-soft"
               >
-                {published[a.id] ? (
-                  <>
-                    <Eye className="h-3.5 w-3.5" /> Publié sur le site
-                  </>
-                ) : (
-                  <>
-                    <EyeOff className="h-3.5 w-3.5" /> Masqué
-                  </>
-                )}
+                Suivants →
               </button>
             </div>
-          </article>
-        ))}
-      </div>
+          )}
+        </>
+      )}
     </div>
   );
 }
 
-function MiniStat({ label, value }: { label: string; value: string | number }) {
+function Stars({ rating }: { rating: number }) {
   return (
-    <div className="card p-4">
-      <p className="font-display text-2xl font-bold text-navy">{value}</p>
-      <p className="mt-0.5 text-xs font-semibold uppercase tracking-[0.1em] text-ink-soft">
-        {label}
-      </p>
-    </div>
+    <span className="flex gap-0.5" role="img" aria-label={`${rating} sur 5`}>
+      {Array.from({ length: 5 }).map((_, s) => (
+        <Star
+          key={s}
+          aria-hidden
+          className={`h-4 w-4 ${s < rating ? "fill-terra text-terra" : "fill-cream-deep text-cream-deep"}`}
+        />
+      ))}
+    </span>
+  );
+}
+
+function ReviewCard({ review }: { review: AdminReview }) {
+  const moderate = useModerateReview();
+  const toast = useToast();
+  const [hiding, setHiding] = useState(false);
+  const pendingReport = !!review.report && !review.report.decidedAt;
+
+  const keep = () =>
+    moderate.mutate(
+      { id: review.id, decision: "keep" },
+      {
+        onSuccess: () =>
+          toast.success(
+            "Avis maintenu",
+            review.report ? "Le batch cooker et l’auteur sont prévenus par e-mail." : undefined,
+          ),
+        onError: (e) => toast.error("La décision a échoué", adminErrorMessage(e)),
+      },
+    );
+
+  return (
+    <article className="card flex flex-col p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="font-display text-base font-bold text-navy">
+            {review.authorFirstName} <span className="text-ink-soft">→</span> {review.chefName}
+          </p>
+          <p className="text-xs tabular-nums text-ink-soft">
+            Prestation {review.bookingReference ?? ""} du {formatDate(review.prestationDate)} ·
+            publié le {formatDate(review.createdAt)}
+          </p>
+        </div>
+        <Stars rating={review.rating} />
+      </div>
+
+      {review.comment ? (
+        <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-ink-mid">
+          “{review.comment}”
+        </p>
+      ) : (
+        <p className="mt-3 text-sm text-ink-soft">Note sans commentaire.</p>
+      )}
+
+      {review.reply && (
+        <p className="mt-3 border-l-2 border-terra pl-3 text-sm text-ink-mid">
+          <span className="font-semibold text-navy">Réponse du batch cooker :</span> {review.reply.body}
+        </p>
+      )}
+
+      {review.report && (
+        <p className="mt-3 rounded-md bg-warning-soft px-3 py-2 text-sm text-ink-mid">
+          <span className="font-semibold text-navy">
+            Signalé par {review.chefName} le {formatDate(review.report.createdAt)}
+          </span>{" "}
+          · {HIDE_REASONS[review.report.reason]}
+          {review.report.detail && <> : « {review.report.detail} »</>}
+        </p>
+      )}
+
+      {review.moderation && (
+        <p className="mt-3 text-xs text-ink-soft">
+          Décision du {formatDate(review.moderation.decidedAt)} :{" "}
+          {review.moderation.reason ? `masqué (${HIDE_REASONS[review.moderation.reason]})` : "maintenu"}
+          {review.moderation.note && <> · « {review.moderation.note} »</>}
+        </p>
+      )}
+
+      <div className="mt-4 flex flex-1 flex-wrap items-end justify-between gap-2 border-t border-[rgba(0,35,75,0.06)] pt-3">
+        <Badge tone={review.status === "hidden" ? "neutral" : pendingReport ? "warning" : "success"}>
+          {review.status === "hidden" ? "Masqué" : pendingReport ? "Signalé, en ligne" : "Publié"}
+        </Badge>
+        <div className="flex gap-2">
+          {(pendingReport || review.status === "hidden") && (
+            <button
+              onClick={keep}
+              disabled={moderate.isPending}
+              className="rounded-md border border-[rgba(0,35,75,0.12)] bg-paper px-3 py-1.5 text-xs font-semibold text-navy hover:bg-cream disabled:opacity-60"
+            >
+              {review.status === "hidden" ? "Republier" : "Maintenir publié"}
+            </button>
+          )}
+          {review.status === "published" && (
+            <button
+              onClick={() => setHiding(true)}
+              className="rounded-md bg-navy px-3 py-1.5 text-xs font-semibold text-white hover:bg-navy-mid"
+            >
+              Masquer avec un motif
+            </button>
+          )}
+        </div>
+      </div>
+
+      <ReasonDialog
+        open={hiding}
+        onClose={() => setHiding(false)}
+        title="Masquer cet avis"
+        lead="L’avis quitte la fiche du batch cooker et sort de sa note. Son auteur reçoit ce texte par e-mail, avec le motif : expliquez ce qui pose problème. Les CGU (art. 9) n’autorisent le retrait que pour ces motifs, jamais parce qu’un avis est négatif."
+        placeholder="Le commentaire porte sur un litige de paiement sans rapport avec la prestation."
+        confirmLabel="Masquer l’avis"
+        pending={moderate.isPending}
+        error={moderate.isError ? adminErrorMessage(moderate.error) : null}
+        codes={(Object.keys(HIDE_REASONS) as HideReason[]).map((code) => ({
+          code,
+          label: HIDE_REASONS[code],
+        }))}
+        onConfirm={(note, extra) => {
+          if (!extra.code) {
+            toast.error("Choisissez un motif", "Les CGU n’autorisent le retrait que pour l’un d’eux.");
+            return;
+          }
+          moderate.mutate(
+            { id: review.id, decision: "hide", reason: extra.code as HideReason, note },
+            {
+              onSuccess: () => {
+                setHiding(false);
+                toast.success(
+                  "Avis masqué",
+                  review.report
+                    ? "L’auteur et le batch cooker sont prévenus par e-mail."
+                    : "Son auteur est prévenu par e-mail.",
+                );
+              },
+            },
+          );
+        }}
+      />
+    </article>
   );
 }

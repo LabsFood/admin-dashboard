@@ -60,7 +60,7 @@ export default function IngredientsALierPage() {
         setProgress({ done: Math.min(names.length, i + UNLINKED_AI_BATCH), total: names.length });
       }
       toast.success(
-        `${created} ingrédient${created > 1 ? "s" : ""} créé${created > 1 ? "s" : ""} par l'IA`,
+        `${created} ingrédient${created > 1 ? "s" : ""} créé${created > 1 ? "s" : ""} par Artemis`,
         [
           linked ? `${linked} rattaché${linked > 1 ? "s" : ""} à une fiche existante` : null,
           ignored ? `${ignored} écarté${ignored > 1 ? "s" : ""}` : null,
@@ -103,7 +103,7 @@ export default function IngredientsALierPage() {
             onClick={() => createAllWithAi(names.data)}
             disabled={Boolean(progress)}
             className="btn btn-primary btn-sm disabled:opacity-55"
-            title="L'IA crée une fiche complète pour chaque nom : rayon, allergènes, régimes, saisons."
+            title="Artemis crée une fiche complète pour chaque nom : rayon, allergènes, régimes, saisons."
           >
             {progress ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
@@ -112,7 +112,7 @@ export default function IngredientsALierPage() {
             )}
             {progress
               ? `${progress.done} / ${progress.total}…`
-              : `Tout créer avec l’IA (${names.data.length})`}
+              : `Tout créer avec Artemis (${names.data.length})`}
           </button>
         )}
       </section>

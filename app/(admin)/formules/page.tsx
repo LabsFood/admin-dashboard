@@ -249,6 +249,17 @@ function FormulesDesBatchCookers() {
                         {" · "}
                         {o.bookingsCount} réservation{o.bookingsCount > 1 ? "s" : ""}
                       </p>
+                      {o.supplements && (
+                        <p className="mt-0.5 text-xs text-ink-soft">
+                          {o.supplements.includedPersons} personne
+                          {o.supplements.includedPersons > 1 ? "s" : ""}, puis{" "}
+                          {euros(o.supplements.extraPersonCents / 100)} par personne
+                          {" · "}
+                          {o.supplements.includedPortions == null
+                            ? "1 portion par personne"
+                            : `${o.supplements.includedPortions} portion${o.supplements.includedPortions > 1 ? "s" : ""} par plat, puis ${euros(o.supplements.extraPortionCents / 100)} par portion`}
+                        </p>
+                      )}
                     </div>
                     <p className="font-display text-lg font-bold text-navy tabular-nums">
                       {euros(Math.round(o.priceCents / 100))}

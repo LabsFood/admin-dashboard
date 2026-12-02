@@ -149,7 +149,7 @@ export const NAV_SECTIONS: NavSection[] = [
         Icon: Star,
         eyebrow: "Réputation",
         title: "Avis & témoignages",
-        subtitle: "Modération des avis affichés sur le site.",
+        subtitle: "Avis vérifiés des clients sur les batch cookers, et signalements à trancher.",
       },
     ],
   },
@@ -183,11 +183,11 @@ export const NAV_SECTIONS: NavSection[] = [
       },
       {
         href: "/budget-ia",
-        label: "Budget IA",
+        label: "Budget Artemis",
         Icon: Bot,
         eyebrow: "Coûts",
-        title: "Budget IA",
-        subtitle: "Ce que coûte l'IA, d'où vient la dépense, et les plafonds qui la bornent.",
+        title: "Budget Artemis",
+        subtitle: "Ce que coûte Artemis, d'où vient la dépense, et les plafonds qui la bornent.",
       },
       {
         href: "/parametres",

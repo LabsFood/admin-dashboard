@@ -91,6 +91,10 @@ export interface Booking {
    * donc sur sa propre ligne, jamais fondu dans le prix.
    */
   shoppingFeeCents?: number | null;
+  /** Les suppléments, à part du prix de la formule : personnes, plats et portions en plus. */
+  extraPersonsCents?: number | null;
+  extraMealsCents?: number | null;
+  extraPortionsCents?: number | null;
   /** Recettes lot 4 : « Courses faites », et le total du ticket si le batch cooker l'a saisi. */
   groceriesValidatedAt?: string | null;
   groceriesAmountCents?: number | null;
@@ -122,8 +126,11 @@ export interface Booking {
   allergyCheck?: "verified" | "unverified";
   /** Les raisons, en codes : jamais l'allergie elle-même dans une liste. */
   allergyCheckReasons?: string[];
-  /** Fiche seulement : les plats qui contiennent un allergène du client, à remplacer. */
-  allergyConflicts?: { mealId: string; allergens: string[] }[];
+  /**
+   * Fiche seulement : les plats qui contiennent un allergène du client. À remplacer,
+   * sauf `acknowledged` : réservés en connaissance de cause (29/11).
+   */
+  allergyConflicts?: { mealId: string; allergens: string[]; acknowledged?: boolean }[];
   /** Lot 3 : à 72 h du début, les plats ne changent plus, sauf par la console (tracé). */
   menuFrozen?: boolean;
   frozenSince?: string;
@@ -324,13 +331,15 @@ export type ShoppingListStatus =
   | "sent"
   | "update_sent"
   | "final_received"
+  | "final_sent"
   | "frozen";
 
 export const shoppingListStatusLabel: Record<ShoppingListStatus, string> = {
   preparing: "Pas encore envoyée au client",
   sent: "Envoyée, sans réponse du client",
   update_sent: "Mise à jour envoyée, sans nouvelle réponse du client",
-  final_received: "Liste finale reçue du client",
+  final_received: "Coches du client reçues",
+  final_sent: "Version finale envoyée, liste figée",
   frozen: "Figée",
 };
 
@@ -375,7 +384,8 @@ export const bookingStatusLabel: Record<BookingStatus, string> = {
   confirmed: "Confirmée",
   shopping: "Courses en cours",
   cooking: "En cuisine",
-  delivered: "Livrée",
+  // « Réalisée », pas « Livrée » : la session a eu lieu, rien n'est livré (29/11).
+  delivered: "Réalisée",
   completed: "Terminée",
   cancelled: "Annulée",
   disputed: "En litige",

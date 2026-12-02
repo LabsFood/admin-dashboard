@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { AlertTriangle, Check, Loader2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -66,7 +67,9 @@ export default function ReasonDialog({
   const ready = trimmed.length >= minLength && !pending;
   const selected = codes?.find((c) => c.code === code);
 
-  return (
+  // Rendue dans <body> : ouverte depuis un parent `sticky` (colonne des pièces
+  // d'une candidature), elle passait sous la Topbar.
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-navy/50 p-4">
       <div
         role="dialog"
@@ -196,6 +199,7 @@ export default function ReasonDialog({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

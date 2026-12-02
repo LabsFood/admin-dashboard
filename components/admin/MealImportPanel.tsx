@@ -126,12 +126,12 @@ export default function MealImportPanel({
 }) {
   const [open, setOpen] = useState(false);
   return (
-    <section className="card flex flex-wrap items-center gap-3 p-4" aria-label="Importer avec l'IA">
+    <section className="card flex flex-wrap items-center gap-3 p-4" aria-label="Importer une recette via Artemis">
       <Sparkles className="h-4 w-4 shrink-0 text-teal" aria-hidden />
       <p className="min-w-0 flex-1 text-sm">
         <span className="block font-semibold text-navy">Partir d&apos;une recette existante</span>
         <span className="block text-xs text-ink-soft">
-          PDF, photos, texte, lien ou simple titre : l&apos;IA remplit le formulaire, vous
+          PDF, photos, texte, lien ou simple titre : Artemis remplit le formulaire, vous
           relisez avant de créer.
         </span>
       </p>
@@ -141,7 +141,7 @@ export default function MealImportPanel({
         className="btn btn-primary btn-sm"
         aria-haspopup="dialog"
       >
-        <Sparkles className="h-3.5 w-3.5" aria-hidden /> Importer avec l&apos;IA
+        <Sparkles className="h-3.5 w-3.5" aria-hidden /> Importer une recette via Artemis
       </button>
       <ImportDialog
         open={open}
@@ -340,7 +340,7 @@ function ImportDialog({
       >
         <div className="flex items-start justify-between gap-3">
           <h2 id="import-dialog-title" className="font-display text-lg font-bold text-navy">
-            Importer une recette avec l&apos;IA
+            Importer une recette via Artemis
           </h2>
           <button
             type="button"
@@ -457,7 +457,7 @@ function ImportDialog({
         ) : (
           <div className="mt-4 space-y-4">
             <ActivityTrail
-              title="Comment l'IA a lu la recette"
+              title="Comment Artemis a lu la recette"
               summary={summary}
               steps={steps}
               open={trailOpen}
@@ -635,7 +635,7 @@ function buildSteps({
       status: created ? "done" : failed ? "error" : "active",
       meta:
         source === "title"
-          ? "Pas de source : l'IA propose une recette classique, entièrement à relire."
+          ? "Pas de source : Artemis propose une recette classique, entièrement à relire."
           : source === "url"
             ? "La page est lue par l'API, comme une source publiée : les étapes seront reformulées."
             : undefined,
@@ -661,7 +661,7 @@ function buildSteps({
       : data?.status === "done"
         ? `Recette lue${trace?.model ? ` par ${trace.model}` : ""}`
         : data?.status === "processing"
-          ? "Lecture par l'IA"
+          ? "Lecture par Artemis"
           : "En attente de lecture",
     status: !data
       ? "pending"
@@ -704,7 +704,7 @@ function buildSteps({
       meta:
         [
           added.length > 0
-            ? `${added.length} ajouté${added.length > 1 ? "s" : ""} par l'IA`
+            ? `${added.length} ajouté${added.length > 1 ? "s" : ""} par Artemis`
             : null,
           toVerify > 0 ? `${toVerify} à vérifier` : null,
         ]
@@ -715,7 +715,7 @@ function buildSteps({
           <>
             {added.length > 0 && (
               <p>
-                Ajoutés à la liste, fiches remplies par l&apos;IA (rayon, allergènes, régimes,
+                Ajoutés à la liste, fiches remplies par Artemis (rayon, allergènes, régimes,
                 saisons), à revoir dans Ingrédients : {added.map((a) => a.name).join(", ")}.
               </p>
             )}
@@ -797,7 +797,7 @@ export function ImportReviewNote({
     >
       <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-teal" aria-hidden />
       <div className="min-w-0 flex-1 space-y-1 text-ink">
-        <p className="font-semibold text-navy">Rempli par l&apos;IA : relisez avant de créer.</p>
+        <p className="font-semibold text-navy">Rempli par Artemis : relisez avant de créer.</p>
         <p className="text-ink-mid">
           {draft.linked} ingrédient{draft.linked > 1 ? "s" : ""} relié
           {draft.linked > 1 ? "s" : ""} à la liste commune
@@ -806,7 +806,7 @@ export function ImportReviewNote({
         </p>
         {draft.suspectedAllergens.length > 0 && (
           <p className="text-ink-mid">
-            Allergènes que l&apos;IA soupçonne :{" "}
+            Allergènes qu&apos;Artemis soupçonne :{" "}
             {draft.suspectedAllergens.map(label).join(", ")}. Ils ne sont pas ajoutés :
             vérifiez qu&apos;ils viennent bien des lignes reliées.
           </p>

@@ -472,7 +472,7 @@ function CompleterAvecIA() {
         if (r.remaining === 0 || r.completed === 0) break;
       }
       toast.success(
-        `${state.done} fiche${state.done > 1 ? "s" : ""} complétée${state.done > 1 ? "s" : ""} par l'IA`,
+        `${state.done} fiche${state.done > 1 ? "s" : ""} complétée${state.done > 1 ? "s" : ""} par Artemis`,
         "Relisez-les avec le filtre « Pas encore relus ».",
       );
     } catch (e) {
@@ -492,8 +492,8 @@ function CompleterAvecIA() {
         <div>
           <p className="flex items-center gap-1 font-semibold text-navy">
             {total} fiche{total > 1 ? "s" : ""} à compléter
-            <InfoPopover label="Que fait l'IA ?">
-              Pour chaque fiche sans rayon ou sans allergènes renseignés, l&apos;IA remplit
+            <InfoPopover label="Que fait Artemis ?">
+              Pour chaque fiche sans rayon ou sans allergènes renseignés, Artemis remplit
               uniquement les champs vides : rayon de la liste en vigueur, allergènes (ou
               « aucun ») et régimes. Un champ déjà saisi n&apos;est jamais modifié. Les recettes
               qui relient ces fiches sont mises à jour ; les fiches restent « pas encore relues ».
@@ -517,7 +517,7 @@ function CompleterAvecIA() {
         ) : (
           <Sparkles className="h-3.5 w-3.5" aria-hidden />
         )}
-        Compléter avec l&apos;IA
+        Compléter avec Artemis
       </button>
     </section>
   );

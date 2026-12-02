@@ -137,6 +137,18 @@ export default function ReservationDetailPage({
   /* Le frais de courses a sa ligne : il entre dans le crédit d'impôt et dans
      l'assiette de la commission, il ne doit pas disparaître dans le prix. */
   const courses_ = money(b.shoppingFeeCents);
+  const conflits = b.allergyConflicts ?? [];
+  const aRemplacer = conflits.filter((c) => !c.acknowledged);
+  const acceptes = conflits.filter((c) => c.acknowledged);
+  const nomsDe = (liste: typeof conflits) =>
+    liste
+      .map((c) => b.meals?.find((m) => m.mealId === c.mealId)?.name ?? "un plat")
+      .join(", ");
+  const supplements = [
+    ["Personnes en plus", b.extraPersonsCents],
+    ["Portions en plus", b.extraPortionsCents],
+    ["Plats en plus", b.extraMealsCents],
+  ] as const;
   const commission = money(b.commissionCents);
   const paye = money(b.paidCents);
 
@@ -240,12 +252,21 @@ export default function ReservationDetailPage({
                 </span>
               )}
             </h3>
-            {(b.allergyConflicts?.length ?? 0) > 0 && (
+            {acceptes.length > 0 && (
+              <p className="mb-3 flex flex-wrap items-center gap-1 rounded-xl bg-warning-soft px-3 py-2 text-[13px] text-navy">
+                <span className="font-semibold">Allergène accepté par le client :</span>
+                {nomsDe(acceptes)}
+                <InfoPopover label="Que veut dire « accepté par le client » ?">
+                  Le client a été prévenu que ce plat contient un allergène déclaré et l’a
+                  réservé quand même, par exemple pour une autre personne. La date de son
+                  accord est gardée sur le plat et dans le journal d’audit.
+                </InfoPopover>
+              </p>
+            )}
+            {aRemplacer.length > 0 && (
               <p className="mb-3 flex flex-wrap items-center gap-1 rounded-xl bg-danger-soft px-3 py-2 text-[13px] text-danger">
                 <span className="font-semibold">À remplacer :</span>
-                {b.allergyConflicts!
-                  .map((c) => b.meals?.find((m) => m.mealId === c.mealId)?.name ?? "un plat")
-                  .join(", ")}
+                {nomsDe(aRemplacer)}
                 <InfoPopover label="Pourquoi ce plat est-il à remplacer ?">
                   Le client a déclaré une allergie après la validation du menu, et ce plat
                   contient l’allergène. Le client ou le batch cooker le remplace depuis son
@@ -376,7 +397,9 @@ export default function ReservationDetailPage({
                     : "Calculée depuis les recettes de la prestation"}
                   {b.shoppingByClient
                     ? " · les courses sont à la charge du client"
-                    : " · les courses sont à la charge du batch cooker"}
+                    : b.contract?.deboursMandateAcceptedAt
+                      ? " · achetées par le batch cooker, payées par le client (mandat de débours)"
+                      : " · les courses sont à la charge du batch cooker"}
                 </p>
                 {!b.shoppingByClient && courses.data?.status && (
                   <p className="mt-1.5 flex flex-wrap items-center gap-1 text-[12px] text-ink-mid">
@@ -579,6 +602,12 @@ export default function ReservationDetailPage({
             </h3>
             <dl className="space-y-1.5 text-[13px]">
               <Row label="Prestation" value={money(b.priceCents) ?? "—"} />
+              {supplements.map(
+                ([label, cents]) =>
+                  (cents ?? 0) > 0 && (
+                    <Row key={label} label={label} value={money(cents) ?? "—"} />
+                  ),
+              )}
               <Row
                 label="Forfait courses"
                 value={
