@@ -66,7 +66,7 @@ export default function Sidebar() {
       <div className="flex h-full w-full flex-col overflow-hidden rounded-2xl bg-navy text-white">
         {/* Logo */}
         <div className="px-5 pb-5 pt-5">
-          <Logo variant="light" />
+          <Logo variant="light" noel />
         </div>
 
         {/* Navigation */}

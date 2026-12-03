@@ -27,7 +27,8 @@ import {
 import Badge from "@/components/ui/Badge";
 import QuoteChefAssignment from "@/components/admin/QuoteChefAssignment";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
-import FilterTabs from "@/components/ui/FilterTabs";
+import FilterSelect from "@/components/ui/FilterSelect";
+import SearchField from "@/components/ui/SearchField";
 import EmptyState from "@/components/ui/EmptyState";
 import { useToast } from "@/components/ui/Toaster";
 import { formatDate } from "@/lib/utils";
@@ -55,6 +56,7 @@ import {
 } from "@/lib/api/quotes";
 import { adminErrorMessage } from "@/lib/api/errors";
 import { useAllergens } from "@/lib/api/referentials";
+import { plie } from "@/lib/plats-recherche";
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Les demandes sur-mesure — `GET /admin/quotes`.
@@ -86,6 +88,25 @@ const quoteError = (error: unknown) =>
     MESSAGES[(error.body as { code?: string } | null)?.code ?? ""]) ||
   adminErrorMessage(error);
 
+/** Ce qu'on retient d'une demande pour la retrouver. */
+const textes = (q: Quote) =>
+  plie(
+    [
+      q.reference,
+      q.title,
+      q.client?.name,
+      q.client?.email,
+      q.client?.phone,
+      q.assignedChef?.displayName,
+      q.address?.city,
+      q.address?.postalCode,
+      q.cuisine,
+      q.occasion,
+    ]
+      .filter(Boolean)
+      .join(" "),
+  );
+
 /* Trois totaux, la commission, les filtres, puis des cartes de 192 px : la page chargée. */
 function DemandesSkeleton() {
   return (
@@ -100,10 +121,9 @@ function DemandesSkeleton() {
       <div className="card h-[70px] p-4">
         <Skeleton className="h-full rounded-[10px]" />
       </div>
-      <div className="flex gap-2 pb-1">
-        {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-[34px] w-24" />
-        ))}
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <Skeleton className="h-10 sm:flex-1" />
+        <Skeleton className="h-10 sm:w-80" />
       </div>
       <div className="space-y-4">
         {[0, 1, 2].map((i) => (
@@ -130,15 +150,29 @@ function Demandes() {
   /** `?d=<id>` : la demande que l'email « un batch cooker est à attribuer » désigne. */
   const pointee = useSearchParams().get("d");
   const [filter, setFilter] = useState<Filter>("all");
+  const [recherche, setRecherche] = useState("");
 
   const toutes = quotes.data ?? [];
+  // Chaque mot compte : « paul nice » trouve la demande de Paul à Nice.
+  const mots = plie(recherche).split(" ").filter(Boolean);
+  const trouvees = toutes.filter((q) => {
+    const t = textes(q);
+    return mots.every((mot) => t.includes(mot));
+  });
+  const cherche = mots.length > 0;
   const counts = toutes.reduce<Record<string, number>>((acc, q) => {
     acc[q.status] = (acc[q.status] ?? 0) + 1;
     return acc;
   }, {});
   const sansChef = toutes.filter(needsChef);
 
-  const filtrees = toutes
+  // Les nombres du filtre suivent la recherche : ils disent ce que chaque choix montrera.
+  const comptes = trouvees.reduce<Record<string, number>>((acc, q) => {
+    acc[q.status] = (acc[q.status] ?? 0) + 1;
+    return acc;
+  }, {});
+
+  const filtrees = trouvees
     .filter((q) =>
       filter === "all" ? true : filter === "needs_chef" ? needsChef(q) : q.status === filter,
     )
@@ -180,19 +214,34 @@ function Demandes() {
 
       <CommissionCard />
 
-      <FilterTabs<Filter>
-        value={filter}
-        onChange={setFilter}
-        options={[
-          { id: "all", label: "Toutes", count: toutes.length },
-          { id: "needs_chef", label: "Sans batch cooker", count: sansChef.length },
-          ...QUOTE_STATUSES.map((s) => ({
-            id: s,
-            label: quoteStatusLabel[s],
-            count: counts[s] ?? 0,
-          })),
-        ]}
-      />
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <SearchField
+          value={recherche}
+          onChange={setRecherche}
+          placeholder="Client, ville, batch cooker, référence…"
+          label="Rechercher une demande"
+          className="w-full sm:flex-1"
+        />
+        <FilterSelect<Filter>
+          label="Filtrer les demandes par état"
+          value={filter}
+          onChange={setFilter}
+          className="w-full sm:w-80"
+          options={[
+            { id: "all", label: "Toutes les demandes", count: trouvees.length },
+            {
+              id: "needs_chef",
+              label: "Sans batch cooker",
+              count: trouvees.filter(needsChef).length,
+            },
+            ...QUOTE_STATUSES.map((s) => ({
+              id: s,
+              label: quoteStatusLabel[s],
+              count: comptes[s] ?? 0,
+            })),
+          ]}
+        />
+      </div>
 
       {quotes.isPending ? (
         <SkeletonGroup className="space-y-4">
@@ -206,11 +255,19 @@ function Demandes() {
         <div className="card">
           <EmptyState
             Icon={MessageSquareText}
-            title={filter === "all" ? "Aucune demande" : "Aucune demande dans cet état"}
+            title={
+              cherche
+                ? "Aucune demande ne correspond"
+                : filter === "all"
+                  ? "Aucune demande"
+                  : "Aucune demande dans cet état"
+            }
             text={
-              filter === "all"
-                ? "Les demandes sur-mesure envoyées depuis le site apparaîtront ici."
-                : "Changez de filtre pour voir les autres."
+              cherche
+                ? "Vérifiez l'orthographe ou changez de filtre."
+                : filter === "all"
+                  ? "Les demandes sur-mesure envoyées depuis le site apparaîtront ici."
+                  : "Changez de filtre pour voir les autres."
             }
           />
         </div>

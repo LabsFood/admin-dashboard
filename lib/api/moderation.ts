@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useApiFetch } from "./client";
+import { enLot } from "@/lib/lot";
 import { unwrapList, unwrapMeta, type Difficulty, type Readiness } from "./catalog";
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -256,6 +257,35 @@ export function useReviewQueue({
   });
 }
 
+/** Au-delà, la recherche de la console ne suffirait plus : elle relève de l'API. */
+const MAX_PAGES = 20;
+
+/**
+ * Toute la file, page après page : `GET /admin/dishes` ne sait pas chercher, la
+ * console cherche donc dans ce qu'elle a reçu. Sous la clé de la file, pour que
+ * relire ou suspendre la rafraîchisse.
+ */
+export function useFullReviewQueue({ review, type }: Pick<ReviewQueueQuery, "review" | "type">) {
+  const apiFetch = useApiFetch();
+  return useQuery({
+    queryKey: [...QUEUE, "tout", { review: review ?? "all", type: type ?? "both" }],
+    queryFn: async () => {
+      const items: ReviewItem[] = [];
+      for (let page = 1; page <= MAX_PAGES; page++) {
+        const params = new URLSearchParams({ page: String(page), limit: "100" });
+        if (review) params.set("review", review);
+        if (type) params.set("type", type);
+        const res = await apiFetch<unknown>(`/admin/dishes?${params}`);
+        items.push(
+          ...unwrapList<unknown>(res, "dishes", "results").map((raw) => toReviewItem(raw, type)),
+        );
+        if (!unwrapMeta(res)?.hasNextPage) break;
+      }
+      return items;
+    },
+  });
+}
+
 /** `GET /admin/chefs/{id}/dishes` — les plats d'un batch cooker. */
 export function useChefDishes(chefProfileId: string | undefined) {
   const apiFetch = useApiFetch();
@@ -371,4 +401,36 @@ export function useMarkReviewed() {
     method: "POST",
     body: { outcome: "ok", ...(note?.trim() ? { note: note.trim() } : {}) },
   }));
+}
+
+const base = (item: Pick<ReviewItem, "id" | "kind">) =>
+  `/admin/${item.kind === "menu" ? "menus" : "dishes"}/${item.id}`;
+
+/** Les mêmes décisions, sur plusieurs lignes : le bilan dit lesquelles ont été refusées. */
+export function useModerationBatch() {
+  const apiFetch = useApiFetch();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      items,
+      decision,
+    }: {
+      items: ReviewItem[];
+      /** `null` : marquer comme relus. Sinon, suspendre avec ce motif. */
+      decision: Omit<ModerationInput, "status"> | null;
+    }) =>
+      enLot(items, (item) =>
+        decision
+          ? apiFetch(`${base(item)}/moderation`, {
+              method: "PATCH",
+              body: { status: "suspended", ...decision },
+            })
+          : apiFetch(`${base(item)}/review`, { method: "POST", body: { outcome: "ok" } }),
+      ),
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: QUEUE });
+      qc.invalidateQueries({ queryKey: ["admin", "chef-dishes"] });
+      qc.invalidateQueries({ queryKey: ["admin", "chef-menus"] });
+    },
+  });
 }

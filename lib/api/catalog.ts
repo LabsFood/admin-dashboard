@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, useApiFetch } from "./client";
+import { enLot } from "@/lib/lot";
 import type { PageMeta } from "./types";
 import { displayQuantity } from "@/lib/recipe-fields";
 
@@ -529,6 +530,32 @@ export function useWithdrawMealOffer() {
       apiFetch<void>(`/admin/meals/${id}/offer`, { method: "DELETE" }),
     [MEALS],
   );
+}
+
+/**
+ * Supprimer ou archiver plusieurs plats, ou plusieurs menus. Un refus (plat déjà
+ * commandé, offre en cours) n'arrête pas les autres : il revient dans le bilan.
+ */
+export function useCatalogBatch(genre: "meals" | "menus") {
+  const apiFetch = useApiFetch();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      items,
+      geste,
+    }: {
+      items: { id: string; nom: string }[];
+      geste: "supprimer" | "archiver";
+    }) =>
+      enLot(items, ({ id }) =>
+        geste === "supprimer"
+          ? apiFetch(`/admin/${genre}/${id}`, { method: "DELETE" })
+          : apiFetch(`/admin/${genre}/${id}`, { method: "PATCH", body: { status: "archived" } }),
+      ),
+    onSettled: () => {
+      for (const key of [MEALS, MENUS, WEEKS]) qc.invalidateQueries({ queryKey: key });
+    },
+  });
 }
 
 /* ── Menus Lab's Food ──────────────────────────────────────────────────────── */
