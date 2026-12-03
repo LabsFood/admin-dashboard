@@ -124,7 +124,7 @@ export default function Topbar() {
           />
           <div className="absolute left-0 top-0 flex h-full w-72 flex-col overflow-y-auto bg-navy text-white">
             <div className="flex items-center justify-between px-5 py-5">
-              <Logo variant="light" />
+              <Logo variant="light" noel />
               <button
                 onClick={() => setDrawerOpen(false)}
                 className="hit flex h-9 w-9 items-center justify-center rounded-full bg-white/10"

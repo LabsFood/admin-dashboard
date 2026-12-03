@@ -21,12 +21,21 @@ import {
 } from "lucide-react";
 import Badge from "@/components/ui/Badge";
 import EmptyState from "@/components/ui/EmptyState";
+import FilterSelect from "@/components/ui/FilterSelect";
 import FilterTabs from "@/components/ui/FilterTabs";
+import SearchField from "@/components/ui/SearchField";
+import { Case, ToutChoisir, useSelection } from "@/components/ui/Selection";
+import ViewToggle, { useVue } from "@/components/ui/ViewToggle";
 import Drawer from "@/components/ui/Drawer";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { useToast } from "@/components/ui/Toaster";
 import MealDrawer from "@/components/admin/MealDrawer";
 import MenuDrawer from "@/components/admin/MenuDrawer";
+import {
+  CaseCarte,
+  CatalogBatchActions,
+  Vignette,
+} from "@/components/admin/CatalogBatchActions";
 import { cn, formatDate } from "@/lib/utils";
 import { countryLabel } from "@/lib/countries";
 import { chercherPlats } from "@/lib/plats-recherche";
@@ -40,6 +49,7 @@ import {
   useMeals,
   useMenuWeeks,
   useUpdateMenuWeek,
+  type LabsFoodMenu,
   type Meal,
   type MealStatus,
   type MenuWeek,
@@ -63,6 +73,26 @@ import { adminErrorMessage } from "@/lib/api/errors";
 type Tab = "plats" | "menus" | "semaines";
 type Filter = "all" | MealStatus;
 
+type Tri = "az" | "za";
+const TRIS: { id: Tri; label: string }[] = [
+  { id: "az", label: "Nom, de A à Z" },
+  { id: "za", label: "Nom, de Z à A" },
+];
+
+/** Ordre alphabétique français : « Éclair » se range à E, « œuf » à O. */
+const alphabetique =
+  <T,>(nom: (x: T) => string, tri: Tri) =>
+  (a: T, b: T) =>
+    (tri === "az" ? 1 : -1) *
+    nom(a).localeCompare(nom(b), "fr", { sensitivity: "base", numeric: true });
+
+/** Les plats d'un menu : ceux que l'API déplie, ou ceux que ses ids désignent. */
+const menuDishes = (menu: LabsFoodMenu, library: Meal[]) =>
+  menu.dishes ??
+  (menu.dishIds ?? [])
+    .map((id) => library.find((m) => m.id === id))
+    .filter((m): m is NonNullable<typeof m> => m !== undefined);
+
 /** Reference stable : `?? []` fabriquerait un tableau neuf a chaque rendu. */
 const NONE: Meal[] = [];
 
@@ -71,6 +101,11 @@ export default function MenusPage() {
   const [filter, setFilter] = useState<Filter>("all");
   // Retour de recette du 26/11 : retrouver un plat dans la bibliothèque.
   const [recherche, setRecherche] = useState("");
+  const [rechercheMenus, setRechercheMenus] = useState("");
+  const [tri, setTri] = useState<Tri>("az");
+  const [triMenus, setTriMenus] = useState<Tri>("az");
+  const [vue, setVue] = useVue("plats");
+  const [vueMenus, setVueMenus] = useVue("menus");
   const [mealId, setMealId] = useState<string | null>(null);
   const [menuId, setMenuId] = useState<string | null>(null);
   /* L'id, pas l'objet : après un PATCH la semaine ouverte doit se relire dans
@@ -103,7 +138,18 @@ export default function MenusPage() {
     filter === "all" ? allMeals : allMeals.filter((m) => m.status === filter),
     recherche,
     (code) => countryLabel(code) || "",
-  );
+  ).sort(alphabetique((m) => m.name, tri));
+  const menusTrouves = chercherPlats(
+    allMenus.map((menu) => ({ menu, name: menu.title, description: menu.pitch })),
+    rechercheMenus,
+    () => "",
+  )
+    .map(({ menu }) => menu)
+    .sort(alphabetique((m) => m.title, triMenus));
+
+  const tiroirOuvert = mealId !== null || menuId !== null || weekId !== null;
+  const choixPlats = useSelection(filtered, tiroirOuvert || tab !== "plats");
+  const choixMenus = useSelection(menusTrouves, tiroirOuvert || tab !== "menus");
 
   // La semaine en cours, telle que l'API la connaît.
   const now = currentIsoWeek();
@@ -232,11 +278,14 @@ export default function MenusPage() {
           }}
           count={allMeals.length}
         >
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="space-y-3">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <FilterTabs<Filter>
                 value={filter}
-                onChange={setFilter}
+                onChange={(f) => {
+                  setFilter(f);
+                  choixPlats.vider();
+                }}
                 options={[
                   { id: "all", label: "Tous les plats", count: allMeals.length },
                   {
@@ -252,25 +301,32 @@ export default function MenusPage() {
                   },
                 ]}
               />
-              <div className="relative w-full sm:w-64">
-                <Search
-                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft"
-                  aria-hidden
-                />
-                <input
-                  type="search"
-                  value={recherche}
-                  onChange={(e) => setRecherche(e.target.value)}
-                  placeholder="Rechercher un plat…"
-                  aria-label="Rechercher un plat par son nom, sa description ou son pays"
-                  maxLength={80}
-                  className="input-base w-full pl-9"
-                />
+              <Link href="/menus/nouveau" className="btn btn-primary shrink-0">
+                <Plus className="h-4 w-4" aria-hidden /> Nouveau plat
+              </Link>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <SearchField
+                value={recherche}
+                onChange={(v) => {
+                  setRecherche(v);
+                  choixPlats.vider();
+                }}
+                placeholder="Rechercher un plat…"
+                label="Rechercher un plat par son nom, sa description ou son pays"
+                className="w-full sm:w-72"
+              />
+              <FilterSelect<Tri>
+                label="Trier les plats"
+                value={tri}
+                onChange={setTri}
+                options={TRIS}
+                className="w-full sm:w-48"
+              />
+              <div className="sm:ml-auto">
+                <ViewToggle value={vue} onChange={setVue} />
               </div>
             </div>
-            <Link href="/menus/nouveau" className="btn btn-primary">
-              <Plus className="h-4 w-4" aria-hidden /> Nouveau plat
-            </Link>
           </div>
 
           {filtered.length === 0 ? (
@@ -281,7 +337,10 @@ export default function MenusPage() {
                 </p>
                 <button
                   type="button"
-                  onClick={() => setRecherche("")}
+                  onClick={() => {
+                    setRecherche("");
+                    choixPlats.vider();
+                  }}
                   className="btn btn-outline btn-sm"
                 >
                   Effacer la recherche
@@ -292,77 +351,160 @@ export default function MenusPage() {
                 Aucun plat dans cet état.
               </p>
             )
-          ) : (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {filtered.map((m) => (
-                <article
-                  key={m.id}
-                  className="card card-hover overflow-hidden text-left"
-                >
-                  <button
-                    type="button"
-                    onClick={() => setMealId(m.id)}
-                    className="block w-full text-left"
-                  >
-                    <div className="relative aspect-[4/3] overflow-hidden bg-cream-deep">
-                      {m.imageUrl ? (
-                        /* eslint-disable-next-line @next/next/no-img-element */
-                        <img
-                          src={m.imageUrl}
-                          alt=""
-                          className="h-full w-full object-cover"
+          ) : vue === "liste" ? (
+            <div className="card overflow-x-auto">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th style={{ width: 48 }}>
+                      <Case
+                        checked={choixPlats.choisis.length === filtered.length}
+                        partielle={choixPlats.choisis.length > 0}
+                        onChange={(oui) => (oui ? choixPlats.tout() : choixPlats.vider())}
+                        label="Sélectionner tous les plats affichés"
+                      />
+                    </th>
+                    <th>Plat</th>
+                    <th>Origine</th>
+                    <th>Préparation</th>
+                    <th>Portions</th>
+                    <th>État</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filtered.map((m) => (
+                    <tr key={m.id}>
+                      <td>
+                        <Case
+                          checked={choixPlats.a(m.id)}
+                          onChange={() => choixPlats.basculer(m.id)}
+                          label={`Sélectionner ${m.name}`}
                         />
-                      ) : (
-                        <span className="flex h-full w-full items-center justify-center text-ink-soft">
-                          <UtensilsCrossed className="h-7 w-7" aria-hidden />
-                        </span>
-                      )}
-                      <div className="absolute left-3 top-3 flex items-center gap-1.5 rounded-md bg-paper/92 px-2 py-1">
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          onClick={() => setMealId(m.id)}
+                          className="flex min-h-10 items-center gap-3 text-left font-semibold text-navy underline-offset-2 hover:underline"
+                        >
+                          <Vignette src={m.imageUrl} />
+                          {m.name}
+                        </button>
+                      </td>
+                      <td className={m.country ? "text-ink-mid" : "text-ink-soft"}>
+                        {countryLabel(m.country) || "À renseigner"}
+                      </td>
+                      <td className="whitespace-nowrap text-ink-mid">{m.prepTime} min</td>
+                      <td className="text-ink-mid">{m.portions ?? "—"}</td>
+                      <td>
                         <Badge tone={catalogTone[m.status]} dot>
                           {catalogLabel[m.status]}
                         </Badge>
-                      </div>
-                      {m.isFeatured && (
-                        <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-navy/85 px-2 py-1 text-xs font-semibold uppercase text-terra-soft">
-                          <Flame className="h-3 w-3" aria-hidden /> Vedette
-                        </span>
-                      )}
-                    </div>
-                    <div className="p-4">
-                      <p className="text-xs uppercase tracking-wide text-terra-ink">
-                        {countryLabel(m.country) || "Origine à renseigner"}
-                      </p>
-                      <h3 className="mt-1 line-clamp-2 font-display text-sm font-bold leading-tight text-navy">
-                        {m.name}
-                      </h3>
-                      {m.description && (
-                        <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-ink-soft">
-                          {m.description}
-                        </p>
-                      )}
-                      <div className="mt-3 flex flex-wrap gap-1">
-                        {m.dietaryTags.slice(0, 3).map((t) => (
-                          <span key={t} className="chip-teal">
-                            {refLabel(diets.data, t)}
-                          </span>
-                        ))}
-                      </div>
-                      <div className="hairline mt-3 flex items-center justify-between border-t pt-2.5 text-xs text-ink-soft">
-                        <span className="inline-flex items-center gap-1">
-                          <Clock className="h-3 w-3" aria-hidden />
-                          {m.prepTime} min
-                        </span>
-                        <span className="inline-flex items-center gap-1">
-                          <UtensilsCrossed className="h-3 w-3" aria-hidden />
-                          {m.portions ?? "—"} portions
-                        </span>
-                      </div>
-                    </div>
-                  </button>
-                </article>
-              ))}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
+          ) : (
+            <>
+              <ToutChoisir
+                n={filtered.length}
+                choisis={choixPlats.choisis.length}
+                nom={{ un: "le plat affiché", plusieurs: "plats affichés" }}
+                onTout={choixPlats.tout}
+                onVider={choixPlats.vider}
+                className="px-1"
+              />
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {filtered.map((m) => (
+                  <article
+                    key={m.id}
+                    className={cn(
+                      "card card-hover relative overflow-hidden text-left",
+                      choixPlats.a(m.id) && "ring-2 ring-navy",
+                    )}
+                  >
+                    <CaseCarte
+                      checked={choixPlats.a(m.id)}
+                      onChange={() => choixPlats.basculer(m.id)}
+                      label={`Sélectionner ${m.name}`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setMealId(m.id)}
+                      className="block w-full text-left"
+                    >
+                      <div className="relative aspect-[4/3] overflow-hidden bg-cream-deep">
+                        {m.imageUrl ? (
+                          /* eslint-disable-next-line @next/next/no-img-element */
+                          <img
+                            src={m.imageUrl}
+                            alt=""
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <span className="flex h-full w-full items-center justify-center text-ink-soft">
+                            <UtensilsCrossed className="h-7 w-7" aria-hidden />
+                          </span>
+                        )}
+                        <div className="absolute bottom-3 left-3 flex items-center gap-1.5 rounded-md bg-paper/92 px-2 py-1">
+                          <Badge tone={catalogTone[m.status]} dot>
+                            {catalogLabel[m.status]}
+                          </Badge>
+                        </div>
+                        {m.isFeatured && (
+                          <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-navy/85 px-2 py-1 text-xs font-semibold uppercase text-terra-soft">
+                            <Flame className="h-3 w-3" aria-hidden /> Vedette
+                          </span>
+                        )}
+                      </div>
+                      <div className="p-4">
+                        <p className="text-xs uppercase tracking-wide text-terra-ink">
+                          {countryLabel(m.country) || "Origine à renseigner"}
+                        </p>
+                        <h3 className="mt-1 line-clamp-2 font-display text-sm font-bold leading-tight text-navy">
+                          {m.name}
+                        </h3>
+                        {m.description && (
+                          <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-ink-soft">
+                            {m.description}
+                          </p>
+                        )}
+                        <div className="mt-3 flex flex-wrap gap-1">
+                          {m.dietaryTags.slice(0, 3).map((t) => (
+                            <span key={t} className="chip-teal">
+                              {refLabel(diets.data, t)}
+                            </span>
+                          ))}
+                        </div>
+                        <div className="hairline mt-3 flex items-center justify-between border-t pt-2.5 text-xs text-ink-soft">
+                          <span className="inline-flex items-center gap-1">
+                            <Clock className="h-3 w-3" aria-hidden />
+                            {m.prepTime} min
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            <UtensilsCrossed className="h-3 w-3" aria-hidden />
+                            {m.portions ?? "—"} portions
+                          </span>
+                        </div>
+                      </div>
+                    </button>
+                  </article>
+                ))}
+              </div>
+            </>
           )}
+
+          <CatalogBatchActions
+            genre="meals"
+            nom={{ un: "plat", plusieurs: "plats" }}
+            lignes={choixPlats.choisis.map((m) => ({ id: m.id, nom: m.name }))}
+            archivables={choixPlats.choisis
+              .filter((m) => m.status !== "archived")
+              .map((m) => ({ id: m.id, nom: m.name }))}
+            onVider={choixPlats.vider}
+          />
         </Section>
       )}
 
@@ -379,7 +521,7 @@ export default function MenusPage() {
           }}
           count={allMenus.length}
         >
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-ink-mid tabular-nums">
               {allMenus.length} menu{allMenus.length > 1 ? "s" : ""} au
               catalogue.
@@ -389,98 +531,220 @@ export default function MenusPage() {
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {allMenus.map((menu) => {
-              const dishes =
-                menu.dishes ??
-                (menu.dishIds ?? [])
-                  .map((id) => allMeals.find((m) => m.id === id))
-                  .filter((m): m is NonNullable<typeof m> => m !== undefined);
-              return (
-                <article
-                  key={menu.id}
-                  className="card card-hover"
-                >
-                  <button
-                    type="button"
-                    onClick={() => setMenuId(menu.id)}
-                    className="block w-full text-left"
-                  >
-                    {menu.imageUrl && (
-                      /* eslint-disable-next-line @next/next/no-img-element */
-                      <img
-                        src={menu.imageUrl}
-                        alt=""
-                        className="aspect-[16/9] w-full object-cover"
+          <div className="flex flex-wrap items-center gap-3">
+            <SearchField
+              value={rechercheMenus}
+              onChange={(v) => {
+                setRechercheMenus(v);
+                choixMenus.vider();
+              }}
+              placeholder="Rechercher un menu…"
+              label="Rechercher un menu par son titre ou sa présentation"
+              className="w-full sm:w-72"
+            />
+            <FilterSelect<Tri>
+              label="Trier les menus"
+              value={triMenus}
+              onChange={setTriMenus}
+              options={TRIS}
+              className="w-full sm:w-48"
+            />
+            <div className="sm:ml-auto">
+              <ViewToggle value={vueMenus} onChange={setVueMenus} />
+            </div>
+          </div>
+
+          {menusTrouves.length === 0 ? (
+            <div className="card flex flex-wrap items-center justify-between gap-3 p-6">
+              <p className="text-sm text-ink-soft">
+                Aucun menu ne correspond à « {rechercheMenus.trim()} ».
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setRechercheMenus("");
+                  choixMenus.vider();
+                }}
+                className="btn btn-outline btn-sm"
+              >
+                Effacer la recherche
+              </button>
+            </div>
+          ) : vueMenus === "liste" ? (
+            <div className="card overflow-x-auto">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th style={{ width: 48 }}>
+                      <Case
+                        checked={choixMenus.choisis.length === menusTrouves.length}
+                        partielle={choixMenus.choisis.length > 0}
+                        onChange={(oui) => (oui ? choixMenus.tout() : choixMenus.vider())}
+                        label="Sélectionner tous les menus affichés"
                       />
-                    )}
-                    <div className="p-5">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <p className="text-xs uppercase tracking-[0.16em] text-terra-ink">
-                            {menu.period ? periodLabel[menu.period] : "Menu"}
-                          </p>
-                          <h3 className="mt-0.5 font-display text-base font-bold leading-tight text-navy">
-                            {menu.title}
-                          </h3>
-                        </div>
+                    </th>
+                    <th>Menu</th>
+                    <th>Moment</th>
+                    <th>Plats</th>
+                    <th>Courses</th>
+                    <th>État</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {menusTrouves.map((menu) => (
+                    <tr key={menu.id}>
+                      <td>
+                        <Case
+                          checked={choixMenus.a(menu.id)}
+                          onChange={() => choixMenus.basculer(menu.id)}
+                          label={`Sélectionner ${menu.title}`}
+                        />
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          onClick={() => setMenuId(menu.id)}
+                          className="flex min-h-10 items-center gap-3 text-left font-semibold text-navy underline-offset-2 hover:underline"
+                        >
+                          <Vignette src={menu.imageUrl} />
+                          {menu.title}
+                        </button>
+                      </td>
+                      <td className="text-ink-mid">
+                        {menu.period ? periodLabel[menu.period] : "—"}
+                      </td>
+                      <td className="text-ink-mid">{menuDishes(menu, allMeals).length}</td>
+                      <td className="whitespace-nowrap text-ink-mid">
+                        {menu.shoppingIncluded ? "Courses incluses" : "Sans courses"}
+                      </td>
+                      <td>
                         <Badge tone={catalogTone[menu.status]} dot>
                           {catalogLabel[menu.status]}
                         </Badge>
-                      </div>
-
-                      {menu.pitch && (
-                        <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-ink-soft">
-                          {menu.pitch}
-                        </p>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <>
+              <ToutChoisir
+                n={menusTrouves.length}
+                choisis={choixMenus.choisis.length}
+                nom={{ un: "le menu affiché", plusieurs: "menus affichés" }}
+                onTout={choixMenus.tout}
+                onVider={choixMenus.vider}
+                className="px-1"
+              />
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {menusTrouves.map((menu) => {
+                  const dishes = menuDishes(menu, allMeals);
+                  return (
+                    <article
+                      key={menu.id}
+                      className={cn(
+                        "card card-hover relative overflow-hidden",
+                        choixMenus.a(menu.id) && "ring-2 ring-navy",
                       )}
-
-                      <div className="mt-4 flex -space-x-2">
-                        {dishes.slice(0, 5).map((m) =>
-                          m.imageUrl ? (
-                            /* eslint-disable-next-line @next/next/no-img-element */
-                            <img
-                              key={m.id}
-                              src={m.imageUrl}
-                              alt=""
-                              className="h-9 w-9 rounded-lg border-2 border-paper object-cover"
-                            />
-                          ) : (
-                            <span
-                              key={m.id}
-                              aria-hidden
-                              className="h-9 w-9 rounded-lg border-2 border-paper bg-cream-deep"
-                            />
-                          ),
-                        )}
-                        {dishes.length > 5 && (
-                          <span className="flex h-9 w-9 items-center justify-center rounded-lg border-2 border-paper bg-cream-deep text-xs font-semibold text-ink-mid tabular-nums">
-                            +{dishes.length - 5}
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="hairline mt-3 flex items-center justify-between border-t pt-3 text-xs text-ink-soft">
-                        <span className="inline-flex items-center gap-1.5">
-                          <UtensilsCrossed
-                            className="h-3.5 w-3.5"
-                            aria-hidden
+                    >
+                      <CaseCarte
+                        checked={choixMenus.a(menu.id)}
+                        onChange={() => choixMenus.basculer(menu.id)}
+                        label={`Sélectionner ${menu.title}`}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setMenuId(menu.id)}
+                        className="block w-full text-left"
+                      >
+                        {menu.imageUrl && (
+                          /* eslint-disable-next-line @next/next/no-img-element */
+                          <img
+                            src={menu.imageUrl}
+                            alt=""
+                            className="aspect-[16/9] w-full object-cover"
                           />
-                          {dishes.length} plat{dishes.length > 1 ? "s" : ""}
-                        </span>
-                        <span className="inline-flex items-center gap-1.5">
-                          <ShoppingBasket className="h-3.5 w-3.5" aria-hidden />
-                          {menu.shoppingIncluded
-                            ? "Courses incluses"
-                            : "Sans courses"}
-                        </span>
-                      </div>
-                    </div>
-                  </button>
-                </article>
-              );
-            })}
-          </div>
+                        )}
+                        <div className={cn("p-5", !menu.imageUrl && "pl-14")}>
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="min-w-0">
+                              <p className="text-xs uppercase tracking-[0.16em] text-terra-ink">
+                                {menu.period ? periodLabel[menu.period] : "Menu"}
+                              </p>
+                              <h3 className="mt-0.5 font-display text-base font-bold leading-tight text-navy">
+                                {menu.title}
+                              </h3>
+                            </div>
+                            <Badge tone={catalogTone[menu.status]} dot>
+                              {catalogLabel[menu.status]}
+                            </Badge>
+                          </div>
+
+                          {menu.pitch && (
+                            <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-ink-soft">
+                              {menu.pitch}
+                            </p>
+                          )}
+
+                          <div className="mt-4 flex -space-x-2">
+                            {dishes.slice(0, 5).map((m) =>
+                              m.imageUrl ? (
+                                /* eslint-disable-next-line @next/next/no-img-element */
+                                <img
+                                  key={m.id}
+                                  src={m.imageUrl}
+                                  alt=""
+                                  className="h-9 w-9 rounded-lg border-2 border-paper object-cover"
+                                />
+                              ) : (
+                                <span
+                                  key={m.id}
+                                  aria-hidden
+                                  className="h-9 w-9 rounded-lg border-2 border-paper bg-cream-deep"
+                                />
+                              ),
+                            )}
+                            {dishes.length > 5 && (
+                              <span className="flex h-9 w-9 items-center justify-center rounded-lg border-2 border-paper bg-cream-deep text-xs font-semibold text-ink-mid tabular-nums">
+                                +{dishes.length - 5}
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="hairline mt-3 flex items-center justify-between border-t pt-3 text-xs text-ink-soft">
+                            <span className="inline-flex items-center gap-1.5">
+                              <UtensilsCrossed
+                                className="h-3.5 w-3.5"
+                                aria-hidden
+                              />
+                              {dishes.length} plat{dishes.length > 1 ? "s" : ""}
+                            </span>
+                            <span className="inline-flex items-center gap-1.5">
+                              <ShoppingBasket className="h-3.5 w-3.5" aria-hidden />
+                              {menu.shoppingIncluded
+                                ? "Courses incluses"
+                                : "Sans courses"}
+                            </span>
+                          </div>
+                        </div>
+                      </button>
+                    </article>
+                  );
+                })}
+              </div>
+            </>
+          )}
+
+          <CatalogBatchActions
+            genre="menus"
+            nom={{ un: "menu", plusieurs: "menus" }}
+            lignes={choixMenus.choisis.map((m) => ({ id: m.id, nom: m.title }))}
+            archivables={choixMenus.choisis
+              .filter((m) => m.status !== "archived")
+              .map((m) => ({ id: m.id, nom: m.title }))}
+            onVider={choixMenus.vider}
+          />
         </Section>
       )}
 
