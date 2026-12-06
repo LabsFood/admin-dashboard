@@ -61,6 +61,22 @@ Pistes restantes : supprimer les pages Kossam et le reste de
 
 Pas de state manager global ni de lib de formulaires.
 
+## Organisation du code
+
+Une page de `app/(admin)/` reste courte : elle lit les donnees et assemble des
+composants. Les morceaux d'un ecran vivent dans un dossier a son nom :
+
+| Ecran | Dossier |
+|-------|---------|
+| Fiche plat Lab's Food | `components/admin/MealForm.tsx` + `meal-form/` |
+| Plats et menus | `components/admin/menus/` |
+| Fiche batch cooker | `components/admin/batchcooker/` |
+| Parametres | `components/admin/parametres/` |
+| Transactions | `components/money/transactions/` |
+
+Viser moins de 500 lignes par fichier. Sous Windows, deux fichiers d'un meme dossier
+ne doivent pas differer que par la casse.
+
 ## Guidelines UI/UX
 
 Toute modification d'ecran suit [`docs/ui-ux-guidelines.md`](docs/ui-ux-guidelines.md) :

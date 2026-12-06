@@ -10,7 +10,7 @@
    ───────────────────────────────────────────────────────────────────────────── */
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useApiFetch } from "./client";
+import { useApiBlob, useApiFetch } from "./client";
 
 export type GroceryStatus =
   | "awaiting_card"
@@ -221,6 +221,25 @@ export function useDisputeRecovered() {
         body: { reference: input.reference },
       }),
     onSuccess: () => qc.invalidateQueries({ queryKey: CLE }),
+  });
+}
+
+/**
+ * `GET /admin/bookings/{id}/documents/debours-mandate` (06/12) : le mandat tel que
+ * le client l'a signé, marqué « Mandat révoqué » une fois les courses annulées.
+ */
+export function useMandatePdf() {
+  const apiBlob = useApiBlob();
+  return useMutation({
+    mutationFn: async ({ bookingId, reference }: { bookingId: string; reference?: string | null }) => {
+      const pdf = await apiBlob(`/admin/bookings/${bookingId}/documents/debours-mandate`);
+      const url = URL.createObjectURL(pdf);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `mandat-debours-${reference ?? bookingId}.pdf`;
+      a.click();
+      URL.revokeObjectURL(url);
+    },
   });
 }
 

@@ -132,3 +132,35 @@ export function useApiFetch() {
     [getToken],
   );
 }
+
+/**
+ * Un fichier de l'API (un PDF), avec le token de session. Pour les documents que
+ * l'API construit à la demande, sans lien signé.
+ */
+export function useApiBlob() {
+  const { getToken } = useAuth();
+
+  return useCallback(
+    async (path: string): Promise<Blob> => {
+      const token = await getToken();
+      let res: Response;
+      try {
+        res = await fetch(`${BASE_URL}${path}`, {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+          signal: AbortSignal.timeout(30_000),
+        });
+      } catch (cause) {
+        throw new ApiError(0, "Impossible de joindre l'API.", cause);
+      }
+      if (!res.ok) {
+        const data = safeJson(await res.text());
+        const message =
+          (data as { message?: string } | null)?.message ??
+          `Requête ${path} échouée (${res.status}).`;
+        throw new ApiError(res.status, message, data);
+      }
+      return res.blob();
+    },
+    [getToken],
+  );
+}

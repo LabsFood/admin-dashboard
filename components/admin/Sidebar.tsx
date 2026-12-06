@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ChefHat, LogOut, ArrowRight } from "lucide-react";
+import { LogOut } from "lucide-react";
 import Logo from "./Logo";
 import { NAV_SECTIONS } from "@/lib/nav";
 import { cn } from "@/lib/utils";
@@ -122,18 +122,9 @@ export default function Sidebar() {
           ))}
         </nav>
 
-        {/* CTA + logout */}
+        {/* Déconnexion. « Nouvelle session » est retiré le 06/12 : une session se
+            réserve côté client, la console n'en crée pas. */}
         <div className="space-y-2 p-4">
-          <Link
-            href="/reservations?nouvelle=1"
-            className="group flex w-full items-center justify-between rounded-lg bg-terra px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-terra-deep"
-          >
-            <span className="flex items-center gap-2">
-              <ChefHat className="h-4 w-4" />
-              Nouvelle session
-            </span>
-            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-          </Link>
           <button
             onClick={handleLogout}
             className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs text-white/55 transition-colors hover:bg-white/5 hover:text-white"
