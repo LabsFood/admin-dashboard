@@ -17,6 +17,7 @@ import {
   Wallet,
   X,
 } from "lucide-react";
+import BlocRib from "@/components/money/BlocRib";
 import Badge from "@/components/ui/Badge";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import EmptyState from "@/components/ui/EmptyState";
@@ -457,14 +458,7 @@ function FicheVersements({
               </div>
               <p className="mt-0.5 text-xs text-ink-mid">
                 {data.chef.tierLabel}
-                {data.chef.city ? ` · ${data.chef.city}` : ""} ·{" "}
-                {data.chef.ibanLast4 ? (
-                  <>
-                    IBAN <span className="font-mono">•••• {data.chef.ibanLast4}</span>
-                  </>
-                ) : (
-                  "IBAN non renseigné"
-                )}
+                {data.chef.city ? ` · ${data.chef.city}` : ""}
               </p>
               {view === "payable" && lines.length > 0 && (
                 <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-ink-mid">
@@ -503,6 +497,21 @@ function FicheVersements({
               </div>
             )}
           </div>
+
+          <BlocRib chefProfileId={chefProfileId} />
+
+          {view === "payable" &&
+            lines.length > 0 &&
+            data.chef.bankAccount?.status !== "verified" && (
+              <p className="mt-4 flex items-start gap-2 rounded-md bg-warning-soft p-3 text-[13px] leading-relaxed text-[#8A6212]">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>
+                  {data.chef.bankAccount
+                    ? "Le RIB de ce batch cooker n’est pas encore validé : vérifiez-le avant de faire le virement."
+                    : "Ce batch cooker n’a pas déposé de RIB : demandez-le-lui dans son espace (page Rémunération) avant de faire le virement."}
+                </span>
+              </p>
+            )}
 
           {blockers.length > 0 && view === "payable" && lines.length > 0 && (
             <p className="mt-4 flex items-start gap-2 rounded-md bg-warning-soft p-3 text-[13px] leading-relaxed text-[#8A6212]">

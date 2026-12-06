@@ -10,7 +10,8 @@
    Aucun import : le module se vérifie seul, hors de Next.
    ───────────────────────────────────────────────────────────────────────────── */
 
-function plie(texte: string): string {
+/** Le texte sans casse, sans accents ni ligatures : pour comparer une recherche. */
+export function plie(texte: string): string {
   return texte
     .normalize("NFD")
     .replace(/\p{Diacritic}/gu, "")

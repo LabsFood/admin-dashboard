@@ -1,7 +1,7 @@
 "use client";
 
 import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import posthog from "posthog-js";
 import {
   AlertTriangle,
@@ -17,7 +17,17 @@ import {
 } from "lucide-react";
 import Badge from "@/components/ui/Badge";
 import EmptyState from "@/components/ui/EmptyState";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import FilterTabs from "@/components/ui/FilterTabs";
+import SearchField from "@/components/ui/SearchField";
+import {
+  ActionGroupee,
+  BarreSelection,
+  BilanRefus,
+  Case,
+  ToutChoisir,
+  useSelection,
+} from "@/components/ui/Selection";
 import ReasonDialog from "@/components/ui/ReasonDialog";
 import { useToast } from "@/components/ui/Toaster";
 import ModerationDrawer from "@/components/admin/ModerationDrawer";
@@ -26,14 +36,17 @@ import { moderatedLabel, moderatedTone, reasonCodeHint, reasonCodeLabel } from "
 import {
   REASON_CODES,
   reviewFlagText,
+  useFullReviewQueue,
   useMarkReviewed,
   useModerate,
-  useReviewQueue,
+  useModerationBatch,
   type ReasonCode,
   type ReviewItem,
   type ReviewKind,
 } from "@/lib/api/moderation";
 import { adminErrorMessage } from "@/lib/api/errors";
+import { compte } from "@/lib/lot";
+import { plie } from "@/lib/plats-recherche";
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Modération du catalogue des batch cookers.
@@ -50,31 +63,96 @@ type Scope = "pending" | "all";
 type KindFilter = "both" | ReviewKind;
 const PAGE_SIZE = 25;
 
+/** Relire ou suspendre n'a de sens que sur une fiche en ligne ; relire, que si elle attend. */
+const aRelire = (i: ReviewItem) => i.status === "published" && !!i.pendingSince;
+const aSuspendre = (i: ReviewItem) => i.status === "published";
+
 export default function ModerationPage() {
+  const toast = useToast();
   const [scope, setScope] = useState<Scope>("pending");
   const [kind, setKind] = useState<KindFilter>("both");
-  const [page, setPage] = useState(1);
+  const [recherche, setRecherche] = useState("");
+  const [pageVoulue, setPage] = useState(1);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [dialogue, setDialogue] = useState<"relire" | "suspendre" | null>(null);
+  const [bilan, setBilan] = useState<{
+    titre: string;
+    refus: { id: string; nom: string; raison: string }[];
+  } | null>(null);
 
-  const queue = useReviewQueue({
-    page,
-    limit: PAGE_SIZE,
+  const queue = useFullReviewQueue({
     review: scope === "pending" ? "pending" : undefined,
     type: kind === "both" ? undefined : kind,
   });
+  const lot = useModerationBatch();
 
-  const items = queue.data?.items ?? [];
-  const meta = queue.data?.meta ?? null;
-  const open = items.find((i) => i.id === openId) ?? null;
+  const toutes = useMemo(() => queue.data ?? [], [queue.data]);
+  const trouvees = useMemo(() => {
+    const q = plie(recherche);
+    return q
+      ? toutes.filter((i) => plie(i.name).includes(q) || plie(i.chefName ?? "").includes(q))
+      : toutes;
+  }, [toutes, recherche]);
 
-  const changeScope = (s: Scope) => {
-    setScope(s);
+  const pages = Math.max(1, Math.ceil(trouvees.length / PAGE_SIZE));
+  const page = Math.min(pageVoulue, pages);
+  const items = trouvees.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const open = toutes.find((i) => i.id === openId) ?? null;
+
+  const selection = useSelection(items, dialogue !== null || openId !== null);
+  const relisibles = selection.choisis.filter(aRelire);
+  const suspendables = selection.choisis.filter(aSuspendre);
+
+  // On n'agit jamais sur une fiche qu'on ne voit plus : changer de vue vide le choix.
+  const changerVue = (geste: () => void) => {
+    geste();
     setPage(1);
+    selection.vider();
   };
-  const changeKind = (k: KindFilter) => {
-    setKind(k);
-    setPage(1);
+  const allerA = (p: number) => {
+    setPage(p);
+    selection.vider();
   };
+
+  function agir(
+    cibles: ReviewItem[],
+    decision: { reason: string; reasonCode?: ReasonCode; notifyChef: boolean } | null,
+  ) {
+    lot.mutate(
+      { items: cibles, decision },
+      {
+        onSuccess: ({ faits, refus }) => {
+          setDialogue(null);
+          selection.vider();
+          const geste = decision ? "suspendue" : "relue";
+          const n = faits.length;
+          const fait = `${compte(n, "fiche")} ${geste}${n > 1 ? "s" : ""}`;
+          if (n > 0) {
+            posthog.capture(
+              decision ? "moderation_items_suspended" : "moderation_items_reviewed",
+              { count: n, notify_chef: decision?.notifyChef },
+            );
+          }
+          if (refus.length === 0) {
+            setBilan(null);
+            toast.success(
+              fait,
+              decision?.notifyChef ? "Les batch cookers reçoivent le motif par email." : undefined,
+            );
+          } else {
+            setBilan({
+              titre: `${fait}, ${refus.length} refusée${refus.length > 1 ? "s" : ""}`,
+              refus: refus.map(({ item, erreur }) => ({
+                id: item.id,
+                nom: item.name,
+                raison: adminErrorMessage(erreur),
+              })),
+            });
+          }
+        },
+      },
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -90,8 +168,8 @@ export default function ModerationPage() {
               {queue.isPending
                 ? "Lecture de la file…"
                 : scope === "pending"
-                  ? `${meta?.total ?? items.length} à relire`
-                  : `${meta?.total ?? items.length} publications`}
+                  ? `${toutes.length} à relire`
+                  : `${toutes.length} publications`}
             </h2>
             <p className="text-sm text-ink-soft">
               {scope === "pending"
@@ -111,7 +189,7 @@ export default function ModerationPage() {
               key={id}
               type="button"
               aria-pressed={scope === id}
-              onClick={() => changeScope(id)}
+              onClick={() => changerVue(() => setScope(id))}
               className={cn(
                 "rounded-md px-4 py-2 text-sm font-semibold transition-colors",
                 scope === id ? "bg-navy text-white" : "text-ink-mid hover:text-navy",
@@ -123,15 +201,28 @@ export default function ModerationPage() {
         </div>
       </section>
 
-      <FilterTabs<KindFilter>
-        value={kind}
-        onChange={changeKind}
-        options={[
-          { id: "both", label: "Plats et menus" },
-          { id: "dish", label: "Plats seuls" },
-          { id: "menu", label: "Menus seuls" },
-        ]}
-      />
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+        <SearchField
+          value={recherche}
+          onChange={(v) => changerVue(() => setRecherche(v))}
+          placeholder="Un plat, un menu, un batch cooker…"
+          label="Rechercher un plat, un menu ou un batch cooker"
+          className="w-full lg:max-w-md lg:flex-1"
+        />
+        <FilterTabs<KindFilter>
+          value={kind}
+          onChange={(k) => changerVue(() => setKind(k))}
+          options={[
+            { id: "both", label: "Plats et menus" },
+            { id: "dish", label: "Plats seuls" },
+            { id: "menu", label: "Menus seuls" },
+          ]}
+        />
+      </div>
+
+      {bilan && (
+        <BilanRefus titre={bilan.titre} refus={bilan.refus} onFermer={() => setBilan(null)} />
+      )}
 
       {queue.isError ? (
         <section className="card p-6">
@@ -151,6 +242,19 @@ export default function ModerationPage() {
             </div>
           ))}
         </SkeletonGroup>
+      ) : items.length === 0 && recherche.trim() ? (
+        <div className="card flex flex-wrap items-center justify-between gap-3 p-6">
+          <p className="text-sm text-ink-soft">
+            Aucune fiche ne correspond à « {recherche.trim()} ».
+          </p>
+          <button
+            type="button"
+            onClick={() => changerVue(() => setRecherche(""))}
+            className="btn btn-outline btn-sm"
+          >
+            Effacer la recherche
+          </button>
+        </div>
       ) : items.length === 0 ? (
         <section className="card">
           <EmptyState
@@ -165,35 +269,45 @@ export default function ModerationPage() {
         </section>
       ) : (
         <>
+          <ToutChoisir
+            n={items.length}
+            choisis={selection.choisis.length}
+            nom={{ un: "la fiche affichée", plusieurs: "fiches affichées" }}
+            onTout={selection.tout}
+            onVider={selection.vider}
+            className="px-4"
+          />
           <ul className="space-y-2">
             {items.map((item, i) => (
               <QueueRow
                 key={item.id || i}
                 item={item}
+                choisi={selection.a(item.id)}
+                onChoisir={() => selection.basculer(item.id)}
                 onOpen={() => setOpenId(item.id)}
               />
             ))}
           </ul>
 
-          {meta && meta.totalPages > 1 && (
+          {pages > 1 && (
             <nav
               aria-label="Pagination de la file"
               className="flex items-center justify-between"
             >
               <p className="text-[13px] text-ink-soft tabular-nums">
-                Page {meta.page} sur {meta.totalPages} · {meta.total} au total
+                Page {page} sur {pages} · {trouvees.length} au total
               </p>
               <div className="flex gap-2">
                 <button
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  disabled={!meta.hasPreviousPage}
+                  onClick={() => allerA(page - 1)}
+                  disabled={page <= 1}
                   className="btn btn-outline btn-sm"
                 >
                   <ChevronLeft className="h-3 w-3" aria-hidden /> Précédent
                 </button>
                 <button
-                  onClick={() => setPage((p) => p + 1)}
-                  disabled={!meta.hasNextPage}
+                  onClick={() => allerA(page + 1)}
+                  disabled={page >= pages}
                   className="btn btn-outline btn-sm"
                 >
                   Suivant <ChevronRight className="h-3 w-3" aria-hidden />
@@ -201,11 +315,93 @@ export default function ModerationPage() {
               </div>
             </nav>
           )}
+
+          {selection.choisis.length > 0 && (
+            <BarreSelection
+              texte={`${compte(selection.choisis.length, "fiche")} sélectionnée${selection.choisis.length > 1 ? "s" : ""}`}
+              onVider={selection.vider}
+            >
+              <ActionGroupee
+                onClick={() => setDialogue("relire")}
+                disabled={relisibles.length === 0}
+              >
+                <ShieldCheck className="h-3 w-3" aria-hidden /> Marquer relues ({relisibles.length})
+              </ActionGroupee>
+              <ActionGroupee
+                danger
+                onClick={() => setDialogue("suspendre")}
+                disabled={suspendables.length === 0}
+              >
+                <EyeOff className="h-3 w-3" aria-hidden /> Suspendre ({suspendables.length})
+              </ActionGroupee>
+            </BarreSelection>
+          )}
         </>
       )}
 
       <ModerationDrawer item={open} onClose={() => setOpenId(null)} />
+
+      <ConfirmDialog
+        open={dialogue === "relire"}
+        onClose={() => setDialogue(null)}
+        onConfirm={() => agir(relisibles, null)}
+        title={`Marquer ${compte(relisibles.length, "fiche")} comme relue${relisibles.length > 1 ? "s" : ""} ?`}
+        lead="Elles quittent la file. Elles y reviennent si leur auteur les modifie."
+        detail="Vérifiez que les allergènes ont bien été regardés sur chacune."
+        confirmLabel="Marquer comme relues"
+        pending={lot.isPending}
+        error={lot.isError ? adminErrorMessage(lot.error) : null}
+      >
+        <ListeNoms items={relisibles} />
+      </ConfirmDialog>
+
+      {/* Montée à l'ouverture : un motif écrit pour un autre lot ne revient pas. */}
+      {dialogue === "suspendre" && (
+        <ReasonDialog
+          open
+          onClose={() => setDialogue(null)}
+          title={`Suspendre ${compte(suspendables.length, "fiche")}`}
+          lead="Elles quittent le public immédiatement. Chaque batch cooker concerné lit ce même motif mot pour mot : il doit valoir pour toutes."
+          placeholder="Les allergènes déclarés ne correspondent pas aux ingrédients de la recette."
+          confirmLabel={suspendables.length > 1 ? "Tout suspendre" : "Suspendre"}
+          pending={lot.isPending}
+          error={lot.isError ? adminErrorMessage(lot.error) : null}
+          codes={REASON_CODES.map((code) => ({
+            code,
+            label: reasonCodeLabel[code],
+            hint: reasonCodeHint[code],
+          }))}
+          notify={{
+            label: "Prévenir les batch cookers par email",
+            hint: "Un email par fiche suspendue.",
+            defaultOn: true,
+          }}
+          onConfirm={(reason, extra) =>
+            agir(suspendables, {
+              reason,
+              ...(extra.code ? { reasonCode: extra.code as ReasonCode } : {}),
+              notifyChef: extra.notify,
+            })
+          }
+        >
+          <ListeNoms items={suspendables} />
+        </ReasonDialog>
+      )}
     </div>
+  );
+}
+
+/** Ce sur quoi on s'apprête à agir, nom par nom. */
+function ListeNoms({ items }: { items: ReviewItem[] }) {
+  return (
+    <ul className="mt-3 max-h-48 space-y-1 overflow-y-auto rounded-md bg-cream-soft px-3 py-2.5 text-[13px] text-navy">
+      {items.map((i) => (
+        <li key={i.id}>
+          {i.name}
+          {i.chefName && <span className="text-ink-soft"> · {i.chefName}</span>}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -213,9 +409,13 @@ export default function ModerationPage() {
 
 function QueueRow({
   item,
+  choisi,
+  onChoisir,
   onOpen,
 }: {
   item: ReviewItem;
+  choisi: boolean;
+  onChoisir: () => void;
   onOpen: () => void;
 }) {
   const toast = useToast();
@@ -294,10 +494,9 @@ function QueueRow({
   }
 
   return (
-    <li
-      className="card p-4"
-    >
+    <li className={cn("card p-4", choisi && "bg-cream-soft")}>
       <div className="flex flex-wrap items-center gap-4">
+        <Case checked={choisi} onChange={onChoisir} label={`Sélectionner ${item.name}`} />
         {/*
          * La vignette revient : la ligne porte `imageUrl` depuis le 17/10. Un
          * contenu sans photo garde son icône plutôt qu'un cadre vide — c'est

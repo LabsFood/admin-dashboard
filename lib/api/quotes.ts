@@ -242,7 +242,7 @@ export function useSetCommission() {
 export const MAX_COMMISSION_BPS = 5000;
 
 /** Le crédit d'impôt services à la personne : la moitié du prix client. */
-const TAX_CREDIT_BPS = 5000;
+export const TAX_CREDIT_BPS = 5000;
 
 /**
  * Du net au prix client — le calcul de l'API (`priceOffer`) : la commission est

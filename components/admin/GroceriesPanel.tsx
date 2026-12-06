@@ -16,6 +16,7 @@ import {
   useDisputeFault,
   useDisputeRecovered,
   useGroceryReceiptUrl,
+  useMandatePdf,
 } from "@/lib/api/groceries";
 import { centimes } from "@/lib/api/money";
 import { formatDateLong, formatTime } from "@/lib/utils";
@@ -35,6 +36,7 @@ const quandHeure = (iso: string | null | undefined) =>
 export default function GroceriesPanel({ bookingId }: { bookingId: string }) {
   const query = useBookingGroceries(bookingId);
   const receipt = useGroceryReceiptUrl();
+  const mandatePdf = useMandatePdf();
   const [arbitrage, setArbitrage] = useState<GroceryLine | null>(null);
   const g = query.data;
 
@@ -75,6 +77,30 @@ export default function GroceriesPanel({ bookingId }: { bookingId: string }) {
               : "—"
           }
         />
+        {g.mandate && (
+          // Le PDF reste consultable après l'annulation des courses (06/12), marqué révoqué.
+          <div>
+            <dt className="text-[11px] uppercase tracking-[0.14em] text-ink-soft">Document</dt>
+            <dd className="flex flex-wrap items-center gap-2 text-ink">
+              <button
+                type="button"
+                onClick={() => mandatePdf.mutate({ bookingId })}
+                disabled={mandatePdf.isPending}
+                className="inline-flex items-center gap-1 font-semibold text-navy underline underline-offset-2 disabled:opacity-50"
+              >
+                <FileText className="h-3.5 w-3.5" aria-hidden /> Mandat de débours (PDF)
+              </button>
+              {g.cancelled && (
+                <Badge tone="warning">Révoqué le {quand(g.cancelled.at)}</Badge>
+              )}
+            </dd>
+            {mandatePdf.isError && (
+              <p role="alert" className="mt-1 text-[12px] text-danger">
+                {adminErrorMessage(mandatePdf.error)}
+              </p>
+            )}
+          </div>
+        )}
         {g.mandate && (
           <Ligne
             label="Preuve"

@@ -6,10 +6,8 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
   ArrowLeft,
-  Ban,
+  CalendarClock,
   CalendarRange,
-  CheckCircle2,
-  Crown,
   Flame,
   Home,
   Mail,
@@ -21,15 +19,14 @@ import {
   ShieldCheck,
   StickyNote,
   Trash2,
-  Wallet,
   X,
+  type LucideIcon,
 } from "lucide-react";
-import Badge from "@/components/ui/Badge";
 import { useToast } from "@/components/ui/Toaster";
 import { adminErrorMessage } from "@/lib/api/errors";
 import RoleEditor from "@/components/admin/RoleEditor";
-import { cn, euros } from "@/lib/utils";
-import { clientTone, clientLabel } from "@/lib/status";
+import { cn } from "@/lib/utils";
+import { activityLine, shortDate } from "@/components/admin/clients/activite";
 import { useClient, useUpdateClient } from "@/lib/api/admin";
 import WriteToUserButton from "@/components/admin/WriteToUserButton";
 import DeleteAccountButton from "@/components/admin/DeleteAccountButton";
@@ -38,7 +35,6 @@ import { toClientView, type ClientView } from "@/lib/api/adapt";
 import { ApiError } from "@/lib/api/client";
 import InfoPopover from "@/components/ui/InfoPopover";
 import { useAllergens } from "@/lib/api/referentials";
-import type { ClientStatus } from "@/lib/mock/types";
 
 const DASH = "—";
 
@@ -106,23 +102,13 @@ export default function ClientDetailPage() {
     );
   }
 
-  // Monté une fois la donnée résolue → le statut optimiste s'initialise depuis
-  // les props, sans synchronisation par effet.
   return <ClientDetail id={params.id} client={toClientView(data)} />;
 }
 
 function ClientDetail({ id, client }: { id: string; client: ClientView }) {
-  const update = useUpdateClient(id);
-  const [status, setStatus] = useState<ClientStatus>(client.status);
   const [editingPrefs, setEditingPrefs] = useState(false);
   const noPrefs =
     PREFS.every((p) => client[p.key].length === 0) && client.householdSize == null;
-
-  const changeStatus = (next: ClientStatus) => {
-    const prev = status;
-    setStatus(next);
-    update.mutate({ status: next }, { onError: () => setStatus(prev) });
-  };
 
   return (
     <div className="space-y-6">
@@ -151,9 +137,7 @@ function ClientDetail({ id, client }: { id: string; client: ClientView }) {
               <p className="mt-3 font-display text-xl font-bold">
                 {client.name}
               </p>
-              <Badge tone={clientTone[status]} className="mt-2">
-                {clientLabel[status]}
-              </Badge>
+              <ActivityHero client={client} />
               <div className="mt-4 w-full space-y-2 text-left text-xs text-white/70">
                 <p className="flex items-center gap-2">
                   <Mail className="h-3.5 w-3.5 text-terra-soft" />
@@ -175,12 +159,12 @@ function ClientDetail({ id, client }: { id: string; client: ClientView }) {
             <KpiBox
               Icon={CalendarRange}
               label="Sessions"
-              value={client.ordersCount ?? DASH}
+              value={client.sessionsCount ?? DASH}
             />
             <KpiBox
-              Icon={Wallet}
-              label="Dépensé"
-              value={client.totalSpent != null ? euros(client.totalSpent) : DASH}
+              Icon={CalendarClock}
+              label="Dernière session"
+              value={client.lastSessionAt ? shortDate(client.lastSessionAt) : DASH}
             />
             <KpiBox
               Icon={Flame}
@@ -221,60 +205,6 @@ function ClientDetail({ id, client }: { id: string; client: ClientView }) {
                   <p className="text-xs text-ink-soft">Aucune préférence renseignée.</p>
                 )}
               </>
-            )}
-          </section>
-
-          {/* Actions */}
-          <section className="card p-5">
-            <h4 className="mb-3 flex items-center justify-between font-display text-base font-bold text-navy">
-              Actions
-              {update.isPending && (
-                <span className="text-xs font-normal uppercase tracking-wide text-ink-soft">
-                  Enregistrement…
-                </span>
-              )}
-            </h4>
-            <div className="space-y-2">
-              {status !== "vip" && (
-                <ActionButton
-                  Icon={Crown}
-                  label="Passer en VIP"
-                  tone="terra"
-                  disabled={update.isPending}
-                  onClick={() => changeStatus("vip")}
-                />
-              )}
-              {status === "inactive" ? (
-                <ActionButton
-                  Icon={CheckCircle2}
-                  label="Réactiver le client"
-                  tone="success"
-                  disabled={update.isPending}
-                  onClick={() => changeStatus("active")}
-                />
-              ) : (
-                <ActionButton
-                  Icon={Ban}
-                  label="Suspendre le client"
-                  tone="danger"
-                  disabled={update.isPending}
-                  onClick={() => changeStatus("inactive")}
-                />
-              )}
-              {status !== "active" && status !== "inactive" && (
-                <ActionButton
-                  Icon={CheckCircle2}
-                  label="Marquer comme actif"
-                  tone="success"
-                  disabled={update.isPending}
-                  onClick={() => changeStatus("active")}
-                />
-              )}
-            </div>
-            {update.isError && (
-              <p className="mt-2 text-xs text-danger">
-                Échec de la mise à jour du statut.
-              </p>
             )}
           </section>
 
@@ -340,38 +270,19 @@ function ClientDetail({ id, client }: { id: string; client: ClientView }) {
   );
 }
 
-function ActionButton({
-  Icon,
-  label,
-  tone,
-  onClick,
-  disabled,
-}: {
-  Icon: typeof Wallet;
-  label: string;
-  tone: "terra" | "success" | "danger" | "neutral";
-  onClick: () => void;
-  disabled?: boolean;
-}) {
-  const tones: Record<typeof tone, string> = {
-    terra: "text-terra-deep hover:border-terra/40 hover:bg-terra/5",
-    success: "text-success hover:border-success/40 hover:bg-success-soft/50",
-    danger: "text-danger hover:border-danger/40 hover:bg-danger-soft/50",
-    neutral: "text-ink-mid hover:border-navy/30 hover:bg-cream-soft",
-  };
+/** Sous le nom : la même ligne de faits que dans la liste des clients. */
+function ActivityHero({ client }: { client: ClientView }) {
+  const line = activityLine(client);
+  if (!line) return null;
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
+    <p
       className={cn(
-        "flex w-full items-center gap-2.5 rounded-xl border border-[rgba(0,35,75,0.1)] px-3.5 py-2.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50",
-        tones[tone],
+        "mt-1.5 text-xs",
+        line.relance ? "font-semibold text-terra-soft" : "text-white/70",
       )}
     >
-      <Icon className="h-4 w-4" />
-      {label}
-    </button>
+      {line.text}
+    </p>
   );
 }
 
@@ -380,7 +291,7 @@ function KpiBox({
   label,
   value,
 }: {
-  Icon: typeof Wallet;
+  Icon: LucideIcon;
   label: string;
   value: string | number;
 }) {

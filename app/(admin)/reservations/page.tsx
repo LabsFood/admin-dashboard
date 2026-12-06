@@ -39,6 +39,8 @@ import {
 } from "@/lib/api/bookings";
 import { useToast } from "@/components/ui/Toaster";
 import { adminErrorMessage } from "@/lib/api/errors";
+import { useBookingIssues } from "@/lib/api/signalements";
+import { Signalements } from "@/components/admin/reservations/Signalements";
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Les réservations — `GET /admin/bookings`.
@@ -50,9 +52,12 @@ import { adminErrorMessage } from "@/lib/api/errors";
 
    La recherche, elle, reste locale : l'API n'a pas de `?q=`. L'écran le dit —
    elle ne porte que sur la page affichée.
+
+   « Signalées » (06/12) : les prestations qu'un batch cooker a signalées, et la
+   décision de l'équipe. Ce n'est pas un statut : l'onglet a sa propre liste.
    ───────────────────────────────────────────────────────────────────────────── */
 
-type Filter = "all" | BookingStatus;
+type Filter = "all" | "issues" | BookingStatus;
 
 const PAR_PAGE = 25;
 
@@ -61,10 +66,11 @@ export default function ReservationsPage() {
   const [page, setPage] = useState(1);
   const [recherche, setRecherche] = useState("");
 
+  const signalees = useBookingIssues("open");
   const query = useBookings({
     page,
     limit: PAR_PAGE,
-    status: filter === "all" ? undefined : filter,
+    status: filter === "all" || filter === "issues" ? undefined : filter,
   });
 
   const lignes = query.data?.data ?? [];
@@ -108,7 +114,9 @@ export default function ReservationsPage() {
     <div className="space-y-6">
       <div className="grid grid-cols-3 gap-3 lg:gap-4">
         <MiniStat
-          label={filter === "all" ? "Réservations" : bookingStatusLabel[filter]}
+          label={
+            filter === "all" || filter === "issues" ? "Réservations" : bookingStatusLabel[filter]
+          }
           value={query.isPending ? "…" : total}
         />
         <MiniStat
@@ -129,6 +137,11 @@ export default function ReservationsPage() {
           onChange={changerFiltre}
           options={[
             { id: "all", label: "Toutes" },
+            {
+              id: "issues",
+              label: "Signalées",
+              count: signalees.data?.counts.open || undefined,
+            },
             ...BOOKING_STATUSES.map((s) => ({ id: s, label: bookingStatusLabel[s] })),
           ]}
         />
@@ -147,7 +160,9 @@ export default function ReservationsPage() {
         </div>
       </div>
 
-      {query.isPending ? (
+      {filter === "issues" ? (
+        <Signalements />
+      ) : query.isPending ? (
         <SkeletonGroup className="space-y-3">
           {[0, 1, 2, 3].map((i) => (
             <div key={i} className="card h-20 p-4">

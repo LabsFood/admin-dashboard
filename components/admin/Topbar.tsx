@@ -124,7 +124,7 @@ export default function Topbar() {
           />
           <div className="absolute left-0 top-0 flex h-full w-72 flex-col overflow-y-auto bg-navy text-white">
             <div className="flex items-center justify-between px-5 py-5">
-              <Logo variant="light" />
+              <Logo variant="light" noel />
               <button
                 onClick={() => setDrawerOpen(false)}
                 className="hit flex h-9 w-9 items-center justify-center rounded-full bg-white/10"
@@ -135,7 +135,7 @@ export default function Topbar() {
             <nav className="flex-1 px-3 pb-6">
               {NAV_SECTIONS.map((section) => (
                 <div key={section.label} className="mb-4">
-                  <p className="px-3 pb-1.5 text-xs uppercase tracking-[0.18em] text-white/35">
+                  <p className="px-3 pb-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-terra-soft">
                     {section.label}
                   </p>
                   <ul className="space-y-0.5">

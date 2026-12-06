@@ -96,6 +96,12 @@ export interface ChefPayouts {
     city: string | null;
     tierLabel: string;
     ibanLast4: string | null;
+    /** Le RIB déposé par le batch cooker : le compte du virement. */
+    bankAccount: {
+      status: "pending" | "verified" | "rejected";
+      ibanCountry: string;
+      ibanLast4: string;
+    } | null;
     /** Vide quand l'autofacture peut être émise. */
     statementBlockers: StatementBlocker[];
   };
