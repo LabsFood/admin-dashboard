@@ -20,7 +20,14 @@ const REFUS: Record<string, string> = {
  * compte (422 `CHEF_NOT_ASSIGNABLE`). Changer de batch cooker retire l'offre que
  * le précédent avait en attente : elle part avec lui.
  */
-export default function QuoteChefAssignment({ quote }: { quote: Quote }) {
+export default function QuoteChefAssignment({
+  quote,
+  className,
+}: {
+  quote: Quote;
+  /** Le cadre autour : la carte de demande le pose dans son panneau « prochaine étape ». */
+  className?: string;
+}) {
   const toast = useToast();
   const update = useUpdateQuote();
   // La même requête pour toutes les cartes de la page : une seule part.
@@ -51,10 +58,10 @@ export default function QuoteChefAssignment({ quote }: { quote: Quote }) {
     );
 
   return (
-    <div className="mt-4 border-t border-[rgba(0,35,75,0.08)] pt-3">
+    <div className={className}>
       <label className="block">
         <span className="field-label flex items-center gap-1.5">
-          <ChefHat className="h-3.5 w-3.5" aria-hidden /> Batch cooker affecté
+          <ChefHat className="h-3.5 w-3.5" aria-hidden /> Batch cooker
           {update.isPending && <Loader2 className="h-3 w-3 animate-spin" aria-hidden />}
         </span>
         <select
@@ -63,7 +70,7 @@ export default function QuoteChefAssignment({ quote }: { quote: Quote }) {
           disabled={update.isPending || chefs.isPending}
           className="input-base"
         >
-          <option value="">Personne pour l&apos;instant</option>
+          <option value="">Choisir un batch cooker</option>
           {horsListe && assigned && (
             <option value={assigned.userId}>{assigned.displayName} (hors réseau)</option>
           )}
