@@ -135,7 +135,7 @@ export default function Topbar() {
             <nav className="flex-1 px-3 pb-6">
               {NAV_SECTIONS.map((section) => (
                 <div key={section.label} className="mb-4">
-                  <p className="px-3 pb-1.5 text-xs uppercase tracking-[0.18em] text-white/35">
+                  <p className="px-3 pb-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-terra-soft">
                     {section.label}
                   </p>
                   <ul className="space-y-0.5">
