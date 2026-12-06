@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  keepPreviousData,
   useMutation,
   useQuery,
   useQueryClient,
@@ -13,9 +14,10 @@ import type {
   ChefApplicationDetail,
   ChefApplicationRow,
   ChefApplicationsQuery,
+  ClientActivityFilter,
+  ClientCounts,
   ClientProfile,
   ClientProfilePatch,
-  ClientStatus,
   Me,
   Paginated,
   Role,
@@ -25,7 +27,10 @@ import type { ChefTier } from "./chefs";
 /* ── Clients (client_profiles) ─────────────────────────────────────────────── */
 
 export interface ClientsQuery {
-  status?: ClientStatus;
+  /** Jamais réservé, a déjà réservé, sans nouvelles depuis 3 mois. */
+  activity?: ClientActivityFilter;
+  /** Nom ou e-mail, cherché par l'API dans toute la base. */
+  search?: string;
   page?: number;
   limit?: number;
   /**
@@ -37,26 +42,33 @@ export interface ClientsQuery {
 }
 
 /**
- * `GET /admin/clients` — liste paginée des profils clients.
+ * `GET /admin/clients` — une page de clients.
  *
- * La réponse est l'enveloppe `{ data, meta }` : sans `page`/`limit`, l'API
- * applique ses valeurs par défaut (page 1, 20 éléments) et `meta.total` porte
- * le nombre réel de clients.
+ * Filtre et recherche sont faits par l'API sur toute la base ; `meta` décrit
+ * la page, `counts` donne les compteurs des onglets (toute la base, même
+ * recherche). Sans `page`/`limit`, l'API sert la page 1 de 20 clients.
  */
-export function useClients({ status, page, limit, enabled }: ClientsQuery = {}) {
+export function useClients({ activity, search, page, limit, enabled }: ClientsQuery = {}) {
   const apiFetch = useApiFetch();
 
   const params = new URLSearchParams();
-  if (status) params.set("status", status);
+  if (activity) params.set("activity", activity);
+  const q = search?.trim();
+  if (q) params.set("search", q);
   if (page != null) params.set("page", String(page));
   if (limit != null) params.set("limit", String(limit));
   const qs = params.toString();
   const query = qs ? `?${qs}` : "";
 
   return useQuery({
-    queryKey: ["clients", { status: status ?? "all", page, limit }],
-    queryFn: () => apiFetch<Paginated<AdminClientRow>>(`/admin/clients${query}`),
+    queryKey: ["clients", { activity: activity ?? "all", search: q ?? "", page, limit }],
+    queryFn: () =>
+      apiFetch<Paginated<AdminClientRow> & { counts?: ClientCounts }>(
+        `/admin/clients${query}`,
+      ),
     enabled: enabled ?? true,
+    // Changer de page ou de filtre garde la liste affichée jusqu'à la suivante.
+    placeholderData: keepPreviousData,
   });
 }
 
