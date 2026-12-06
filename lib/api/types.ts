@@ -45,8 +45,34 @@ export type ClientStatus = "vip" | "active" | "prospect" | "inactive";
  * pas celui du compte — d'où le besoin de garder les deux.
  */
 export interface AdminClientRow {
-  user: NonNullable<ClientProfile["user"]> & { avatarUrl?: string | null };
+  user: NonNullable<ClientProfile["user"]> & {
+    avatarUrl?: string | null;
+    /** Date d'inscription du compte. */
+    createdAt?: string;
+  };
   clientProfile: ClientProfile | null;
+  /** Ce que le client a fait, calculé par l'API à partir des réservations. */
+  activity?: ClientActivity;
+}
+
+/**
+ * Les sessions d'un client : réservations payées (confirmée et au-delà), ni
+ * annulées ni en litige. `lastSessionAt` peut être à venir.
+ */
+export interface ClientActivity {
+  sessionsCount: number;
+  lastSessionAt: string | null;
+}
+
+/** Filtre « activité » de `GET /admin/clients`. */
+export type ClientActivityFilter = "booked" | "never" | "dormant";
+
+/** Combien de clients chaque filtre trouve, pour la même recherche. */
+export interface ClientCounts {
+  all: number;
+  booked: number;
+  never: number;
+  dormant: number;
 }
 
 /** Une ligne de `GET /admin/users` : un compte de n'importe quel rôle. */
@@ -61,6 +87,8 @@ export interface AdminUserRow extends Me {
 export interface ClientProfile {
   id: string;
   userId: string;
+  /** Sur `GET /admin/clients/{id}` seulement. */
+  activity?: ClientActivity;
   dietaryPreferences: string[];
   /**
    * Les 14 allergènes réglementaires, par code : données de santé. Déclarées par

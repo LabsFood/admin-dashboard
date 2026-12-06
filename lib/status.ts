@@ -5,7 +5,6 @@ import type {
   KossamStatus,
   CandidatureStatus,
   PaymentStatus,
-  ClientStatus,
 } from "@/lib/mock/types";
 
 /* Correspondance statut → couleur de badge, centralisée. */
@@ -43,20 +42,6 @@ export const paymentLabel: Record<PaymentStatus, string> = {
   pending: "Paiement en attente",
   paid: "Payé",
   refunded: "Remboursé",
-};
-
-export const clientTone: Record<ClientStatus, BadgeTone> = {
-  vip: "terra",
-  active: "success",
-  prospect: "info",
-  inactive: "neutral",
-};
-
-export const clientLabel: Record<ClientStatus, string> = {
-  vip: "VIP",
-  active: "Actif",
-  prospect: "Prospect",
-  inactive: "Inactif",
 };
 
 /* Rôle applicatif (`users.role`) — RBAC côté API. */

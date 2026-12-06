@@ -1,4 +1,4 @@
-import type { AdminClientRow, ClientProfile, ClientStatus, Role } from "./types";
+import type { AdminClientRow, ClientProfile, Role } from "./types";
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Adaptation `client_profiles` (API) → modèle d'affichage de la console.
@@ -15,9 +15,9 @@ import type { AdminClientRow, ClientProfile, ClientStatus, Role } from "./types"
    profil est un vrai compte, il s'affiche avec ce qu'on sait de lui et dit ce
    qui manque, plutôt que de promettre une fiche qui répondra 404.
 
-   Restent absents de l'API en lecture : l'adresse, le foyer, le CA et le
-   nombre de sessions. Les deux premiers sont pourtant acceptés en écriture par
-   `PATCH /admin/clients/{id}` — demande n° 6 au backend.
+   Depuis le 05/12/2026, plus de statut « Prospect », « VIP »… saisi à la
+   main : chaque client montre ses sessions (nombre, dernière date), que l'API
+   calcule à partir des réservations.
    ───────────────────────────────────────────────────────────────────────────── */
 
 export interface ClientView {
@@ -30,7 +30,6 @@ export interface ClientView {
   phone: string | null;
   /** Rôle applicatif (`users.role`), source de vérité RBAC. */
   role: Role;
-  status: ClientStatus;
   dietaryPreferences: string[];
   /** Codes des 14 allergènes. Vides dans la liste : l'API ne les y envoie pas. */
   allergies: string[];
@@ -48,16 +47,16 @@ export interface ClientView {
   address: string | null;
   /** Adultes + enfants, `null` si l'API ne renseigne ni l'un ni l'autre. */
   householdSize: number | null;
-  /** Date de création du profil (`client_profiles.created_at`). */
+  /** Inscription : date du compte dans la liste, du profil sur la fiche. */
   createdAt: string | null;
   /** `false` quand la personne n'a pas encore enregistré ses goûts. */
   hasProfile: boolean;
   /** Photo de profil du compte, `null` quand il n'y en a pas. */
   avatarUrl: string | null;
-  // ── Champs non fournis par l'API (placeholder « — ») ──────────────────────
-  ordersCount: number | null;
-  totalSpent: number | null;
-  lastOrderAt: string | null;
+  /** Réservations payées, passées ou à venir ; `null` si l'API ne l'a pas dit. */
+  sessionsCount: number | null;
+  /** Début de la dernière session, peut-être à venir. */
+  lastSessionAt: string | null;
 }
 
 /**
@@ -77,6 +76,7 @@ export function rowToClientView(row: AdminClientRow): ClientView {
       kitchenNotes: null,
     }),
     user: row.user,
+    activity: row.activity,
   });
   return {
     ...vue,
@@ -84,6 +84,7 @@ export function rowToClientView(row: AdminClientRow): ClientView {
     userId: row.user.id,
     hasProfile: row.clientProfile !== null,
     avatarUrl: row.user.avatarUrl ?? null,
+    createdAt: row.user.createdAt ?? vue.createdAt,
   };
 }
 
@@ -97,7 +98,6 @@ export function toClientView(p: ClientProfile): ClientView {
     email: p.user?.email ?? "",
     phone: p.user?.phone ?? null,
     role: p.user?.role ?? "client",
-    status: p.status ?? "prospect",
     dietaryPreferences: p.dietaryPreferences ?? [],
     allergies: p.allergies ?? [],
     customAllergies: p.customAllergies ?? [],
@@ -112,9 +112,8 @@ export function toClientView(p: ClientProfile): ClientView {
     address: formatAddress(p),
     householdSize: householdSize(p),
     createdAt: p.createdAt ?? null,
-    ordersCount: null,
-    totalSpent: null,
-    lastOrderAt: null,
+    sessionsCount: p.activity?.sessionsCount ?? null,
+    lastSessionAt: p.activity?.lastSessionAt ?? null,
   };
 }
 
