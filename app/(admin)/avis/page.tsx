@@ -7,6 +7,7 @@ import EmptyState from "@/components/ui/EmptyState";
 import FilterTabs from "@/components/ui/FilterTabs";
 import ReasonDialog from "@/components/ui/ReasonDialog";
 import StatCard from "@/components/ui/StatCard";
+import ViewToggle, { useVue, type Vue } from "@/components/ui/ViewToggle";
 import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toaster";
 import { adminErrorMessage } from "@/lib/api/errors";
@@ -32,6 +33,7 @@ export default function AvisPage() {
   const [page, setPage] = useState(1);
   const reviews = useAdminReviews(filter, page);
   const stats = reviews.data?.stats;
+  const [vue, setVue] = useVue("avis");
 
   const choose = (f: ReviewFilter) => {
     setFilter(f);
@@ -70,16 +72,21 @@ export default function AvisPage() {
         />
       </div>
 
-      <FilterTabs<ReviewFilter>
-        value={filter}
-        onChange={choose}
-        options={[
-          { id: "reported", label: "Signalés", count: stats?.reported },
-          { id: "published", label: "Publiés" },
-          { id: "hidden", label: "Masqués" },
-          { id: "all", label: "Tous" },
-        ]}
-      />
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <FilterTabs<ReviewFilter>
+          value={filter}
+          onChange={choose}
+          options={[
+            { id: "reported", label: "Signalés", count: stats?.reported },
+            { id: "published", label: "Publiés" },
+            { id: "hidden", label: "Masqués" },
+            { id: "all", label: "Tous" },
+          ]}
+        />
+        <div className="sm:ml-auto">
+          <ViewToggle value={vue} onChange={setVue} />
+        </div>
+      </div>
 
       {reviews.isPending ? (
         <SkeletonGroup label="Chargement des avis" className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -104,11 +111,30 @@ export default function AvisPage() {
         />
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            {reviews.data.data.map((review) => (
-              <ReviewCard key={review.id} review={review} />
-            ))}
-          </div>
+          {vue === "cartes" ? (
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              {reviews.data.data.map((review) => (
+                <ReviewItem key={review.id} review={review} vue="cartes" />
+              ))}
+            </div>
+          ) : (
+            <div className="card overflow-hidden">
+              <div
+                aria-hidden
+                className={`hidden border-b border-[rgba(0,35,75,0.06)] px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.06em] text-ink-soft lg:grid ${LIST_COLS}`}
+              >
+                <span>Client → batch cooker</span>
+                <span>Note</span>
+                <span>Commentaire</span>
+                <span className="text-right">Statut et action</span>
+              </div>
+              <ul className="divide-y divide-[rgba(0,35,75,0.06)]">
+                {reviews.data.data.map((review) => (
+                  <ReviewItem key={review.id} review={review} vue="liste" />
+                ))}
+              </ul>
+            </div>
+          )}
           {(reviews.data.meta.hasNextPage || page > 1) && (
             <div className="flex justify-between text-sm font-semibold text-navy">
               <button disabled={page === 1} onClick={() => setPage((p) => p - 1)} className="disabled:text-ink-soft">
@@ -143,7 +169,14 @@ function Stars({ rating }: { rating: number }) {
   );
 }
 
-function ReviewCard({ review }: { review: AdminReview }) {
+/* Colonnes de la vue Liste, partagées par l'en-tête et chaque ligne. */
+const LIST_COLS = "lg:grid-cols-[15rem_6.5rem_minmax(0,1fr)_auto] lg:gap-x-6";
+
+/*
+ * Un avis, en carte ou en ligne : mêmes informations, mêmes décisions. Seule la
+ * mise en page change.
+ */
+function ReviewItem({ review, vue }: { review: AdminReview; vue: Vue }) {
   const moderate = useModerateReview();
   const toast = useToast();
   const [hiding, setHiding] = useState(false);
@@ -162,21 +195,14 @@ function ReviewCard({ review }: { review: AdminReview }) {
       },
     );
 
-  return (
-    <article className="card flex flex-col p-5">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="font-display text-base font-bold text-navy">
-            {review.authorFirstName} <span className="text-ink-soft">→</span> {review.chefName}
-          </p>
-          <p className="text-xs tabular-nums text-ink-soft">
-            Prestation {review.bookingReference ?? ""} du {formatDate(review.prestationDate)} ·
-            publié le {formatDate(review.createdAt)}
-          </p>
-        </div>
-        <Stars rating={review.rating} />
-      </div>
+  const who = (
+    <p className="font-display text-base font-bold text-navy">
+      {review.authorFirstName} <span className="text-ink-soft">→</span> {review.chefName}
+    </p>
+  );
 
+  const details = (
+    <>
       {review.comment ? (
         <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-ink-mid">
           “{review.comment}”
@@ -208,66 +234,118 @@ function ReviewCard({ review }: { review: AdminReview }) {
           {review.moderation.note && <> · « {review.moderation.note} »</>}
         </p>
       )}
+    </>
+  );
 
-      <div className="mt-4 flex flex-1 flex-wrap items-end justify-between gap-2 border-t border-[rgba(0,35,75,0.06)] pt-3">
-        <Badge tone={review.status === "hidden" ? "neutral" : pendingReport ? "warning" : "success"}>
-          {review.status === "hidden" ? "Masqué" : pendingReport ? "Signalé, en ligne" : "Publié"}
-        </Badge>
-        <div className="flex gap-2">
-          {(pendingReport || review.status === "hidden") && (
-            <button
-              onClick={keep}
-              disabled={moderate.isPending}
-              className="rounded-md border border-[rgba(0,35,75,0.12)] bg-paper px-3 py-1.5 text-xs font-semibold text-navy hover:bg-cream disabled:opacity-60"
-            >
-              {review.status === "hidden" ? "Republier" : "Maintenir publié"}
-            </button>
-          )}
-          {review.status === "published" && (
-            <button
-              onClick={() => setHiding(true)}
-              className="rounded-md bg-navy px-3 py-1.5 text-xs font-semibold text-white hover:bg-navy-mid"
-            >
-              Masquer avec un motif
-            </button>
-          )}
-        </div>
-      </div>
+  const status = (
+    <Badge tone={review.status === "hidden" ? "neutral" : pendingReport ? "warning" : "success"}>
+      {review.status === "hidden" ? "Masqué" : pendingReport ? "Signalé, en ligne" : "Publié"}
+    </Badge>
+  );
 
-      <ReasonDialog
-        open={hiding}
-        onClose={() => setHiding(false)}
-        title="Masquer cet avis"
-        lead="L’avis quitte la fiche du batch cooker et sort de sa note. Son auteur reçoit ce texte par e-mail, avec le motif : expliquez ce qui pose problème. Les CGU (art. 9) n’autorisent le retrait que pour ces motifs, jamais parce qu’un avis est négatif."
-        placeholder="Le commentaire porte sur un litige de paiement sans rapport avec la prestation."
-        confirmLabel="Masquer l’avis"
-        pending={moderate.isPending}
-        error={moderate.isError ? adminErrorMessage(moderate.error) : null}
-        codes={(Object.keys(HIDE_REASONS) as HideReason[]).map((code) => ({
-          code,
-          label: HIDE_REASONS[code],
-        }))}
-        onConfirm={(note, extra) => {
-          if (!extra.code) {
-            toast.error("Choisissez un motif", "Les CGU n’autorisent le retrait que pour l’un d’eux.");
-            return;
-          }
-          moderate.mutate(
-            { id: review.id, decision: "hide", reason: extra.code as HideReason, note },
-            {
-              onSuccess: () => {
-                setHiding(false);
-                toast.success(
-                  "Avis masqué",
-                  review.report
-                    ? "L’auteur et le batch cooker sont prévenus par e-mail."
-                    : "Son auteur est prévenu par e-mail.",
+  const actions = (
+    <div className="flex gap-2">
+      {(pendingReport || review.status === "hidden") && (
+        <button
+          onClick={keep}
+          disabled={moderate.isPending}
+          className="rounded-md border border-[rgba(0,35,75,0.12)] bg-paper px-3 py-1.5 text-xs font-semibold text-navy hover:bg-cream disabled:opacity-60"
+        >
+          {review.status === "hidden" ? "Republier" : "Maintenir publié"}
+        </button>
+      )}
+      {review.status === "published" && (
+        <button
+          onClick={() => setHiding(true)}
+          className="whitespace-nowrap rounded-md bg-navy px-3 py-1.5 text-xs font-semibold text-white hover:bg-navy-mid"
+        >
+          Masquer avec un motif
+        </button>
+      )}
+    </div>
+  );
+
+  const dialog = (
+    <ReasonDialog
+      open={hiding}
+      onClose={() => setHiding(false)}
+      title="Masquer cet avis"
+      lead="L’avis quitte la fiche du batch cooker et sort de sa note. Son auteur reçoit ce texte par e-mail, avec le motif : expliquez ce qui pose problème. Les CGU (art. 9) n’autorisent le retrait que pour ces motifs, jamais parce qu’un avis est négatif."
+      placeholder="Le commentaire porte sur un litige de paiement sans rapport avec la prestation."
+      confirmLabel="Masquer l’avis"
+      pending={moderate.isPending}
+      error={moderate.isError ? adminErrorMessage(moderate.error) : null}
+      codes={(Object.keys(HIDE_REASONS) as HideReason[]).map((code) => ({
+        code,
+        label: HIDE_REASONS[code],
+      }))}
+      onConfirm={(note, extra) => {
+        if (!extra.code) {
+          toast.error("Choisissez un motif", "Les CGU n’autorisent le retrait que pour l’un d’eux.");
+          return;
+        }
+        moderate.mutate(
+          { id: review.id, decision: "hide", reason: extra.code as HideReason, note },
+          {
+            onSuccess: () => {
+              setHiding(false);
+              toast.success(
+                "Avis masqué",
+                review.report
+                  ? "L’auteur et le batch cooker sont prévenus par e-mail."
+                  : "Son auteur est prévenu par e-mail.",
                 );
               },
             },
           );
         }}
       />
+  );
+
+  if (vue === "liste") {
+    return (
+      <li className={`flex flex-col gap-3 px-5 py-4 lg:grid lg:items-start ${LIST_COLS}`}>
+        <div className="min-w-0">
+          {who}
+          <p className="mt-0.5 text-xs tabular-nums text-ink-soft">
+            {review.bookingReference ?? "Prestation"} · du {formatDate(review.prestationDate)}
+          </p>
+          <p className="text-xs tabular-nums text-ink-soft">Publié le {formatDate(review.createdAt)}</p>
+        </div>
+        <div className="lg:pt-0.5">
+          <Stars rating={review.rating} />
+        </div>
+        <div className="min-w-0 [&>*:first-child]:mt-0">{details}</div>
+        <div className="flex flex-wrap items-center justify-between gap-3 lg:justify-end lg:gap-4">
+          {status}
+          {actions}
+        </div>
+        {dialog}
+      </li>
+    );
+  }
+
+  return (
+    <article className="card flex flex-col p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          {who}
+          <p className="text-xs tabular-nums text-ink-soft">
+            Prestation {review.bookingReference ?? ""} du {formatDate(review.prestationDate)} ·
+            publié le {formatDate(review.createdAt)}
+          </p>
+        </div>
+        <Stars rating={review.rating} />
+      </div>
+
+      {details}
+
+      <div className="mt-4 flex flex-1 flex-wrap items-end justify-between gap-2 border-t border-[rgba(0,35,75,0.06)] pt-3">
+        {status}
+        {actions}
+      </div>
+
+      {dialog}
     </article>
   );
 }
