@@ -258,7 +258,7 @@ export interface ChefApplicationDetail {
   company: {
     legalForm: string;
     siret: string | null;
-    sap: { path: string; declarationNumber: string | null };
+    sap: { path: string; declarationNumber: string | null; cooperativeName?: string | null };
   };
   consent: { privacyPolicy: boolean; terms: boolean; acceptedAt: string };
   submittedAt: string;

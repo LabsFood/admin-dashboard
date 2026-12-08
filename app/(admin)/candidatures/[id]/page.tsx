@@ -1,7 +1,9 @@
 "use client";
 
+import InfoPopover from "@/components/ui/InfoPopover";
+import { SAP_STATUS_HINT, sapStatusLabel } from "@/lib/sap-status";
 import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton";
-import { use, useState } from "react";
+import { use, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeft, ChevronDown, RotateCw, Users } from "lucide-react";
 import Badge from "@/components/ui/Badge";
@@ -324,14 +326,13 @@ export default function CandidatureDetailPage({
                 mono
               />
               <Row
-                label="Services à la personne"
-                value={
-                  company.sap?.path === "type-a"
-                    ? `Déclaration propre${company.sap.declarationNumber ? ` · ${company.sap.declarationNumber}` : ""}`
-                    : company.sap?.path === "type-b"
-                      ? "NOVA à renseigner (ancienne voie coopérative)"
-                      : undefined
+                label={
+                  <span className="inline-flex items-center gap-1">
+                    Statut SAP
+                    <InfoPopover label="Qu’est-ce que le statut SAP ?">{SAP_STATUS_HINT}</InfoPopover>
+                  </span>
                 }
+                value={sapStatusLabel(company.sap)}
               />
             </Block>
 
@@ -442,7 +443,7 @@ function Block({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
-function Row({ label, value, mono }: { label: string; value?: string; mono?: boolean }) {
+function Row({ label, value, mono }: { label: ReactNode; value?: string; mono?: boolean }) {
   if (!value) return null;
   return (
     <div className="flex items-baseline justify-between gap-4 text-sm">

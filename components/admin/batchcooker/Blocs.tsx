@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 export function Compteur({ label, valeur }: { label: string; valeur: number }) {
@@ -25,7 +26,7 @@ export function Ligne({
   valeur,
   mono,
 }: {
-  label: string;
+  label: ReactNode;
   valeur?: string | null;
   mono?: boolean;
 }) {

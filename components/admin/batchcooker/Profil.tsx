@@ -6,6 +6,8 @@ import { useChefApplication } from "@/lib/api/admin";
 import type { AdminChefDetail } from "@/lib/api/chefs";
 import ZonesEditor from "@/components/admin/ZonesEditor";
 import { Bloc, Ligne } from "./Blocs";
+import InfoPopover from "@/components/ui/InfoPopover";
+import { SAP_STATUS_HINT, sapStatusLabel } from "@/lib/sap-status";
 import { LEGAL_FORM_LABEL, WORK_STATUS_LABEL } from "./libelles";
 
 /**
@@ -99,14 +101,13 @@ export function Profil({
         />
         <Ligne label="SIRET" valeur={app.company?.siret ?? undefined} mono />
         <Ligne
-          label="Services à la personne"
-          valeur={
-            app.company?.sap?.path === "type-a"
-              ? "Déclaration à son nom"
-              : app.company?.sap?.path === "type-b"
-                ? "NOVA à renseigner (ancienne voie coopérative)"
-                : undefined
+          label={
+            <span className="inline-flex items-center gap-1">
+              Statut SAP
+              <InfoPopover label="Qu’est-ce que le statut SAP ?">{SAP_STATUS_HINT}</InfoPopover>
+            </span>
           }
+          valeur={sapStatusLabel(app.company?.sap)}
         />
         <Ligne
           label="N° de déclaration"
