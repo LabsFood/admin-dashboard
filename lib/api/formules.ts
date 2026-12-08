@@ -4,81 +4,20 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useApiFetch } from "./client";
 
 /* ─────────────────────────────────────────────────────────────────────────────
-   Les formules — `GET /admin/formules`, `PATCH /admin/formules/{id}`.
+   Les formules — la table `service_offers`, rien d'autre (MajorD, 08/12).
 
-   Ce que le client choisit en réservant. Deux prix en centimes : `priceTtc`
-   avant le crédit d'impôt, `priceAfterTax` ce qu'il paie réellement. L'API ne
-   déduit pas le second du premier : les deux sont stockés tels quels, donc
-   c'est la console qui doit éviter qu'ils se contredisent.
+   Chaque batch cooker vend ses propres formules : une durée, un nombre de plats,
+   des personnes comprises, un prix TTC. L'ancienne table `formules` servait à la
+   démo : la console ne la lit plus.
 
-   `active: false` cesse de la proposer aux nouveaux clients, sans toucher aux
-   réservations déjà prises. Et il n'y a ni création ni suppression : les
-   quatre formules sont posées en base.
+   - `GET /admin/service-offers` : toutes les formules, avec le batch cooker, le
+     nombre de réservations et le chiffre d'affaires (TTC, HT, TVA au taux donné
+     par l'API, jamais codé ici).
+   - `GET /admin/service-offers/summary` : les batch cookers en ligne qu'aucun
+     client ne peut réserver, faute de formule active.
+   - `POST`, `PATCH /{id}`, `DELETE /{id}` : l'équipe ajoute, corrige ou retire
+     une formule pour un batch cooker. L'API journalise et le prévient.
    ───────────────────────────────────────────────────────────────────────────── */
-
-export interface Formule {
-  id: string;
-  name: string;
-  /** Centimes, avant crédit d'impôt. */
-  priceTtc: number;
-  /** Centimes, après crédit d'impôt. */
-  priceAfterTax: number;
-  duration: string | null;
-  mealsCount: number | null;
-  persons: string | null;
-  features: string[];
-  popular?: boolean;
-  active: boolean;
-  createdAt?: string;
-  updatedAt?: string;
-}
-
-export interface FormulePatch {
-  name?: string;
-  priceTtc?: number;
-  priceAfterTax?: number;
-  features?: string[];
-  active?: boolean;
-}
-
-const FORMULES = ["admin", "formules"] as const;
-
-function unwrap(res: unknown): Formule[] {
-  if (Array.isArray(res)) return res as Formule[];
-  if (res && typeof res === "object") {
-    const o = res as Record<string, unknown>;
-    for (const k of ["data", "items", "formules"]) {
-      if (Array.isArray(o[k])) return o[k] as Formule[];
-    }
-  }
-  return [];
-}
-
-export function useFormules({ enabled }: { enabled?: boolean } = {}) {
-  const apiFetch = useApiFetch();
-  return useQuery({
-    queryKey: FORMULES,
-    queryFn: async () => unwrap(await apiFetch<unknown>("/admin/formules")),
-    enabled: enabled ?? true,
-    staleTime: 5 * 60 * 1000,
-  });
-}
-
-export function useUpdateFormule() {
-  const apiFetch = useApiFetch();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, patch }: { id: string; patch: FormulePatch }) =>
-      apiFetch<Formule>(`/admin/formules/${id}`, { method: "PATCH", body: patch }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: FORMULES }),
-  });
-}
-
-/* ── Les formules des batch cookers ─────────────────────────────────────────
-   `GET /admin/service-offers`. Chaque batch cooker vend ses propres formules
-   (une durée, un prix) : ce ne sont pas les formules de la plateforme
-   ci-dessus. La console les lit ; c'est le batch cooker qui les modifie.
-   ──────────────────────────────────────────────────────────────────────────── */
 
 export interface ChefFormule {
   id: string;
@@ -87,9 +26,16 @@ export interface ChefFormule {
   durationMinutes: number;
   /** Centimes, TTC. */
   priceCents: number;
+  /** Centimes, HT, au taux `vatRateBps`. */
+  priceHtCents?: number;
+  /** Le taux de TVA de la prestation, en points de base (1000 = 10 %). */
+  vatRateBps?: number;
   currency: string;
   shoppingIncluded: boolean;
   shoppingFeeCents: number;
+  mealsIncluded?: number | null;
+  includedPersons?: number | null;
+  extraPersonCents?: number | null;
   /** Ce qui s'applique : réglé par le batch cooker, sinon la règle des réservations (29/11). */
   supplements?: {
     includedPersons: number;
@@ -101,17 +47,86 @@ export interface ChefFormule {
   active: boolean;
   chef: { id: string; displayName: string };
   bookingsCount: number;
+  /** Réservations non annulées, payées ou à payer. Centimes. */
+  revenue?: { ttcCents: number; htCents: number; vatCents: number };
 }
+
+/** Ce que l'équipe envoie pour créer ou corriger une formule. */
+export interface ChefFormuleInput {
+  name?: string;
+  durationMinutes?: number;
+  priceCents?: number;
+  mealsIncluded?: number;
+  includedPersons?: number | null;
+  extraPersonCents?: number | null;
+  shoppingIncluded?: boolean;
+  shoppingFeeCents?: number;
+  active?: boolean;
+}
+
+export interface FormulesSummary {
+  chefsWithoutActiveOffer: { id: string; displayName: string }[];
+}
+
+const OFFERS = ["admin", "service-offers"] as const;
 
 export function useChefFormules() {
   const apiFetch = useApiFetch();
   return useQuery({
-    queryKey: ["admin", "service-offers"],
+    queryKey: OFFERS,
     queryFn: () => apiFetch<ChefFormule[]>("/admin/service-offers"),
     staleTime: 60 * 1000,
   });
 }
 
-/** Le nom d'une formule depuis son identifiant, ou l'identifiant. */
-export const formuleName = (list: Formule[], id: string) =>
-  list.find((f) => f.id === id)?.name ?? id;
+export function useFormulesSummary() {
+  const apiFetch = useApiFetch();
+  return useQuery({
+    queryKey: [...OFFERS, "summary"],
+    queryFn: () => apiFetch<FormulesSummary>("/admin/service-offers/summary"),
+    staleTime: 60 * 1000,
+  });
+}
+
+/** Après un changement : la liste, le résumé et la répartition du tableau de bord. */
+function useInvalidate() {
+  const qc = useQueryClient();
+  return () =>
+    Promise.all([
+      qc.invalidateQueries({ queryKey: OFFERS }),
+      qc.invalidateQueries({ queryKey: ["admin", "dashboard"] }),
+    ]);
+}
+
+export function useCreateChefFormule() {
+  const apiFetch = useApiFetch();
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: ({ chefProfileId, input }: { chefProfileId: string; input: ChefFormuleInput }) =>
+      apiFetch<ChefFormule>("/admin/service-offers", {
+        method: "POST",
+        body: { chefProfileId, ...input },
+      }),
+    onSuccess: invalidate,
+  });
+}
+
+export function useUpdateChefFormule() {
+  const apiFetch = useApiFetch();
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: ({ id, input }: { id: string; input: ChefFormuleInput }) =>
+      apiFetch<ChefFormule>(`/admin/service-offers/${id}`, { method: "PATCH", body: input }),
+    onSuccess: invalidate,
+  });
+}
+
+export function useDeleteChefFormule() {
+  const apiFetch = useApiFetch();
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (id: string) =>
+      apiFetch<void>(`/admin/service-offers/${id}`, { method: "DELETE" }),
+    onSuccess: invalidate,
+  });
+}

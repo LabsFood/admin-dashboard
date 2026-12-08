@@ -24,7 +24,6 @@ import {
   useAdminDashboard,
 } from "@/lib/api/dashboard";
 import { bookingPortions, useBookings } from "@/lib/api/bookings";
-import { useFormules, formuleName } from "@/lib/api/formules";
 import {
   needsChef,
   quoteStatusLabel,
@@ -59,7 +58,6 @@ export default function OverviewPage() {
   const figures = useAdminDashboard();
   const bookings = useBookings();
   const quotes = useQuotes();
-  const formules = useFormules();
   const meals = useMeals();
   const candidatures = useChefApplications({ status: "submitted", limit: 1 });
   const relecture = useReviewQueue({ review: "pending", limit: 1 });
@@ -274,24 +272,24 @@ export default function OverviewPage() {
               titre="Réservations par statut"
               note="Où en sont les sessions, de la commande à la cuisine."
               pending={figures.isPending}
-              lignes={(f?.sessionsByStatus ?? []).map((s) => ({
-                cle: s.key,
-                nom: bookingStatusText(s.key),
-                valeur: s.count,
-              }))}
+              lignes={cinqPuisAutres(
+                (f?.sessionsByStatus ?? []).map((s) => ({
+                  key: s.key,
+                  name: bookingStatusText(s.key),
+                  count: s.count,
+                })),
+                "Autres statuts",
+              )}
               vide="Aucune réservation dans la base."
               teinte="terra"
+              lien={{ href: "/reservations", label: "Les réservations" }}
             />
 
             <Repartition
               titre="Réservations par formule"
               note="Ce que les clients choisissent le plus."
-              pending={figures.isPending || formules.isPending}
-              lignes={(f?.formuleSplit ?? []).map((s) => ({
-                cle: s.key,
-                nom: formuleName(formules.data ?? [], s.key),
-                valeur: s.count,
-              }))}
+              pending={figures.isPending}
+              lignes={cinqPuisAutres(f?.formuleSplit ?? [], "Autres formules")}
               vide="Aucune formule commandée pour l'instant."
               teinte="teal"
               lien={{ href: "/formules", label: "Les formules" }}
@@ -538,4 +536,18 @@ function Repartition({
       )}
     </section>
   );
+}
+
+/**
+ * Cinq lignes au plus dans une carte (MajorD, 08/12) : les quatre premières,
+ * puis le reste en une seule ligne. Le détail est sur la page liée à la carte.
+ */
+function cinqPuisAutres(
+  split: { key: string; name: string; count: number }[],
+  autres: string,
+) {
+  const lignes = split.map((s) => ({ cle: s.key, nom: s.name, valeur: s.count }));
+  if (lignes.length <= 5) return lignes;
+  const reste = lignes.slice(4).reduce((n, l) => n + l.valeur, 0);
+  return [...lignes.slice(0, 4), { cle: "autres", nom: autres, valeur: reste }];
 }

@@ -82,6 +82,17 @@ const CODE_MESSAGES: Record<string, string> = {
     "Le stockage des factures ne répond pas. Réessayez dans un instant.",
   MEAL_IN_MENU:
     "Ce plat fait partie d'un menu Lab's Food : proposez le menu entier, ou retirez-en le plat d'abord.",
+  // Formules des batch cookers (08/12).
+  OFFER_IN_USE:
+    "Cette formule a déjà des réservations : désactivez-la plutôt que de la supprimer.",
+  OFFER_NOT_FOUND: "Cette formule n'existe plus. Rechargez la page.",
+  OFFER_NAME_INVALID:
+    "Ce nom n'est pas possible : choisissez-en un autre que « Prestation sur-mesure ».",
+  SHOPPING_FEE_WITHOUT_SHOPPING:
+    "Des frais de courses ne vont qu'avec des courses faites par le batch cooker.",
+  PORTION_PRICE_WITHOUT_PORTIONS:
+    "Indiquez les portions comprises avant le prix d'une portion en plus.",
+  CHEF_NOT_FOUND: "Ce batch cooker n'existe plus. Rechargez la page.",
 };
 
 const apiCode = (error: ApiError): string | undefined => {

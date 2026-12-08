@@ -53,6 +53,10 @@ clic, des centaines de fois.
 - **Postel** : recherche et filtres tolèrent casse, accents et espaces. Les
   champs téléphone et date acceptent plusieurs formats.
 - **Doherty** : tout ce qui dépasse 400 ms montre un squelette.
+- **Cinq éléments par carte** (MajorD, 08/12) : une carte qui liste des
+  éléments en montre 5 au plus. Au-delà, une ligne « Autres » ou un lien mène à
+  la page de détail, ou la carte se pagine par 5 si elle est elle-même le
+  détail. Jamais de défilement sans fin dans une carte.
 
 ## 4. Anti-slop : ce qu'on ne met pas
 
@@ -142,4 +146,5 @@ Statuts : `success`, `warning`, `danger`, `info`, chacun avec une variante
 - [ ] Chiffres en `tabular-nums`.
 - [ ] Squelette, vide et erreur présents ; pas de décalage.
 - [ ] Mouvement ≤ 200 ms, commenté, coupé en reduced-motion.
+- [ ] Aucune carte ne liste plus de 5 éléments (sinon « Autres » ou pagination).
 - [ ] Testé à 375, 768 et 1280 px, au clavier, réseau lent.

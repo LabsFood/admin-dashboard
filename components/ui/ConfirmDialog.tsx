@@ -31,6 +31,8 @@ export default function ConfirmDialog({
   pending = false,
   error = null,
   children,
+  size = "md",
+  confirmDisabled = false,
 }: {
   open: boolean;
   onClose: () => void;
@@ -47,6 +49,10 @@ export default function ConfirmDialog({
   error?: string | null;
   /** Ce que le geste demande de préciser avant d'être confirmé. */
   children?: ReactNode;
+  /** `lg` : un formulaire de plusieurs champs. */
+  size?: "md" | "lg";
+  /** Tant que ce qui est saisi n'est pas valable. */
+  confirmDisabled?: boolean;
 }) {
   const action = useRef<HTMLButtonElement>(null);
 
@@ -80,7 +86,10 @@ export default function ConfirmDialog({
         aria-modal="true"
         aria-label={title}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-2xl bg-paper p-6 shadow-[0_18px_48px_-18px_rgba(0,35,75,0.35)]"
+        className={cn(
+          "max-h-[90vh] w-full overflow-y-auto rounded-2xl bg-paper p-6 shadow-[0_18px_48px_-18px_rgba(0,35,75,0.35)]",
+          size === "lg" ? "max-w-xl" : "max-w-md",
+        )}
       >
         <h2 className="font-display text-lg font-bold leading-snug text-navy">{title}</h2>
         <p className="mt-2 text-sm leading-relaxed text-ink-mid">{lead}</p>
@@ -105,7 +114,7 @@ export default function ConfirmDialog({
             ref={action}
             type="button"
             onClick={onConfirm}
-            disabled={pending}
+            disabled={pending || confirmDisabled}
             className={cn(
               "btn",
               tone === "danger"
