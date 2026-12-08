@@ -47,6 +47,7 @@ import {
 import { adminErrorMessage } from "@/lib/api/errors";
 import InfoPopover from "@/components/ui/InfoPopover";
 import GroceriesPanel from "@/components/admin/GroceriesPanel";
+import SessionInvoicePanel from "@/components/money/SessionInvoicePanel";
 import {
   ContractPanel,
   RequestPanel,
@@ -626,6 +627,8 @@ export default function ReservationDetailPage({
               )}
             </dl>
           </section>
+
+          <SessionInvoicePanel booking={b} />
 
           <section className="card p-5">
             <h3 className="mb-3 flex items-center gap-2 font-display text-base font-bold text-navy">
