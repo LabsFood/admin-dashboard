@@ -17,11 +17,12 @@ import { ApiError, useApiFetch } from "./client";
      prélèvement SEPA qui la suit. La facture précède toujours le prélèvement,
      et un prélèvement échoué ne l'annule pas : la créance survit, la relance
      réutilise le même numéro, et la série ne fait pas de trou.
-   - **Avance immédiate** : rattachements et demandes de paiement URSSAF. Tant
-     que l'accès API n'existe pas, deux modes : `simulated` (la console répond
-     à la place de l'URSSAF, jamais en production) et `manual` (l'admin saisit
-     la demande et recopie ici la référence et la
-     réponse). Hors de ces deux modes, l'API refuse les réponses.
+   - **Avance immédiate** : rattachements et demandes de paiement URSSAF.
+     `sandbox` et `live` passent par l'API de l'URSSAF ; la console peut
+     corriger chaque réponse à la main (chaque correction est auditée).
+     `manual` : l'admin saisit la demande sur l'espace URSSAF et recopie ici
+     la référence et la réponse. `simulated` : la console répond à la place
+     de l'URSSAF, jamais en production. `disabled` : l'API refuse les réponses.
    - **Factures clients** : la facture A, au nom du batch cooker, une par
      paiement par carte. Émise au paiement ; celles des paiements antérieurs
      à son ouverture se rattrapent depuis la console.
@@ -303,8 +304,17 @@ export interface UrssafPayment {
   status: string;
   amountCents: number;
   debitedCents: number;
-  /** `SIM-…` en mode simulé ; `null` en mode manuel (rien n'est envoyé). */
+  /**
+   * L'`idDemandePaiement` de l'URSSAF (bac à sable, production), `SIM-…` en mode
+   * simulé ; `null` en mode manuel, ou tant que la demande n'est pas partie.
+   */
   urssafReference: string | null;
+  /** Le mode sous lequel la demande est née : `sandbox`/`live` passent par l'API. */
+  gateway?: string | null;
+  /** Retenue jusqu'au dépôt de la facture de la séance. */
+  awaitingInvoice?: boolean;
+  /** Le prélèvement du client a échoué (statuts 60, 120, 260) : l'URSSAF paie quand même. */
+  unpaid?: { code: string; at: string } | null;
   /** Mode manuel : la référence que l'espace a donnée à la demande. */
   externalReference: string | null;
   /** Mode manuel : `null` tant que la demande n'est pas saisie en manuel. */
@@ -357,6 +367,10 @@ export function useCreditNoteRefunded() {
 
 /** Une demande du mode manuel : rien n'est parti vers l'URSSAF, l'admin la saisit. */
 export const demandeManuelle = (p: UrssafPayment) => p.urssafReference === null;
+
+/** Une demande du bac à sable ou de la production : l'API l'envoie et la relit. */
+export const viaApi = (p: UrssafPayment) =>
+  p.gateway === "sandbox" || p.gateway === "live";
 
 export const URSSAF_PAYMENT_STATUS: Record<string, string> = {
   pending: "En attente de l'URSSAF",

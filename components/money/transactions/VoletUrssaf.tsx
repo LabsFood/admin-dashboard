@@ -2,11 +2,14 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, Banknote, CheckCircle2, FileText } from "lucide-react";
+import { AlertTriangle, Banknote, CheckCircle2, FileText, FileUp } from "lucide-react";
 import Badge from "@/components/ui/Badge";
+import FilterSelect from "@/components/ui/FilterSelect";
+import InfoPopover from "@/components/ui/InfoPopover";
 import ReasonDialog from "@/components/ui/ReasonDialog";
 import { useToast } from "@/components/ui/Toaster";
 import { adminErrorMessage } from "@/lib/api/errors";
+import SessionInvoiceDialog from "@/components/money/SessionInvoiceDialog";
 import UrssafDossierDrawer from "@/components/money/UrssafDossierDrawer";
 import {
   LINK_STATUS,
@@ -20,6 +23,8 @@ import {
   useUrssafLinks,
   useUrssafPayments,
   useUrssafReprise,
+  viaApi,
+  type LinkStatus,
   type UrssafLink,
   type UrssafPayment,
 } from "@/lib/api/money";
@@ -30,7 +35,8 @@ import { dateCourte } from "./outils";
 
 export function VoletUrssaf() {
   const toast = useToast();
-  const rattachements = useUrssafLinks("pending");
+  const [statutLiens, setStatutLiens] = useState<LinkStatus>("pending");
+  const rattachements = useUrssafLinks(statutLiens);
   const paiements = useUrssafPayments();
   const decider = useDecideUrssafLink();
   const repondre = useSetUrssafOutcome();
@@ -41,6 +47,9 @@ export function VoletUrssaf() {
   const [aSaisir, setASaisir] = useState<UrssafPayment | null>(null);
   const [aRefuser, setARefuser] = useState<UrssafPayment | null>(null);
   const [aReprendre, setAReprendre] = useState<UrssafPayment | null>(null);
+  /** « Marquer payé » sur une demande sans référence : l'API en exige une. */
+  const [aPayer, setAPayer] = useState<UrssafPayment | null>(null);
+  const [aFacturer, setAFacturer] = useState<UrssafPayment | null>(null);
   const reprise = useUrssafReprise();
 
   const ouvert = !nonSimule(decider.error) && !nonSimule(repondre.error);
@@ -50,29 +59,47 @@ export function VoletUrssaf() {
       <Entete
         Icon={Banknote}
         titre="Avance immédiate"
-        texte="L'accès à l'API de l'URSSAF n'est pas encore ouvert. En mode manuel, Lab's Food saisit chaque rattachement et chaque demande, puis note ici la référence et la réponse. En mode simulé (jamais en production), la console répond à la place de l'URSSAF."
+        texte="En bac à sable et en production, la plateforme envoie les rattachements et les demandes à l'URSSAF par son API et relit leur statut toutes les 30 minutes ; chaque réponse peut être corrigée ici à la main. En mode manuel, Lab's Food saisit chaque demande sur l'espace URSSAF puis note ici la référence et la réponse. En mode simulé (jamais en production), la console répond à la place de l'URSSAF."
       />
 
       {!ouvert && (
         <div className="card flex items-start gap-3 border-warning/30 bg-warning/5 p-4">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#8A6212]" />
           <p className="text-sm leading-relaxed text-[#8A6212]">
-            La passerelle URSSAF n&apos;est ni en mode manuel ni simulé sur ce
-            serveur : l&apos;API refuse de noter une réponse. Les listes restent
-            consultables, les décisions non.
+            L&apos;avance immédiate est désactivée sur ce serveur : l&apos;API
+            refuse de noter une réponse. Les listes restent consultables, les
+            décisions non.
           </p>
         </div>
       )}
 
       <section>
-        <h3 className="mb-3 font-display text-base font-bold text-navy">
-          Rattachements en attente
+        <h3 className="mb-3 flex items-center gap-1 font-display text-base font-bold text-navy">
+          Rattachements
+          <InfoPopover label="Corriger une décision de l’URSSAF">
+            En bac à sable et en production, l’URSSAF décide et la plateforme relit sa
+            réponse. Ces boutons la corrigent à la main : rouvrir un rattachement
+            fermé par un refus définitif, ou fermer celui d’un client dont le compte
+            est clos. Chaque correction est tracée dans l’audit.
+          </InfoPopover>
         </h3>
+        <div className="mb-3 max-w-60">
+          <FilterSelect<LinkStatus>
+            label="Filtrer les rattachements par statut"
+            value={statutLiens}
+            onChange={setStatutLiens}
+            options={[
+              { id: "pending", label: "En attente" },
+              { id: "refused", label: "Refusés" },
+              { id: "active", label: "Rattachés" },
+            ]}
+          />
+        </div>
         <Corps
           query={rattachements}
           vide={{
             Icon: Banknote,
-            title: "Aucun rattachement en attente",
+            title: "Aucun rattachement ici",
             text: "Les demandes des clients pour l'avance immédiate apparaîtront ici.",
           }}
         >
@@ -88,9 +115,20 @@ export function VoletUrssaf() {
                     avec {l.chefName} · demandé le {dateCourte(l.requestedAt)}
                   </p>
                   <p className="text-xs text-ink-soft">{l.client.email}</p>
+                  {l.refusalReason && (
+                    <p className="mt-0.5 text-xs text-danger">{l.refusalReason}</p>
+                  )}
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
-                  <Badge tone={l.status === "pending" ? "warning" : "success"}>
+                  <Badge
+                    tone={
+                      l.status === "pending"
+                        ? "warning"
+                        : l.status === "refused"
+                          ? "danger"
+                          : "success"
+                    }
+                  >
                     {LINK_STATUS[l.status]}
                   </Badge>
                   <button
@@ -99,13 +137,16 @@ export function VoletUrssaf() {
                   >
                     <FileText className="h-3 w-3" /> Dossier
                   </button>
-                  <button
-                    disabled={decider.isPending || !ouvert}
-                    onClick={() => setARefuserLien(l)}
-                    className="btn btn-sm btn-outline disabled:opacity-40"
-                  >
-                    Refuser
-                  </button>
+                  {l.status !== "refused" && (
+                    <button
+                      disabled={decider.isPending || !ouvert}
+                      onClick={() => setARefuserLien(l)}
+                      className="btn btn-sm btn-outline disabled:opacity-40"
+                    >
+                      Refuser
+                    </button>
+                  )}
+                  {l.status !== "active" && (
                   <button
                     disabled={decider.isPending || !ouvert}
                     onClick={() =>
@@ -126,6 +167,7 @@ export function VoletUrssaf() {
                   >
                     <CheckCircle2 className="h-3 w-3" /> Rattacher
                   </button>
+                  )}
                 </div>
               </li>
             ))}
@@ -134,8 +176,15 @@ export function VoletUrssaf() {
       </section>
 
       <section>
-        <h3 className="mb-3 font-display text-base font-bold text-navy">
+        <h3 className="mb-3 flex items-center gap-1 font-display text-base font-bold text-navy">
           Demandes de paiement
+          <InfoPopover label="Quand répondre à la place de l’URSSAF ?">
+            En bac à sable et en production, la plateforme envoie la demande dès que la
+            facture de la séance est téléversée, puis relit son statut toutes les 30
+            minutes. « Marquer payé » et « Refuser » corrigent la réponse à la main :
+            une demande bloquée, un prélèvement du client rejeté que vous avez réglé
+            avec lui, une demande restée du mode manuel. Chaque correction est tracée.
+          </InfoPopover>
         </h3>
         <Corps
           query={paiements}
@@ -149,7 +198,11 @@ export function VoletUrssaf() {
             {(paiements.data ?? []).map((p) => {
               const manuel = demandeManuelle(p);
               const enAttente = p.status === "pending";
-              const aSaisirManuellement = manuel && enAttente && !p.transmittedAt;
+              const enAttenteFacture = enAttente && !!p.awaitingInvoice;
+              // Une demande de l'API part toute seule (nouvel essai toutes les 30 min).
+              const aSaisirManuellement =
+                manuel && enAttente && !p.transmittedAt && !viaApi(p);
+              const sansReference = !p.urssafReference && !p.externalReference;
               return (
                 <li
                   key={p.paymentId}
@@ -205,6 +258,12 @@ export function VoletUrssaf() {
                         {p.lines.map((l) => `${l.label} ${centimes(l.amountCents)}`).join(" · ")}
                       </p>
                     )}
+                    {p.unpaid && (
+                      <p className="mt-0.5 text-xs text-danger">
+                        Prélèvement du client rejeté (statut {p.unpaid.code}) le{" "}
+                        {dateCourte(p.unpaid.at)} : à régler avec lui.
+                      </p>
+                    )}
                     {p.reprise && (
                       <p className="mt-0.5 text-xs text-danger">
                         Reprise URSSAF (statut 120) le {dateCourte(p.reprise.at)}
@@ -214,9 +273,13 @@ export function VoletUrssaf() {
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
                     <Badge tone={p.paidAt ? "success" : enAttente ? "warning" : "danger"}>
-                      {aSaisirManuellement
-                        ? "À saisir manuellement"
-                        : (URSSAF_PAYMENT_STATUS[p.status] ?? p.status)}
+                      {enAttenteFacture
+                        ? "Facture à téléverser"
+                        : aSaisirManuellement
+                          ? "À saisir manuellement"
+                          : enAttente && manuel && viaApi(p)
+                            ? "Envoi à l'URSSAF en cours"
+                            : (URSSAF_PAYMENT_STATUS[p.status] ?? p.status)}
                     </Badge>
                     {p.paidAt && p.status === "succeeded" && !p.reprise && (
                       <button
@@ -225,6 +288,14 @@ export function VoletUrssaf() {
                         className="btn btn-sm btn-outline disabled:opacity-40"
                       >
                         Reprise URSSAF
+                      </button>
+                    )}
+                    {enAttenteFacture && (
+                      <button
+                        onClick={() => setAFacturer(p)}
+                        className="btn btn-sm btn-navy"
+                      >
+                        <FileUp className="h-3 w-3" /> Téléverser la facture
                       </button>
                     )}
                     {aSaisirManuellement && (
@@ -236,7 +307,7 @@ export function VoletUrssaf() {
                         Noter la saisie
                       </button>
                     )}
-                    {enAttente && !aSaisirManuellement && (
+                    {enAttente && !aSaisirManuellement && !enAttenteFacture && (
                       <>
                         <button
                           disabled={repondre.isPending || !ouvert}
@@ -248,7 +319,9 @@ export function VoletUrssaf() {
                         <button
                           disabled={repondre.isPending || !ouvert}
                           onClick={() =>
-                            repondre.mutate(
+                            sansReference
+                              ? setAPayer(p)
+                              : repondre.mutate(
                               { id: p.paymentId, outcome: "paid" },
                               {
                                 onSuccess: () =>
@@ -364,6 +437,42 @@ export function VoletUrssaf() {
             },
           )
         }
+      />
+
+      <ReasonDialog
+        open={aPayer !== null}
+        onClose={() => setAPayer(null)}
+        title="Marquer la demande payée"
+        lead="Aucune référence URSSAF n'est connue pour cette demande : recopiez celle que l'espace URSSAF lui donne. La prestation sera réglée, et la correction tracée."
+        placeholder="Référence de la demande"
+        confirmLabel="Marquer payé"
+        minLength={3}
+        maxLength={100}
+        pending={repondre.isPending}
+        error={repondre.error ? adminErrorMessage(repondre.error) : null}
+        onConfirm={(externalReference) =>
+          aPayer &&
+          repondre.mutate(
+            { id: aPayer.paymentId, outcome: "paid", externalReference },
+            {
+              onSuccess: () => {
+                setAPayer(null);
+                toast.success("Paiement validé", "La prestation est réglée.");
+              },
+            },
+          )
+        }
+      />
+
+      <SessionInvoiceDialog
+        booking={
+          aFacturer && {
+            id: aFacturer.booking.id,
+            reference: aFacturer.booking.reference,
+            amountTtcCents: aFacturer.amountCents,
+          }
+        }
+        onClose={() => setAFacturer(null)}
       />
 
       <ReasonDialog
