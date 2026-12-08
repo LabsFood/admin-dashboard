@@ -47,7 +47,7 @@ const METHOD_LABEL: Record<BookingRequest["paymentMethod"], string> = {
 };
 
 const STATE_LABEL: Record<NonNullable<BookingRequest["state"]>, string> = {
-  awaiting_card: "Carte à enregistrer par le client",
+  awaiting_card: "Carte bancaire à enregistrer par le client",
   awaiting_chef: "En attente du batch cooker",
   accepted: "Acceptée",
   refused: "Refusée par le batch cooker",

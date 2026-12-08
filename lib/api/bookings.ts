@@ -397,7 +397,7 @@ export const bookingStatusText = (code?: string | null) =>
   code ? (bookingStatusLabel[code as BookingStatus] ?? code) : "Statut inconnu";
 
 const REQUEST_LABEL: Record<BookingRequestState, string> = {
-  awaiting_card: "Carte à enregistrer",
+  awaiting_card: "Carte bancaire à enregistrer",
   awaiting_chef: "En attente du batch cooker",
   accepted: "Acceptée",
   refused: "Refusée",
