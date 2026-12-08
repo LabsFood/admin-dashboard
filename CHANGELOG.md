@@ -1,3 +1,24 @@
+## [1.5.0](https://github.com/LabsFood/admin-dashboard/compare/v1.4.0...v1.5.0) (2026-12-08)
+
+### Features
+
+* **argent:** les admins téléversent la facture de chaque séance, l'avance immédiate se corrige en bac à sable et en production ([#93](https://github.com/LabsFood/admin-dashboard/issues/93)) ([02ff3dd](https://github.com/LabsFood/admin-dashboard/commit/02ff3dd5cdfe7d2f0400eeb4ffa5d108644d1e18))
+* **avis:** bascule Cartes / Liste sur la page des avis ([b176e05](https://github.com/LabsFood/admin-dashboard/commit/b176e054f0b2d3dae183bc9f748242bcc0a37b2d))
+* **candidatures:** libellé « Statut SAP » avec info-bulle, coopérative affichée ([3dafbd7](https://github.com/LabsFood/admin-dashboard/commit/3dafbd7b2a60e9970bd9e36235b565bed95b0013))
+* **clients:** la liste des clients classée par activité ([#89](https://github.com/LabsFood/admin-dashboard/issues/89)) ([eb26246](https://github.com/LabsFood/admin-dashboard/commit/eb262463e4304b2ea66a8c47ae3daaa159ff672b))
+* **console:** demandes sur-mesure triées par étape, avec la prochaine action à droite ([#92](https://github.com/LabsFood/admin-dashboard/issues/92)) ([ca600c5](https://github.com/LabsFood/admin-dashboard/commit/ca600c549debb7636f2ea9f1e7d3a0caa554f5ee))
+* **console:** menu latéral réorganisé, « Signalements » en tête ([fd83dc0](https://github.com/LabsFood/admin-dashboard/commit/fd83dc0f3d65d8adc4b8f28c773ed85abbffecca))
+* **console:** retours du client du 03/12 ([#86](https://github.com/LabsFood/admin-dashboard/issues/86)) ([d1159d4](https://github.com/LabsFood/admin-dashboard/commit/d1159d495fa3831e15445e570753e3cb10e5ea2e))
+* **console:** signalements à trancher, dossier de candidature en cartes ([#90](https://github.com/LabsFood/admin-dashboard/issues/90)) ([f0f7d55](https://github.com/LabsFood/admin-dashboard/commit/f0f7d5539df418fa5e28f1a1066e6a1aeac5f799))
+* **courses:** retours utilisateurs du 06/12 ([#88](https://github.com/LabsFood/admin-dashboard/issues/88)) ([ef25460](https://github.com/LabsFood/admin-dashboard/commit/ef2546028ef68cd9fa4037590b910734e0edc9a6))
+* **reservations:** filtres statut de la prestation et état de la demande, recherche sur toute la base ([b23b69e](https://github.com/LabsFood/admin-dashboard/commit/b23b69e1ea67b870742e76b64da0b2bdcb43010c))
+* **reservations:** pagination à la hauteur de l'écran, sans défilement ([dce0c25](https://github.com/LabsFood/admin-dashboard/commit/dce0c2569e3b6c03c1fb689b9408ec97b79385d4))
+* **versements:** vérifier et lire le RIB du batch cooker ([#85](https://github.com/LabsFood/admin-dashboard/issues/85)) ([9995f26](https://github.com/LabsFood/admin-dashboard/commit/9995f26cdba6f65bbf1fc5b64f1c93d1dd47c6f3))
+
+### Bug Fixes
+
+* **paiement:** libellé « Carte bancaire à enregistrer » ([0ac7dd3](https://github.com/LabsFood/admin-dashboard/commit/0ac7dd355fe65a519bd12816c49733c3812c4f77))
+
 ## [1.4.0](https://github.com/LabsFood/admin-dashboard/compare/v1.3.0...v1.4.0) (2026-12-02)
 
 ### Features
