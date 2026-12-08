@@ -16,10 +16,10 @@ import { useApiFetch } from "./client";
 
    2. **La réponse est une sortie brute de la base.** `_count._all`,
       `_sum.portions`, et des identifiants sans libellé : `topMeals` ne donne
-      que `mealId`, `formuleSplit` que `formuleId`. Les noms se retrouvent en
-      croisant avec `GET /admin/meals` et `GET /admin/formules`. On normalise
-      ici, une fois, pour que l'écran parle de plats et de formules et pas de
-      `_sum`.
+      que `mealId`, dont le nom se retrouve avec `GET /admin/meals`. La
+      répartition par formule (`serviceOfferSplit`, table `service_offers`)
+      arrive nommée, avec son batch cooker. On normalise ici, une fois, pour
+      que l'écran parle de plats et de formules et pas de `_sum`.
    ───────────────────────────────────────────────────────────────────────────── */
 
 /** La réponse telle qu'elle arrive. */
@@ -32,7 +32,15 @@ interface RawDashboard {
     priceCents?: number | null;
   } | null;
   sessionsByStatus?: { status?: string | null; _count?: { _all?: number } }[] | null;
-  formuleSplit?: { formuleId?: string | null; _count?: { _all?: number } }[] | null;
+  serviceOfferSplit?:
+    | {
+        serviceOfferId?: string | null;
+        name?: string | null;
+        chef?: { id?: string; displayName?: string | null } | null;
+        custom?: boolean;
+        count?: number;
+      }[]
+    | null;
   topMeals?: { mealId?: string | null; _sum?: { portions?: number | null } }[] | null;
 }
 
@@ -48,8 +56,8 @@ export interface AdminFigures {
   revenueAfterTaxCents: number | null;
   /** Réservations par statut, de la plus nombreuse à la moins. */
   sessionsByStatus: Tally[];
-  /** Réservations par formule. */
-  formuleSplit: Tally[];
+  /** Réservations par formule de batch cooker, la plus réservée d'abord. */
+  formuleSplit: (Tally & { name: string })[];
   /** Les cinq plats les plus commandés, en portions. */
   topMeals: Tally[];
   /** Total des réservations, toutes périodes : la somme des statuts. */
@@ -79,7 +87,17 @@ function normalize(raw: RawDashboard | null | undefined): AdminFigures {
       raw?.revenue?.amountTtc ?? raw?.revenue?.priceCents ?? null,
     revenueAfterTaxCents: raw?.revenue?.amountAfterTax ?? null,
     sessionsByStatus: sessions,
-    formuleSplit: tallies(raw?.formuleSplit, (x) => x.formuleId as string),
+    formuleSplit: (raw?.serviceOfferSplit ?? [])
+      .map((s) => ({
+        key: s.serviceOfferId ?? "sur-mesure",
+        // Le sur-mesure regroupe tous les batch cookers : sans nom de batch cooker.
+        name: s.custom
+          ? "Sur-mesure"
+          : [s.name, s.chef?.displayName].filter(Boolean).join(" · ") || "Formule",
+        count: nombre(s.count),
+      }))
+      .filter((s) => s.count > 0)
+      .sort((a, b) => b.count - a.count),
     topMeals: tallies(raw?.topMeals, (x) => x.mealId as string),
     sessionsTotal: sessions.reduce((n, s) => n + s.count, 0),
   };

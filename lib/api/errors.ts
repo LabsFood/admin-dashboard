@@ -52,7 +52,7 @@ export const errorFor = (error: unknown, field: string) =>
  */
 const CODE_MESSAGES: Record<string, string> = {
   URSSAF_NOT_MANUAL_OR_SIMULATED:
-    "La passerelle URSSAF n'est ni en mode manuel ni simulé sur ce serveur : aucune réponse ne peut être notée.",
+    "L'avance immédiate est désactivée sur ce serveur : aucune réponse ne peut être notée.",
   URSSAF_NOT_SIMULATED:
     "La passerelle URSSAF n'est pas en mode simulé sur ce serveur.",
   URSSAF_ALREADY_TRANSMITTED:
@@ -69,8 +69,30 @@ const CODE_MESSAGES: Record<string, string> = {
     "Ce batch cooker n'a pas de mandat SEPA actif : rien ne peut être prélevé.",
   INVALID_TRANSITION:
     "La fiche a changé d'état entre-temps. Rechargez la liste.",
+  INVOICING_NOT_UPLOAD:
+    "Ce serveur émet lui-même les factures (INVOICING_MODE=generated) : rien à téléverser.",
+  SESSION_INVOICE_LOCKED:
+    "L'URSSAF a reçu cette facture dans une demande de paiement : elle ne se remplace plus.",
+  INVOICE_NUMBER_TAKEN: "Une autre facture porte déjà ce numéro.",
+  UPLOAD_NOT_CONFIRMED: "Le PDF n'est pas arrivé au stockage. Recommencez le dépôt.",
+  UNSUPPORTED_MEDIA_TYPE: "Une facture se dépose en PDF.",
+  FILE_TOO_LARGE: "Le PDF fait plus de 10 Mo.",
+  SESSION_INVOICE_NOT_FOUND: "Aucune facture n'a été téléversée pour cette séance.",
+  DOCUMENT_STORAGE_UNAVAILABLE:
+    "Le stockage des factures ne répond pas. Réessayez dans un instant.",
   MEAL_IN_MENU:
     "Ce plat fait partie d'un menu Lab's Food : proposez le menu entier, ou retirez-en le plat d'abord.",
+  // Formules des batch cookers (08/12).
+  OFFER_IN_USE:
+    "Cette formule a déjà des réservations : désactivez-la plutôt que de la supprimer.",
+  OFFER_NOT_FOUND: "Cette formule n'existe plus. Rechargez la page.",
+  OFFER_NAME_INVALID:
+    "Ce nom n'est pas possible : choisissez-en un autre que « Prestation sur-mesure ».",
+  SHOPPING_FEE_WITHOUT_SHOPPING:
+    "Des frais de courses ne vont qu'avec des courses faites par le batch cooker.",
+  PORTION_PRICE_WITHOUT_PORTIONS:
+    "Indiquez les portions comprises avant le prix d'une portion en plus.",
+  CHEF_NOT_FOUND: "Ce batch cooker n'existe plus. Rechargez la page.",
 };
 
 const apiCode = (error: ApiError): string | undefined => {

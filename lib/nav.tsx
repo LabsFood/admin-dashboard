@@ -16,6 +16,7 @@ import {
   ShieldCheck,
   UserCog,
   Bot,
+  Flag,
   type LucideIcon,
 } from "lucide-react";
 
@@ -29,14 +30,22 @@ export interface NavItem {
   subtitle: string;
 }
 
+/*
+ * Le menu latéral (07/12) : en tête, ce qui attend l'équipe (« À traiter »),
+ * ouvert en permanence ; puis des groupes repliables. Un groupe s'ouvre seul
+ * quand l'écran affiché en fait partie.
+ */
 export interface NavSection {
-  label: string;
+  /** Absent pour la ligne de tête (Vue d'ensemble), qui n'a pas de titre. */
+  label?: string;
+  /** Repliable ; `defaultOpen` dit s'il est ouvert à l'arrivée. */
+  collapsible?: boolean;
+  defaultOpen?: boolean;
   items: NavItem[];
 }
 
 export const NAV_SECTIONS: NavSection[] = [
   {
-    label: "Pilotage",
     items: [
       {
         href: "/",
@@ -48,8 +57,16 @@ export const NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
-    label: "Batch cooking",
+    label: "À traiter",
     items: [
+      {
+        href: "/signalements",
+        label: "Signalements",
+        Icon: Flag,
+        eyebrow: "Prestations",
+        title: "Signalements",
+        subtitle: "Les problèmes signalés par les batch cookers sur leurs prestations, à trancher.",
+      },
       {
         href: "/reservations",
         label: "Réservations",
@@ -74,6 +91,13 @@ export const NAV_SECTIONS: NavSection[] = [
         title: "Messagerie",
         subtitle: "Support, fils clients ↔ batch cookers, signalements.",
       },
+    ],
+  },
+  {
+    label: "Communauté",
+    collapsible: true,
+    defaultOpen: true,
+    items: [
       {
         href: "/clients",
         label: "Clients",
@@ -82,10 +106,28 @@ export const NAV_SECTIONS: NavSection[] = [
         title: "Clients",
         subtitle: "Fichier clients, préférences et historique.",
       },
+      {
+        href: "/batchcookers",
+        label: "Batch cookers",
+        Icon: ClipboardCheck,
+        eyebrow: "Recrutement & conformité",
+        title: "Batch cookers",
+        subtitle:
+          "Candidatures, pièces justificatives et validation des comptes.",
+      },
+      {
+        href: "/utilisateurs",
+        label: "Utilisateurs",
+        Icon: UserCog,
+        eyebrow: "Comptes & accès",
+        title: "Utilisateurs",
+        subtitle: "Création de comptes et attribution des rôles.",
+      },
     ],
   },
   {
     label: "Catalogue",
+    collapsible: true,
     items: [
       {
         href: "/menus",
@@ -114,15 +156,6 @@ export const NAV_SECTIONS: NavSection[] = [
           "Ce que les batch cookers relient à leurs recettes : régimes et saisons s'en calculent.",
       },
       {
-        href: "/moderation",
-        label: "Modération",
-        Icon: ShieldCheck,
-        eyebrow: "Catalogue des batch cookers",
-        title: "Modération",
-        subtitle:
-          "Les plats et menus publiés par les batch cookers, à relire ou à retirer.",
-      },
-      {
         href: "/formules",
         label: "Formules & tarifs",
         Icon: Tags,
@@ -133,15 +166,17 @@ export const NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
-    label: "Site principal",
+    label: "Qualité",
+    collapsible: true,
     items: [
       {
-        href: "/contact",
-        label: "Messages contact",
-        Icon: Mail,
-        eyebrow: "Boîte de réception",
-        title: "Messages de contact",
-        subtitle: "Demandes reçues depuis le site principal.",
+        href: "/moderation",
+        label: "Modération",
+        Icon: ShieldCheck,
+        eyebrow: "Catalogue des batch cookers",
+        title: "Modération",
+        subtitle:
+          "Les plats et menus publiés par les batch cookers, à relire ou à retirer.",
       },
       {
         href: "/avis",
@@ -151,10 +186,19 @@ export const NAV_SECTIONS: NavSection[] = [
         title: "Avis & témoignages",
         subtitle: "Avis vérifiés des clients sur les batch cookers, et signalements à trancher.",
       },
+      {
+        href: "/contact",
+        label: "Messages contact",
+        Icon: Mail,
+        eyebrow: "Boîte de réception",
+        title: "Messages de contact",
+        subtitle: "Demandes reçues depuis le site principal.",
+      },
     ],
   },
   {
-    label: "Organisation",
+    label: "Finances",
+    collapsible: true,
     items: [
       {
         href: "/transactions",
@@ -165,23 +209,6 @@ export const NAV_SECTIONS: NavSection[] = [
         subtitle: "Encaissements, commissions et versements, tous circuits confondus.",
       },
       {
-        href: "/batchcookers",
-        label: "Batch cookers",
-        Icon: ClipboardCheck,
-        eyebrow: "Recrutement & conformité",
-        title: "Batch cookers",
-        subtitle:
-          "Candidatures, pièces justificatives et validation des comptes.",
-      },
-      {
-        href: "/utilisateurs",
-        label: "Utilisateurs",
-        Icon: UserCog,
-        eyebrow: "Comptes & accès",
-        title: "Utilisateurs",
-        subtitle: "Création de comptes et attribution des rôles.",
-      },
-      {
         href: "/budget-ia",
         label: "Budget Artemis",
         Icon: Bot,
@@ -189,18 +216,23 @@ export const NAV_SECTIONS: NavSection[] = [
         title: "Budget Artemis",
         subtitle: "Ce que coûte Artemis, d'où vient la dépense, et les plafonds qui la bornent.",
       },
-      {
-        href: "/parametres",
-        label: "Paramètres",
-        Icon: Settings,
-        title: "Paramètres",
-        subtitle: "Configuration de la console et du compte.",
-      },
     ],
   },
 ];
 
-export const NAV_ITEMS: NavItem[] = NAV_SECTIONS.flatMap((s) => s.items);
+/** Hors des groupes : la roue crantée du pied du menu y mène. */
+export const SETTINGS_ITEM: NavItem = {
+  href: "/parametres",
+  label: "Paramètres",
+  Icon: Settings,
+  title: "Paramètres",
+  subtitle: "Configuration de la console et du compte.",
+};
+
+export const NAV_ITEMS: NavItem[] = [
+  ...NAV_SECTIONS.flatMap((s) => s.items),
+  SETTINGS_ITEM,
+];
 
 export function navItemByPath(pathname: string): NavItem {
   if (pathname === "/") return NAV_ITEMS[0];

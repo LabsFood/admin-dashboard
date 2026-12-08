@@ -329,7 +329,7 @@ export interface OpenApplicationInput {
   company: {
     legalForm: "micro" | "other-company" | "not-registered";
     siret?: string;
-    sap: { path: "type-a" | "type-b"; declarationNumber?: string };
+    sap: { path: "type-a" | "type-b"; declarationNumber?: string; cooperativeName?: string | null };
   };
 }
 

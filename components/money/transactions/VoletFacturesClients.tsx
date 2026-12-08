@@ -1,13 +1,21 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, Loader2, Play, RotateCw, ScrollText } from "lucide-react";
+import Link from "next/link";
+import { AlertTriangle, FileUp, Loader2, Play, RotateCw, ScrollText } from "lucide-react";
+import Badge from "@/components/ui/Badge";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import InfoPopover from "@/components/ui/InfoPopover";
 import { useToast } from "@/components/ui/Toaster";
 import { adminErrorMessage } from "@/lib/api/errors";
-import { useBackfillPaymentInvoices } from "@/lib/api/money";
-import { Entete } from "./Cadre";
+import { PAYMENT_METHOD, centimes, useBackfillPaymentInvoices } from "@/lib/api/money";
+import {
+  useMissingSessionInvoices,
+  type MissingSessionInvoice,
+} from "@/lib/api/session-invoices";
+import SessionInvoiceDialog from "../SessionInvoiceDialog";
+import { Corps, Entete } from "./Cadre";
+import { dateCourte } from "./outils";
 
 /* ── Factures clients ──────────────────────────────────────────────────────── */
 
@@ -41,12 +49,14 @@ export function VoletFacturesClients() {
       <Entete
         Icon={ScrollText}
         titre="Factures clients"
-        texte="La facture que le client reçoit pour chaque paiement par carte, au nom du batch cooker. Elle est émise au moment du paiement et se télécharge depuis la commande, côté client comme côté batch cooker. Les paiements réglés avant l'ouverture des factures n'en ont pas : ils se rattrapent ici."
+        texte="Tant que la facturation ne passe pas par une API, Lab's Food n'émet plus de facture : chaque séance réglée reçoit la sienne, téléversée ici ou depuis la fiche de la réservation, quel que soit le moyen de paiement. Le client la retrouve dans « Mes factures »."
       />
+
+      <FacturesDeSeance />
 
       <div className="card space-y-4 p-5">
         <h3 className="flex items-center gap-1 font-display text-base font-bold text-navy">
-          Rattrapage des paiements sans facture
+          Rattrapage des paiements sans facture (ancien circuit)
           <InfoPopover label="Comment la facture rattrapée est-elle datée ?">
             Elle est datée du jour du rattrapage et prend le numéro suivant de la
             série de l’année (LF-CUS26-00001…), du plus ancien paiement au plus
@@ -147,5 +157,81 @@ export function VoletFacturesClients() {
         confirmLabel="Émettre les factures"
       />
     </div>
+  );
+}
+
+/** Les séances réglées, ou attendues par l'URSSAF, qui n'ont pas encore leur facture. */
+function FacturesDeSeance() {
+  const manquantes = useMissingSessionInvoices();
+  const [aDeposer, setADeposer] = useState<MissingSessionInvoice | null>(null);
+
+  return (
+    <section>
+      <h3 className="mb-3 flex items-center gap-1 font-display text-base font-bold text-navy">
+        Séances sans facture
+        <InfoPopover label="Quelles séances sont listées ?">
+          Celles dont la prestation est réglée (carte, CESU) ou dont une demande
+          d’avance immédiate attend, et qui n’ont pas encore de facture. Une demande
+          d’avance immédiate ne part à l’URSSAF qu’une fois sa facture téléversée :
+          celles-là passent en premier. Le montant est celui de la réservation, à
+          comparer au PDF.
+        </InfoPopover>
+      </h3>
+      <Corps
+        query={manquantes}
+        vide={{
+          Icon: ScrollText,
+          title: "Toutes les séances ont leur facture",
+          text: "Les séances réglées sans facture apparaîtront ici.",
+        }}
+      >
+        <ul className="space-y-3">
+          {[...(manquantes.data ?? [])]
+            .sort((a, b) => Number(b.urssafWaiting) - Number(a.urssafWaiting))
+            .map((m) => (
+              <li
+                key={m.bookingId}
+                className="card flex flex-wrap items-center justify-between gap-4 p-5"
+              >
+                <div className="min-w-0">
+                  <p className="font-semibold text-navy tabular-nums">
+                    {centimes(m.amountTtcCents)} TTC
+                  </p>
+                  <p className="text-sm text-ink-mid">
+                    {m.clientName} → {m.chefName} ·{" "}
+                    <Link
+                      href={`/reservations/${m.bookingId}`}
+                      className="font-mono text-xs hover:text-terra-ink"
+                    >
+                      {m.reference}
+                    </Link>
+                  </p>
+                  <p className="text-xs text-ink-soft">
+                    Séance du {dateCourte(m.startsAt)} ·{" "}
+                    {m.methods.map((x) => PAYMENT_METHOD[x] ?? x).join(", ")}
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  {m.urssafWaiting && <Badge tone="warning">L’URSSAF attend</Badge>}
+                  <button onClick={() => setADeposer(m)} className="btn btn-navy btn-sm">
+                    <FileUp className="h-3 w-3" /> Téléverser
+                  </button>
+                </div>
+              </li>
+            ))}
+        </ul>
+      </Corps>
+      <SessionInvoiceDialog
+        booking={
+          aDeposer && {
+            id: aDeposer.bookingId,
+            reference: aDeposer.reference,
+            startsAt: aDeposer.startsAt,
+            amountTtcCents: aDeposer.amountTtcCents,
+          }
+        }
+        onClose={() => setADeposer(null)}
+      />
+    </section>
   );
 }

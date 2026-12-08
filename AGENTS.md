@@ -72,6 +72,7 @@ composants. Les morceaux d'un ecran vivent dans un dossier a son nom :
 | Plats et menus | `components/admin/menus/` |
 | Fiche batch cooker | `components/admin/batchcooker/` |
 | Parametres | `components/admin/parametres/` |
+| Formules et tarifs (`service_offers`) | `components/admin/formules/` |
 | Transactions | `components/money/transactions/` |
 
 Viser moins de 500 lignes par fichier. Sous Windows, deux fichiers d'un meme dossier
