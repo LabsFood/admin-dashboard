@@ -1,7 +1,7 @@
 "use client";
 
 import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -11,7 +11,6 @@ import {
   ChefHat,
   ChevronLeft,
   ChevronRight,
-  Info,
   Loader2,
   MapPin,
   RotateCw,
@@ -20,6 +19,8 @@ import {
 } from "lucide-react";
 import Badge from "@/components/ui/Badge";
 import FilterTabs from "@/components/ui/FilterTabs";
+import FilterSelect from "@/components/ui/FilterSelect";
+import InfoPopover from "@/components/ui/InfoPopover";
 import EmptyState from "@/components/ui/EmptyState";
 import { euros, formatDate } from "@/lib/utils";
 import {
@@ -29,8 +30,12 @@ import {
   bookingStatusLabel,
   bookingLabel,
   isBookingOpen,
+  REQUEST_LABEL,
+  REQUEST_STATES,
+  useBookingCounts,
   useBookings,
   type Booking,
+  type BookingRequestState,
   type BookingStatus,
   money,
   useBookingSupplements,
@@ -47,54 +52,71 @@ import { Signalements } from "@/components/admin/reservations/Signalements";
 
    La route du 16/10 remplace `GET /bookings`, qui rendait toute la base d'un
    bloc, sans pagination ni filtre, et qui a été supprimée depuis. Elle est
-   paginée et filtrée côté serveur : le filtre par statut et la page partent
-   dans l'URL, et ce qui est compté est exact.
+   paginée et filtrée côté serveur, sur toute la base : les deux filtres, la
+   recherche et la page partent dans l'URL, et ce qui est compté est exact.
 
-   La recherche, elle, reste locale : l'API n'a pas de `?q=`. L'écran le dit —
-   elle ne porte que sur la page affichée.
+   Deux filtres (MajorD, 08/12) qui se combinent :
+   - le statut de la prestation (`status`), de « À régler » à « En litige » ;
+   - l'état de la demande (`request`, CGV V1), de « Carte bancaire à
+     enregistrer » à « Sans réponse ». Une réservation de l'ancien modèle
+     (payer pour confirmer) n'a pas de demande et n'y apparaît jamais.
 
    « Signalées » (06/12) : les prestations qu'un batch cooker a signalées, et la
    décision de l'équipe. Ce n'est pas un statut : l'onglet a sa propre liste.
    ───────────────────────────────────────────────────────────────────────────── */
 
-type Filter = "all" | "issues" | BookingStatus;
+type Onglet = "all" | "issues";
+type Statut = "all" | BookingStatus;
+type Etat = "all" | BookingRequestState;
 
 const PAR_PAGE = 25;
 
+function useDebounced<T>(value: T, delay: number): T {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const id = setTimeout(() => setDebounced(value), delay);
+    return () => clearTimeout(id);
+  }, [value, delay]);
+  return debounced;
+}
+
 export default function ReservationsPage() {
-  const [filter, setFilter] = useState<Filter>("all");
-  const [page, setPage] = useState(1);
+  const [onglet, setOnglet] = useState<Onglet>("all");
+  const [statut, setStatut] = useState<Statut>("all");
+  const [etat, setEtat] = useState<Etat>("all");
+  const [pagee, setPagee] = useState({ cle: "", page: 1 });
   const [recherche, setRecherche] = useState("");
+  const q = useDebounced(recherche.trim(), 300);
+  // Changer de filtre ou de recherche ramène à la première page.
+  const cle = `${statut}|${etat}|${q}`;
+  const page = pagee.cle === cle ? pagee.page : 1;
+  const setPage = (f: (p: number) => number) => setPagee({ cle, page: f(page) });
 
   const signalees = useBookingIssues("open");
+  const comptes = useBookingCounts().data;
   const query = useBookings({
     page,
     limit: PAR_PAGE,
-    status: filter === "all" || filter === "issues" ? undefined : filter,
+    status: statut === "all" ? undefined : statut,
+    request: etat === "all" ? undefined : etat,
+    q: q.length >= 2 ? q : undefined,
+    enabled: onglet === "all",
   });
 
   const lignes = query.data?.data ?? [];
   const meta = query.data?.meta;
   const total = meta?.total ?? lignes.length;
-
-  const q = recherche.trim().toLowerCase();
-  const visibles = lignes.filter(
-    (b) =>
-      !q ||
-      (b.reference ?? "").toLowerCase().includes(q) ||
-      (b.client?.name ?? "").toLowerCase().includes(q) ||
-      (b.chef?.displayName ?? "").toLowerCase().includes(q) ||
-      (b.city ?? "").toLowerCase().includes(q) ||
-      bookingMealNames(b).some((n) => n.toLowerCase().includes(q)),
-  );
+  const filtre = statut !== "all" || etat !== "all" || q.length >= 2;
 
   const ouvertes = lignes.filter(isBookingOpen).length;
   const sommePage = lignes.reduce((n, b) => n + (b.amountTtc ?? b.priceCents ?? 0), 0);
 
-  function changerFiltre(f: Filter) {
-    setFilter(f);
-    setPage(1);
-  }
+  const titreStat = [
+    statut !== "all" ? bookingStatusLabel[statut] : null,
+    etat !== "all" ? REQUEST_LABEL[etat] : null,
+  ]
+    .filter(Boolean)
+    .join(" · ") || "Réservations";
 
   if (query.isError) {
     return (
@@ -114,9 +136,7 @@ export default function ReservationsPage() {
     <div className="space-y-6">
       <div className="grid grid-cols-3 gap-3 lg:gap-4">
         <MiniStat
-          label={
-            filter === "all" || filter === "issues" ? "Réservations" : bookingStatusLabel[filter]
-          }
+          label={titreStat}
           value={query.isPending ? "…" : total}
         />
         <MiniStat
@@ -131,36 +151,89 @@ export default function ReservationsPage() {
 
       <SupplementsCard />
 
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <FilterTabs<Filter>
-          value={filter}
-          onChange={changerFiltre}
-          options={[
-            { id: "all", label: "Toutes" },
-            {
-              id: "issues",
-              label: "Signalées",
-              count: signalees.data?.counts.open || undefined,
-            },
-            ...BOOKING_STATUSES.map((s) => ({ id: s, label: bookingStatusLabel[s] })),
-          ]}
-        />
-        <div className="relative lg:w-64">
-          <Search
-            className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft"
-            aria-hidden
+      <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+        <div className="flex flex-wrap items-center gap-2">
+          <FilterTabs<Onglet>
+            value={onglet}
+            onChange={setOnglet}
+            options={[
+              { id: "all", label: "Toutes" },
+              {
+                id: "issues",
+                label: "Signalées",
+                count: signalees.data?.counts.open || undefined,
+              },
+            ]}
           />
-          <input
-            value={recherche}
-            onChange={(e) => setRecherche(e.target.value)}
-            placeholder="Référence, client, ville…"
-            aria-label="Rechercher dans cette page"
-            className="input-base pl-9"
-          />
+          {onglet === "all" && (
+            <>
+              <span className="mx-1 hidden h-6 w-px bg-[rgba(0,35,75,0.12)] sm:block" aria-hidden />
+              <div className="flex items-center gap-1.5">
+                <FilterSelect<Statut>
+                  label="Filtrer par statut de la prestation"
+                  value={statut}
+                  onChange={setStatut}
+                  className="w-56"
+                  options={[
+                    { id: "all", label: "Tous les statuts", count: comptes?.total },
+                    ...BOOKING_STATUSES.map((s) => ({
+                      id: s,
+                      label: bookingStatusLabel[s],
+                      count: comptes?.status[s],
+                    })),
+                  ]}
+                />
+                <InfoPopover label="Que veut dire le statut de la prestation ?">
+                  Où en est la prestation : à régler, confirmée, courses, cuisine,
+                  réalisée, terminée, annulée ou en litige. Toutes les réservations
+                  en ont un.
+                </InfoPopover>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <FilterSelect<Etat>
+                  label="Filtrer par état de la demande"
+                  value={etat}
+                  onChange={setEtat}
+                  className="w-72"
+                  options={[
+                    { id: "all", label: "Tous les états de demande" },
+                    ...REQUEST_STATES.map((s) => ({
+                      id: s,
+                      label: REQUEST_LABEL[s],
+                      count: comptes?.request[s],
+                    })),
+                  ]}
+                />
+                <InfoPopover label="Que veut dire l'état de la demande ?">
+                  Quand le client réserve en choisissant son moyen de paiement, sa
+                  réservation est d&apos;abord une demande que le batch cooker accepte
+                  ou refuse. « Carte bancaire à enregistrer » : le client n&apos;a pas
+                  encore enregistré sa carte ; sans carte sous une heure, la demande
+                  est abandonnée. Les réservations sans demande n&apos;apparaissent
+                  pas dans ce filtre.
+                </InfoPopover>
+              </div>
+            </>
+          )}
         </div>
+        {onglet === "all" && (
+          <div className="relative xl:w-64">
+            <Search
+              className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft"
+              aria-hidden
+            />
+            <input
+              value={recherche}
+              onChange={(e) => setRecherche(e.target.value)}
+              placeholder="Référence, client, ville…"
+              aria-label="Rechercher une réservation"
+              className="input-base pl-9"
+            />
+          </div>
+        )}
       </div>
 
-      {filter === "issues" ? (
+      {onglet === "issues" ? (
         <Signalements />
       ) : query.isPending ? (
         <SkeletonGroup className="space-y-3">
@@ -174,23 +247,18 @@ export default function ReservationsPage() {
         <div className="card">
           <EmptyState
             Icon={CalendarRange}
-            title={filter === "all" ? "Aucune réservation" : "Aucune réservation dans cet état"}
+            title={filtre ? "Aucune réservation ne correspond" : "Aucune réservation"}
             text={
-              filter === "all"
-                ? "Dès qu'un client réservera un batch cooker, sa prestation apparaîtra ici."
-                : "Changez de filtre pour voir les autres."
+              filtre
+                ? "Changez de statut, d'état de demande ou de recherche pour voir les autres."
+                : "Dès qu'un client réservera un batch cooker, sa prestation apparaîtra ici."
             }
           />
         </div>
-      ) : visibles.length === 0 ? (
-        <p className="card p-6 text-sm text-ink-soft">
-          Aucune réservation de cette page ne correspond à «&nbsp;{recherche}&nbsp;». La
-          recherche ne porte que sur la page affichée : l&apos;API n&apos;en propose pas.
-        </p>
       ) : (
         <>
           <ul className="space-y-3">
-            {visibles.map((b) => (
+            {lignes.map((b) => (
               <BookingRow key={b.id} booking={b} />
             ))}
           </ul>
@@ -222,23 +290,6 @@ export default function ReservationsPage() {
         </>
       )}
 
-      <section className="card p-5">
-        <h3 className="flex items-center gap-2 font-display text-base font-bold text-navy">
-          <Info className="h-4 w-4 text-ink-soft" aria-hidden />
-          Ce que l&apos;API ne fait pas encore
-        </h3>
-        <ul className="mt-2 space-y-1.5 text-[13px] leading-relaxed text-ink-mid">
-          <li>
-            <strong>Chercher</strong> — aucun <code>?q=</code> : la recherche
-            ci-dessus ne porte que sur la page affichée.
-          </li>
-          <li>
-            <strong>Le règlement</strong> — <code>paidCents</code> dit combien a
-            été encaissé, mais il n&apos;y a pas d&apos;écran de suivi des
-            paiements côté console.
-          </li>
-        </ul>
-      </section>
     </div>
   );
 }

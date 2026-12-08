@@ -189,6 +189,10 @@ export interface BookingsQuery {
   page?: number;
   limit?: number;
   status?: BookingStatus;
+  /** L'état de la demande (CGV V1) : `request.state`, filtré côté serveur. */
+  request?: BookingRequestState;
+  /** Recherche côté serveur : référence, client (nom ou e-mail), batch cooker, ville. 2 caractères au moins. */
+  q?: string;
   /** Sur le début de la prestation, ISO. */
   from?: string;
   to?: string;
@@ -229,6 +233,8 @@ export function useBookings({ enabled, ...q }: BookingsQuery = {}) {
   if (q.page != null) p.set("page", String(q.page));
   if (q.limit != null) p.set("limit", String(q.limit));
   if (q.status) p.set("status", q.status);
+  if (q.request) p.set("request", q.request);
+  if (q.q && q.q.trim().length >= 2) p.set("q", q.q.trim());
   if (q.from) p.set("from", q.from);
   if (q.to) p.set("to", q.to);
   if (q.clientId) p.set("clientId", q.clientId);
@@ -240,6 +246,22 @@ export function useBookings({ enabled, ...q }: BookingsQuery = {}) {
     queryFn: async () =>
       unwrap(await apiFetch<unknown>(`/admin/bookings${qs ? `?${qs}` : ""}`)),
     enabled: enabled ?? true,
+    staleTime: 60_000,
+  });
+}
+
+export interface BookingCounts {
+  total: number;
+  status: Record<BookingStatus, number>;
+  request: Record<BookingRequestState, number>;
+}
+
+/** `GET /admin/bookings/counts` — combien par statut et par état de demande, sur toute la base. */
+export function useBookingCounts() {
+  const apiFetch = useApiFetch();
+  return useQuery({
+    queryKey: [...BOOKINGS, "counts"],
+    queryFn: () => apiFetch<BookingCounts>("/admin/bookings/counts"),
     staleTime: 60_000,
   });
 }
@@ -396,13 +418,15 @@ export const BOOKING_STATUSES = Object.keys(bookingStatusLabel) as BookingStatus
 export const bookingStatusText = (code?: string | null) =>
   code ? (bookingStatusLabel[code as BookingStatus] ?? code) : "Statut inconnu";
 
-const REQUEST_LABEL: Record<BookingRequestState, string> = {
+export const REQUEST_LABEL: Record<BookingRequestState, string> = {
   awaiting_card: "Carte bancaire à enregistrer",
   awaiting_chef: "En attente du batch cooker",
   accepted: "Acceptée",
   refused: "Refusée",
   expired: "Sans réponse",
 };
+
+export const REQUEST_STATES = Object.keys(REQUEST_LABEL) as BookingRequestState[];
 
 /** L'étiquette d'une réservation : l'état de sa demande tant qu'elle n'est pas acceptée. */
 export function bookingLabel(b: { status: string; request?: BookingRequest | null }): string {
