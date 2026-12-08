@@ -1,3 +1,31 @@
+## [1.4.0](https://github.com/LabsFood/admin-dashboard/compare/v1.3.0...v1.4.0) (2026-12-02)
+
+### Features
+
+* **artemis:** l'IA s'appelle Artemis dans la console, statut liste finale ([#82](https://github.com/LabsFood/admin-dashboard/issues/82)) ([9b0b68b](https://github.com/LabsFood/admin-dashboard/commit/9b0b68b31ce410a8b0a7d107356d3eaac9d7faf3))
+* **avis:** modération des avis clients sur l'API ([#80](https://github.com/LabsFood/admin-dashboard/issues/80)) ([23662d5](https://github.com/LabsFood/admin-dashboard/commit/23662d53284f7d80c477ea387e9ebf48fc7aedb7))
+* **candidatures:** déclaration NOVA à son nom pour tous, plus de voie coopérative ([#78](https://github.com/LabsFood/admin-dashboard/issues/78)) ([976ab4e](https://github.com/LabsFood/admin-dashboard/commit/976ab4ec19b97d5f2d3dcb56b06800a92620bd27)), closes [LF-BackEnd#130](https://github.com/LabsFood/LF-BackEnd/issues/130)
+* **catalogue:** importer une recette avec l'IA à la création d'un plat ([#67](https://github.com/LabsFood/admin-dashboard/issues/67)) ([1f4f23f](https://github.com/LabsFood/admin-dashboard/commit/1f4f23f5602316a359503c7b98f7a7c16db9029e))
+* **catalogue:** proposer un plat ou un menu Lab's Food à un batch cooker ([30a8008](https://github.com/LabsFood/admin-dashboard/commit/30a80086cf25fe67269a77a4897b245194e91d67))
+* **catalogue:** relier le pays d'origine et la région culinaire ([#68](https://github.com/LabsFood/admin-dashboard/issues/68)) ([809b14b](https://github.com/LabsFood/admin-dashboard/commit/809b14b191e6a4c7ab87213a45cd28f36fb61d3f))
+* **catalogue:** une recherche dans la bibliothèque de plats ([#75](https://github.com/LabsFood/admin-dashboard/issues/75)) ([3259618](https://github.com/LabsFood/admin-dashboard/commit/32596183fbbe936f8d79738736fb339884de0adc))
+* **console:** page Budget IA ([#66](https://github.com/LabsFood/admin-dashboard/issues/66)) ([556664a](https://github.com/LabsFood/admin-dashboard/commit/556664adb31a860010a1252a57844968928d8d87))
+* **ingredients:** compléter les fiches et créer la file à relier avec l'IA ([347b65f](https://github.com/LabsFood/admin-dashboard/commit/347b65f0a497ae95a0ee96f6af875d02b807e126))
+* **plats:** « Prête » mis à jour pendant la saisie, congélation à 3 mois par défaut ([2c0ac75](https://github.com/LabsFood/admin-dashboard/commit/2c0ac75712ff3cef885d8a225770d2ded7766414))
+* **plats:** créer en brouillon plusieurs recettes d'un même import ([#70](https://github.com/LabsFood/admin-dashboard/issues/70)) ([28356b2](https://github.com/LabsFood/admin-dashboard/commit/28356b20e6f4d161f10905f379ac064baaa55611))
+* **plats:** import IA dans une fenêtre avec le fil d'activité ([#69](https://github.com/LabsFood/admin-dashboard/issues/69)) ([b6772d1](https://github.com/LabsFood/admin-dashboard/commit/b6772d16df99bd183bbb1a55cf2fd871cc60dc73))
+* **plats:** sections de la fiche recette en accordéon, avec résumé et alertes une fois repliées ([9698e70](https://github.com/LabsFood/admin-dashboard/commit/9698e7039c8ab71aa46019b7b553227e555b4d6b))
+* **reservations:** « Réalisée », suppléments et allergènes acceptés ([ccd13f7](https://github.com/LabsFood/admin-dashboard/commit/ccd13f715bf4999dd470a30c76e989ab3372c838))
+* **transactions:** versements aux batch cookers au prix net ([#74](https://github.com/LabsFood/admin-dashboard/issues/74)) ([4b56d97](https://github.com/LabsFood/admin-dashboard/commit/4b56d972f8e7cde16f0be93088cb783bbf7482bc))
+
+### Bug Fixes
+
+* **budget-ia:** les onglets de « Qui consomme le plus » ne bloquent plus la page ([29dd9c2](https://github.com/LabsFood/admin-dashboard/commit/29dd9c2910863dd8b67dfd2fc37e3c4205a49148))
+* **candidatures:** l'aperçu d'une pièce se ferme à nouveau ([082c2ee](https://github.com/LabsFood/admin-dashboard/commit/082c2eeb7571a5f52c5ff3bba67992ec83a33448))
+* **courses:** panneau courses du mandat de débours ([#81](https://github.com/LabsFood/admin-dashboard/issues/81)) ([e7a9998](https://github.com/LabsFood/admin-dashboard/commit/e7a99983b0e3f80857eb8ab49feb23ad6a12ef5d))
+* **plats:** reprendre le réchauffage complet d'un import IA ([0bfab9a](https://github.com/LabsFood/admin-dashboard/commit/0bfab9a63a4a0503452928d334d195e21aef9ff9))
+* **transactions:** avance immédiate et attestations sous le SAP de Lab's Food ([#77](https://github.com/LabsFood/admin-dashboard/issues/77)) ([ff38757](https://github.com/LabsFood/admin-dashboard/commit/ff38757384b4146eb0588e0dfefbabe528b1ee5c)), closes [LF-BackEnd#130](https://github.com/LabsFood/LF-BackEnd/issues/130)
+
 ## [1.3.0](https://github.com/LabsFood/admin-dashboard/compare/v1.2.0...v1.3.0) (2026-11-20)
 
 ### Features
