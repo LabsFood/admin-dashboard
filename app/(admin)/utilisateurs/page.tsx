@@ -29,7 +29,7 @@ import { SkeletonRows } from "@/components/ui/Skeleton";
 import UserForm from "@/components/admin/UserForm";
 import RoleEditor from "@/components/admin/RoleEditor";
 import WriteToUserButton from "@/components/admin/WriteToUserButton";
-import { cn, initials, timeAgo } from "@/lib/utils";
+import { cn, initials, timeAgo, shownEmail } from "@/lib/utils";
 import { roleLabel, roleTone } from "@/lib/status";
 import { useUsers } from "@/lib/api/admin";
 import type { Role } from "@/lib/api/types";
@@ -135,8 +135,8 @@ export default function UtilisateursPage() {
     () =>
       (data?.data ?? []).map((u) => ({
         userId: u.id,
-        name: u.fullName?.trim() || u.email,
-        email: u.email,
+        name: u.fullName?.trim() || shownEmail(u.email) || "Sans nom",
+        email: shownEmail(u.email) ?? "",
         role: u.role,
         createdAt: u.createdAt,
         // Sans profil enregistré, il n'y a pas de fiche à ouvrir : le nom reste

@@ -34,6 +34,7 @@ import PhotoDeProfil from "@/components/admin/PhotoDeProfil";
 import { toClientView, type ClientView } from "@/lib/api/adapt";
 import { ApiError } from "@/lib/api/client";
 import InfoPopover from "@/components/ui/InfoPopover";
+import { ArchiveDates } from "@/components/admin/clients/Archive";
 import { useAllergens } from "@/lib/api/referentials";
 
 const DASH = "—";
@@ -137,7 +138,20 @@ function ClientDetail({ id, client }: { id: string; client: ClientView }) {
               <p className="mt-3 font-display text-xl font-bold">
                 {client.name}
               </p>
-              <ActivityHero client={client} />
+              {client.archived ? (
+                <p className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-white/80">
+                  Archivé
+                  <InfoPopover
+                    label="Que veut dire « Archivé » ?"
+                    className="text-white/70 hover:text-white"
+                  >
+                    Compte supprimé par le client. Gardé jusqu’à la fin de la durée
+                    légale, puis effacé.
+                  </InfoPopover>
+                </p>
+              ) : (
+                <ActivityHero client={client} />
+              )}
               <div className="mt-4 w-full space-y-2 text-left text-xs text-white/70">
                 <p className="flex items-center gap-2">
                   <Mail className="h-3.5 w-3.5 text-terra-soft" />
@@ -177,7 +191,7 @@ function ClientDetail({ id, client }: { id: string; client: ClientView }) {
           <section className="card p-5">
             <h4 className="mb-3 flex items-center justify-between font-display text-base font-bold text-navy">
               Profil culinaire
-              {!editingPrefs && (
+              {!editingPrefs && !client.archived && (
                 <button
                   type="button"
                   onClick={() => setEditingPrefs(true)}
@@ -208,38 +222,52 @@ function ClientDetail({ id, client }: { id: string; client: ClientView }) {
             )}
           </section>
 
-          {/* Rôle applicatif — droits d'accès (users.role) */}
-          <section className="card p-5">
-            <h4 className="mb-1 flex items-center gap-2 font-display text-base font-bold text-navy">
-              <ShieldCheck className="h-4 w-4 text-terra" />
-              Rôle & accès
-            </h4>
-            <p className="mb-3 text-xs leading-relaxed text-ink-mid">
-              Détermine les droits du compte. Passer quelqu&apos;un en{" "}
-              <strong>admin</strong> lui ouvre cette console.
-            </p>
-            <RoleEditor userId={client.userId} role={client.role} />
-          </section>
+          {client.archived && (
+            <section className="card p-5">
+              <h4 className="mb-1 font-display text-base font-bold text-navy">
+                Compte archivé
+              </h4>
+              <ArchiveDates c={client} />
+            </section>
+          )}
 
-          <WriteToUserButton userId={client.userId} variant="card" />
+          {/* Un compte archivé est en lecture seule : ni rôle, ni message, ni suppression. */}
+          {!client.archived && (
+            <>
+              {/* Rôle applicatif — droits d'accès (users.role) */}
+              <section className="card p-5">
+                <h4 className="mb-1 flex items-center gap-2 font-display text-base font-bold text-navy">
+                  <ShieldCheck className="h-4 w-4 text-terra" />
+                  Rôle & accès
+                </h4>
+                <p className="mb-3 text-xs leading-relaxed text-ink-mid">
+                  Détermine les droits du compte. Passer quelqu&apos;un en{" "}
+                  <strong>admin</strong> lui ouvre cette console.
+                </p>
+                <RoleEditor userId={client.userId} role={client.role} />
+              </section>
 
-          <section className="card p-5">
-            <h4 className="mb-1 flex items-center gap-2 font-display text-base font-bold text-navy">
-              <Trash2 className="h-4 w-4 text-danger" />
-              Fermer ce compte
-            </h4>
-            <p className="mb-3 text-xs leading-relaxed text-ink-mid">
-              Définitif : le compte Clerk est supprimé et la personne ne peut plus
-              se connecter. L&apos;API refuse tant qu&apos;une réservation est
-              ouverte.
-            </p>
-            <DeleteAccountButton
-              userId={client.userId}
-              nom={client.name || client.email}
-              role="client"
-              retourVers="/clients"
-            />
-          </section>
+              <WriteToUserButton userId={client.userId} variant="card" />
+
+              <section className="card p-5">
+                <h4 className="mb-1 flex items-center gap-2 font-display text-base font-bold text-navy">
+                  <Trash2 className="h-4 w-4 text-danger" />
+                  Fermer ce compte
+                </h4>
+                <p className="mb-3 text-xs leading-relaxed text-ink-mid">
+                  La personne ne peut plus se connecter. Le compte est archivé
+                  jusqu&apos;à la fin de la durée légale, puis effacé. Impossible tant
+                  qu&apos;une réservation est ouverte.
+                </p>
+                <DeleteAccountButton
+                  userId={client.userId}
+                  nom={client.name || client.email}
+                  role="client"
+                  retourVers="/clients"
+                />
+              </section>
+            </>
+          )}
         </aside>
 
         {/* Colonne droite : activité */}

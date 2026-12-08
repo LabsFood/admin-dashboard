@@ -65,7 +65,7 @@ export interface ClientActivity {
 }
 
 /** Filtre « activité » de `GET /admin/clients`. */
-export type ClientActivityFilter = "booked" | "never" | "dormant";
+export type ClientActivityFilter = "booked" | "never" | "dormant" | "archived";
 
 /** Combien de clients chaque filtre trouve, pour la même recherche. */
 export interface ClientCounts {
@@ -73,6 +73,8 @@ export interface ClientCounts {
   booked: number;
   never: number;
   dormant: number;
+  /** Comptes supprimés, archivés : comptés dans aucun autre onglet. */
+  archived?: number;
 }
 
 /** Une ligne de `GET /admin/users` : un compte de n'importe quel rôle. */
@@ -122,7 +124,20 @@ export interface ClientProfile {
     phone: string | null;
     role: Role;
     avatarUrl?: string | null;
-  };
+  } & AccountArchive;
+}
+
+/**
+ * Un compte supprimé est archivé (MajorD 08/12) : gardé en lecture seule jusqu'à
+ * `retentionUntil`, puis anonymisé. Son `email` est alors une adresse de
+ * remplacement en `@deleted.invalid`, jamais affichée : la vraie est dans
+ * `archivedEmail`.
+ */
+export interface AccountArchive {
+  deletedAt?: string | null;
+  archivedEmail?: string | null;
+  retentionUntil?: string | null;
+  anonymisedAt?: string | null;
 }
 
 /** Réponse de `GET /me/profile` — user + profil de goûts optionnel. */

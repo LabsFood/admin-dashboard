@@ -104,7 +104,7 @@ export default function SessionInvoicePanel({
           dialogue
             ? {
                 id: booking.id,
-                reference: booking.reference ?? booking.id.slice(0, 8),
+                reference: booking.reference ?? "sans référence",
                 startsAt: booking.startsAt,
                 amountTtcCents: booking.amountTtc,
               }

@@ -683,7 +683,7 @@ export function useSetChefTier(chefProfileId: string) {
 
 export interface DeletedUser {
   id: string;
-  /** `deleted` : la ligne est partie. `anonymised` : elle reste, vidée. */
+  /** Toujours `archived` : le compte est gardé jusqu'à la fin de la conservation. */
   outcome: string;
 }
 
@@ -701,10 +701,10 @@ export interface DeleteRefused {
  *
  * - **le compte Clerk est supprimé** : la personne ne peut plus se connecter,
  *   et rien ne la fera revenir ;
- * - la ligne en base part avec, **sauf si des prestations passées la
- *   référencent** : elle reste alors vidée de son nom, de son email et de son
- *   téléphone (`outcome: anonymised`), et la page publique d'un batch cooker
- *   passe hors ligne ;
+ * - le compte est **archivé** (`outcome: archived`), jamais effacé d'un coup :
+ *   messagerie et historique restent, en lecture seule, jusqu'à la fin de la
+ *   durée légale de conservation ; la page publique d'un batch cooker passe
+ *   hors ligne ;
  * - **refusé tant qu'une réservation est ouverte** (`409
  *   USER_HAS_OPEN_BOOKINGS`), et la réponse dit lesquelles.
  *

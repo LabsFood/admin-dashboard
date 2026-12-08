@@ -17,7 +17,7 @@ import StatCard from "@/components/ui/StatCard";
 import Badge from "@/components/ui/Badge";
 import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton";
 import { useAuth } from "@/lib/auth";
-import { cn, euros, formatDate, formatDateLong } from "@/lib/utils";
+import { cn, euros, formatDate, formatDateLong, shownEmail } from "@/lib/utils";
 import {
   BOOKING_ACTIVE,
   bookingStatusText,
@@ -413,7 +413,7 @@ export default function OverviewPage() {
                         </div>
                         <p className="mt-1 text-xs text-ink-soft">
                           {[
-                            d.client?.name ?? d.client?.email,
+                            d.client?.name ?? shownEmail(d.client?.email),
                             `${d.persons} pers.`,
                             `${d.mealsCount} plats`,
                             d.createdAt ? formatDate(d.createdAt) : null,

@@ -1,5 +1,6 @@
 "use client";
 
+import { shownEmail } from "@/lib/utils";
 import type { ReactNode } from "react";
 import { AlertTriangle } from "lucide-react";
 import Badge from "@/components/ui/Badge";
@@ -21,8 +22,8 @@ export default function QuoteFacts({ quote: q }: { quote: Quote }) {
   const allergens = useAllergens().data ?? [];
   const libelle = (code: string) => allergens.find((a) => a.code === code)?.label ?? code;
 
-  const client = q.client?.name || q.client?.email || "Client inconnu";
-  const contact = [q.client?.name ? q.client?.email : null, q.client?.phone].filter(Boolean);
+  const client = q.client?.name || shownEmail(q.client?.email) || "Client inconnu";
+  const contact = [q.client?.name ? shownEmail(q.client?.email) : null, q.client?.phone].filter(Boolean);
   const ville = [q.address?.city, q.address?.postalCode].filter(Boolean).join(" ");
   const gouts = [q.cuisine, ...(q.diet ?? [])].filter(Boolean);
   const allergies = q.allergies ?? [];

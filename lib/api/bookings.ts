@@ -112,7 +112,13 @@ export interface Booking {
   arrivedAt?: string | null;
   createdAt?: string;
   mealsCount?: number | null;
-  client?: { id: string; name: string | null; avatarUrl?: string | null } | null;
+  client?: {
+    id: string;
+    name: string | null;
+    avatarUrl?: string | null;
+    /** Le client a supprimé son compte : il est archivé (MajorD 08/12). */
+    archived?: boolean;
+  } | null;
   chef?: { id: string; displayName: string | null } | null;
   serviceOffer?: { id: string; name: string | null } | null;
   formule?: { id: string; name: string | null } | null;

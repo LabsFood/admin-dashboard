@@ -61,6 +61,16 @@ export function timeAgo(iso: string): string {
 }
 
 /** Initiales d'un nom complet : "Sophie Marchand" → "SM" */
+/**
+ * L'adresse à montrer, ou `null`. Les comptes archivés ou créés sans adresse portent
+ * une adresse technique en `.invalid` (« archived-<id>@deleted.invalid ») : elle ne
+ * s'affiche jamais.
+ */
+export function shownEmail(email: string | null | undefined): string | null {
+  if (!email || email.endsWith(".invalid")) return null;
+  return email;
+}
+
 export function initials(name: string): string {
   return name
     .split(" ")
