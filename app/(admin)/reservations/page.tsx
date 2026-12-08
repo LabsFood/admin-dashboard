@@ -1,7 +1,7 @@
 "use client";
 
 import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -9,8 +9,6 @@ import {
   CalendarRange,
   Check,
   ChefHat,
-  ChevronLeft,
-  ChevronRight,
   Loader2,
   MapPin,
   RotateCw,
@@ -21,6 +19,7 @@ import Badge from "@/components/ui/Badge";
 import FilterTabs from "@/components/ui/FilterTabs";
 import FilterSelect from "@/components/ui/FilterSelect";
 import InfoPopover from "@/components/ui/InfoPopover";
+import Pagination from "@/components/admin/formules/Pagination";
 import EmptyState from "@/components/ui/EmptyState";
 import { euros, formatDate } from "@/lib/utils";
 import {
@@ -69,7 +68,29 @@ type Onglet = "all" | "issues";
 type Statut = "all" | BookingStatus;
 type Etat = "all" | BookingRequestState;
 
-const PAR_PAGE = 25;
+/* Autant de réservations par page que l'écran en montre sans défiler (MajorD,
+   08/12) : la hauteur d'une carte, son écart, la pagination et la marge du bas. */
+const CARTE = 84;
+const ECART = 12;
+const BAS = 56 + 40;
+
+/** Combien de cartes tiennent entre le haut de la liste et le bas de l'écran. */
+function useCartesVisibles(ref: React.RefObject<HTMLElement | null>): number {
+  const [n, setN] = useState(5);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    // Le premier appel arrive après `observe`, puis à chaque redimensionnement.
+    const obs = new ResizeObserver(() => {
+      const haut = el.getBoundingClientRect().top + window.scrollY;
+      const place = window.innerHeight - haut - BAS;
+      setN(Math.min(100, Math.max(3, Math.floor((place + ECART) / (CARTE + ECART)))));
+    });
+    obs.observe(document.documentElement);
+    return () => obs.disconnect();
+  }, [ref]);
+  return n;
+}
 
 function useDebounced<T>(value: T, delay: number): T {
   const [debounced, setDebounced] = useState(value);
@@ -87,8 +108,10 @@ export default function ReservationsPage() {
   const [pagee, setPagee] = useState({ cle: "", page: 1 });
   const [recherche, setRecherche] = useState("");
   const q = useDebounced(recherche.trim(), 300);
+  const liste = useRef<HTMLDivElement>(null);
+  const PAR_PAGE = useCartesVisibles(liste);
   // Changer de filtre ou de recherche ramène à la première page.
-  const cle = `${statut}|${etat}|${q}`;
+  const cle = `${statut}|${etat}|${q}|${PAR_PAGE}`;
   const page = pagee.cle === cle ? pagee.page : 1;
   const setPage = (f: (p: number) => number) => setPagee({ cle, page: f(page) });
 
@@ -233,6 +256,7 @@ export default function ReservationsPage() {
         )}
       </div>
 
+      <div ref={liste}>
       {onglet === "issues" ? (
         <Signalements />
       ) : query.isPending ? (
@@ -263,33 +287,22 @@ export default function ReservationsPage() {
             ))}
           </ul>
 
-          {meta && (meta.totalPages ?? 1) > 1 && (
-            <div className="flex items-center justify-between gap-3">
-              <p className="text-[12px] text-ink-soft">
-                Page {meta.page} sur {meta.totalPages} · {total} réservation
-                {total > 1 ? "s" : ""}
-              </p>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  disabled={meta.page <= 1}
-                  className="btn btn-outline btn-sm disabled:opacity-40"
-                >
-                  <ChevronLeft className="h-3 w-3" aria-hidden /> Précédente
-                </button>
-                <button
-                  onClick={() => setPage((p) => p + 1)}
-                  disabled={!meta.hasNextPage && meta.page >= (meta.totalPages ?? 1)}
-                  className="btn btn-outline btn-sm disabled:opacity-40"
-                >
-                  Suivante <ChevronRight className="h-3 w-3" aria-hidden />
-                </button>
-              </div>
-            </div>
+          {total > PAR_PAGE && (
+            <Pagination
+              vue={{
+                page: page - 1,
+                pages: meta?.totalPages ?? Math.ceil(total / PAR_PAGE),
+                debut: (page - 1) * PAR_PAGE + 1,
+                fin: Math.min(page * PAR_PAGE, total),
+              }}
+              total={total}
+              nom="réservation"
+              onPage={(p) => setPage(() => p + 1)}
+            />
           )}
         </>
       )}
-
+      </div>
     </div>
   );
 }
