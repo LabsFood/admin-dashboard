@@ -16,7 +16,8 @@ if (posthogProjectToken) {
     api_host: "/ingest",
     ui_host: "https://eu.posthog.com",
     defaults: "2026-01-30",
-    capture_exceptions: true,
+    // Les erreurs vont à Sentry seul (source maps, alertes) : PostHog mesure l'usage.
+    capture_exceptions: false,
     // La console affiche fiches clients, allergies et pièces d'identité : aucun
     // enregistrement de session, même si le projet PostHog l'active, et un clic garde
     // sa page et son sélecteur, jamais son texte ni ses attributs.

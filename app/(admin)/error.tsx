@@ -1,7 +1,6 @@
 "use client";
 
 import * as Sentry from "@sentry/nextjs";
-import posthog from "posthog-js";
 import { useEffect } from "react";
 import { TriangleAlert } from "lucide-react";
 
@@ -9,12 +8,11 @@ import EmptyState from "@/components/ui/EmptyState";
 
 /**
  * Filet d'une page de la console : le layout (menu, barre du haut) reste en
- * place, seule la page est remplacée. L'erreur part à Sentry et PostHog.
+ * place, seule la page est remplacée. L'erreur part à Sentry.
  */
 export default function AdminError({ error, retry }: { error: unknown; retry: () => void }) {
   useEffect(() => {
     Sentry.captureException(error);
-    posthog.captureException(error);
   }, [error]);
 
   return (
