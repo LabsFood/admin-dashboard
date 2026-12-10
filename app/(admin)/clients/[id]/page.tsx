@@ -281,17 +281,6 @@ function ClientDetail({ id, client }: { id: string; client: ClientView }) {
               {client.kitchenNotes?.trim() || "Aucune note pour ce client."}
             </p>
           </section>
-
-          {/* Historique — non fourni par l'API pour l'instant */}
-          <section className="card p-6">
-            <h3 className="mb-4 font-display text-lg font-bold text-navy">
-              Historique des sessions
-            </h3>
-            <p className="py-6 text-center text-sm text-ink-soft">
-              L&apos;historique des réservations sera disponible ici une fois
-              l&apos;endpoint correspondant exposé par l&apos;API.
-            </p>
-          </section>
         </div>
       </div>
     </div>

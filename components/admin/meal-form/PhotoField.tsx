@@ -143,7 +143,7 @@ export function PhotoField({
       {broken && (
         <p role="alert" className="text-[12px] leading-relaxed text-danger">
           Une image encodée dans la page ne peut pas être enregistrée :
-          l&apos;API attend une URL que le client pourra charger.
+          collez l&apos;adresse d&apos;une image en ligne (https://…).
         </p>
       )}
 

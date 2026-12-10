@@ -229,8 +229,7 @@ export default function ReservationDetailPage({
               ` Sans réponse avant le ${formatDateLong(b.reschedule.expiresAt)}, la prestation garde son heure.`}
           </p>
           <p className="mt-1.5 text-[12px] leading-relaxed text-ink-soft">
-            La console ne répond pas à leur place : aucune route ne le permet, et
-            ce serait décider pour eux.
+            La console ne répond pas à leur place : ce serait décider pour eux.
           </p>
         </section>
       )}

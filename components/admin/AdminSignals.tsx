@@ -308,9 +308,7 @@ export function AdminAlertBell() {
         title="À traiter"
         footer={
           <p className="text-xs leading-relaxed text-ink-soft">
-            Ces files sont comptées à chaque ouverture, depuis les candidatures
-            et la file de relecture. Le journal des notifications — qui a fait
-            quoi, et quand — attend son endpoint côté API.
+            Ces files sont recomptées à chaque ouverture.
           </p>
         }
       >
@@ -323,7 +321,7 @@ export function AdminAlertBell() {
         ) : enPanne ? (
           <p className="flex items-start gap-2 rounded-md bg-danger-soft p-3.5 text-[13px] leading-relaxed text-danger">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-            Les files ne répondent pas. Tant que l&apos;API est injoignable, ce
+            Les files ne répondent pas. Tant que le serveur est injoignable, ce
             panneau ne peut rien affirmer.
           </p>
         ) : alerts.length === 0 ? (

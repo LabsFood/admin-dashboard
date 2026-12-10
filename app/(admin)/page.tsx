@@ -6,7 +6,6 @@ import {
   ArrowRight,
   CalendarRange,
   ChefHat,
-  Info,
   RotateCw,
   ShieldCheck,
   MessageSquareText,
@@ -44,8 +43,8 @@ import { adminErrorMessage } from "@/lib/api/errors";
    comme un mois, c'est une décision prise sur un chiffre faux.
 
    L'écran dit donc ce que l'API sait dire — des totaux, une répartition par
-   statut et par formule, les plats les plus commandés — et nomme en bas ce
-   qu'elle ne sait pas encore dire, pour que personne ne le cherche.
+   statut et par formule, les plats les plus commandés. Les limites restent
+   dans ce commentaire, pas à l'écran : la console parle métier.
 
    Ce qui mérite une décision aujourd'hui passe devant les totaux : un devis à
    chiffrer, une candidature qui attend, un plat à relire. Un tableau de bord
@@ -194,7 +193,7 @@ export default function OverviewPage() {
             ) : (
               <p className="mt-2 text-sm leading-relaxed text-white/60 tabular-nums">
                 {aVenir.length > 0
-                  ? "Des prestations sont en cours, mais aucune ne porte de date dans la réponse de l'API."
+                  ? "Des prestations sont en cours, sans date fixée pour l'instant."
                   : "Aucune prestation à venir dans la base."}
               </p>
             )}
@@ -219,8 +218,7 @@ export default function OverviewPage() {
       ) : (
         <>
           <p className="text-[12px] leading-relaxed text-ink-soft">
-            Cumuls depuis l&apos;ouverture, toutes réservations confondues :
-            l&apos;API ne découpe pas par période.
+            Cumuls depuis l&apos;ouverture, toutes réservations confondues.
           </p>
 
           <section className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
@@ -431,30 +429,6 @@ export default function OverviewPage() {
         </>
       )}
 
-      {/* ── Ce que l'API ne sait pas encore dire ────────────────────────── */}
-      <section className="card p-5">
-        <h3 className="flex items-center gap-2 font-display text-base font-bold text-navy">
-          <Info className="h-4 w-4 text-ink-soft" aria-hidden />
-          Ce qui manque sur cet écran
-        </h3>
-        <ul className="mt-2 space-y-1.5 text-[13px] leading-relaxed text-ink-mid">
-          <li>
-            <strong>Le mois en cours et sa tendance</strong> —{" "}
-            <code>GET /admin/dashboard</code> ne prend aucune période : tout ce
-            qu&apos;il rend est cumulé depuis l&apos;ouverture. Un «&nbsp;+12 %
-            ce mois&nbsp;» serait inventé.
-          </li>
-          <li>
-            <strong>Les nouveaux clients du mois</strong> — la liste des clients
-            se pagine mais ne se filtre pas par date d&apos;inscription.
-          </li>
-          <li>
-            <strong>La liste des prestations</strong> —{" "}
-            <code>GET /bookings</code> rend toute la base d&apos;un bloc, sans
-            pagination ni filtre : ce qui est montré ici est trié côté console.
-          </li>
-        </ul>
-      </section>
     </div>
   );
 }

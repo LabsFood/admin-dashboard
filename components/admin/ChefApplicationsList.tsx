@@ -309,7 +309,7 @@ export default function ChefApplicationsList() {
               text={
                 error instanceof Error
                   ? error.message
-                  : "Impossible de récupérer les candidatures depuis l'API."
+                  : "Les candidatures n'ont pas pu être chargées."
               }
             />
             <div className="flex justify-center">

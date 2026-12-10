@@ -66,9 +66,8 @@ export function VoletUrssaf() {
         <div className="card flex items-start gap-3 border-warning/30 bg-warning/5 p-4">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#8A6212]" />
           <p className="text-sm leading-relaxed text-[#8A6212]">
-            L&apos;avance immédiate est désactivée sur ce serveur : l&apos;API
-            refuse de noter une réponse. Les listes restent consultables, les
-            décisions non.
+            L&apos;avance immédiate est désactivée : aucune réponse ne peut être
+            notée. Les listes restent consultables, les décisions non.
           </p>
         </div>
       )}

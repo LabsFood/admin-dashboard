@@ -49,7 +49,7 @@ export function VoletFacturesClients() {
       <Entete
         Icon={ScrollText}
         titre="Factures clients"
-        texte="Tant que la facturation ne passe pas par une API, Lab's Food n'émet plus de facture : chaque séance réglée reçoit la sienne, téléversée ici ou depuis la fiche de la réservation, quel que soit le moyen de paiement. Le client la retrouve dans « Mes factures »."
+        texte="Pour l’instant, Lab’s Food n’émet pas de facture : chaque séance réglée reçoit la sienne, téléversée ici ou depuis la fiche de la réservation, quel que soit le moyen de paiement. Le client la retrouve dans « Mes factures »."
       />
 
       <FacturesDeSeance />

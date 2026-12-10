@@ -116,7 +116,7 @@ export default function OfferToChef({
         <p className="mt-2.5 text-xs leading-relaxed text-ink-mid">
           Lui seul le voit, dans ses offres, et {WORDS[kind].le} ne devient le
           sien que s&apos;il l&apos;accepte. Tant que l&apos;offre tient,
-          l&apos;API refuse toute modification.
+          plus aucune modification n&apos;est possible.
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           <button

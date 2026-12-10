@@ -113,9 +113,9 @@ export default function ChefAgendaEtArgent({
           Ses créneaux libres, les {JOURS} prochains jours
         </h3>
         <p className="mt-1 text-[13px] leading-relaxed text-ink-soft">
-          Ce qu&apos;un client voit avant de réserver. L&apos;API ne dit jamais
-          ce qui rend une heure indisponible : une prestation, un bloc ou une
-          journée fermée s&apos;y ressemblent.
+          Ce qu&apos;un client voit avant de réserver. Seuls les créneaux libres
+          apparaissent : une prestation, un bloc ou une journée fermée s&apos;y
+          ressemblent.
         </p>
 
         {!enLigne ? (
@@ -129,8 +129,8 @@ export default function ChefAgendaEtArgent({
           </SkeletonGroup>
         ) : sansOffre ? (
           <p className="mt-3 text-[13px] text-ink-mid">
-            Aucune formule active : sans elle, l&apos;API ne peut calculer aucun
-            créneau — et personne ne peut le réserver en ligne.
+            Aucune formule active : sans elle, aucun créneau ne peut être
+            proposé — et personne ne peut le réserver en ligne.
           </p>
         ) : creneaux.isError ? (
           <p className="mt-3 text-[13px] text-ink-mid">
