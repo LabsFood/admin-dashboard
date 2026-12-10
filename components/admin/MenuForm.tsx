@@ -744,7 +744,7 @@ export default function MenuForm({ menu }: { menu?: LabsFoodMenu }) {
                 )}
               </p>
               <p className="text-[12px] leading-relaxed text-ink-soft">
-                L&apos;API ne sait que créer une semaine. Pour en corriger une,
+                Une semaine se crée mais ne se modifie pas. Pour en corriger une,
                 composez-la de nouveau.
               </p>
             </section>

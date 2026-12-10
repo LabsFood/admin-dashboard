@@ -637,7 +637,7 @@ function buildSteps({
         source === "title"
           ? "Pas de source : Artemis propose une recette classique, entièrement à relire."
           : source === "url"
-            ? "La page est lue par l'API, comme une source publiée : les étapes seront reformulées."
+            ? "Artemis lit la page comme une source publiée : les étapes seront reformulées."
             : undefined,
     });
   }

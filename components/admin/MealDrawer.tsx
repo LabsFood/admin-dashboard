@@ -125,7 +125,7 @@ export default function MealDrawer({
         toast.error(
           "La suppression a été refusée",
           e instanceof ApiError && e.status === 409
-            ? "Ce plat a déjà été commandé : l'API refuse d'en effacer la trace. Archivez-le à la place."
+            ? "Ce plat a déjà été commandé : il ne peut plus être effacé. Archivez-le à la place."
             : e instanceof Error
               ? e.message
               : undefined,
@@ -434,8 +434,8 @@ export default function MealDrawer({
                   Supprimer «&nbsp;{meal.name}&nbsp;» ?
                 </p>
                 <p className="mt-1 text-xs leading-relaxed text-ink-mid">
-                  Définitif. Si le plat a déjà été commandé, l&apos;API refusera
-                  et il faudra l&apos;archiver.
+                  Définitif. Un plat déjà commandé ne peut pas être supprimé :
+                  il faudra l&apos;archiver.
                 </p>
                 <div className="mt-3 flex gap-2">
                   <button

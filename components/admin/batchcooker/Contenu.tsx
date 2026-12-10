@@ -153,7 +153,7 @@ export function Vitrine({ chefProfileId }: { chefProfileId: string }) {
       <section className="card p-5">
         <p className="text-sm leading-relaxed text-ink-mid">
           Sa vitrine publique n&apos;est pas lisible. C&apos;est normal tant
-          qu&apos;il n&apos;est pas en ligne : cette route ne rend que ce
+          qu&apos;il n&apos;est pas en ligne : on n&apos;y voit que ce
           qu&apos;un client verrait.
         </p>
       </section>

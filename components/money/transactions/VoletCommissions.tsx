@@ -140,7 +140,7 @@ export function VoletCommissions() {
         pending={lancer.isPending}
         title="Facturer les commissions d'une période ?"
         lead="Chaque batch cooker reçoit une facture groupée, puis le prélèvement part. Les prélèvements sont étalés sur la plage autorisée pour ne pas buter sur le plafond SEPA de 10 000 €."
-        detail="Sans dates, l'API prend le mois précédent. Deux lancements simultanés ne facturent jamais deux fois : le second repart sans rien faire."
+        detail="Sans dates, le mois précédent est pris. Deux lancements simultanés ne facturent jamais deux fois : le second repart sans rien faire."
         confirmLabel="Lancer la facturation"
       >
         <div className="mt-4 grid grid-cols-2 gap-3">

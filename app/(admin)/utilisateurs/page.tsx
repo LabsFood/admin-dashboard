@@ -278,7 +278,7 @@ export default function UtilisateursPage() {
               text={
                 error instanceof Error
                   ? error.message
-                  : "Impossible de récupérer les comptes depuis l'API."
+                  : "Les comptes n'ont pas pu être chargés."
               }
             />
             <div className="flex justify-center">
@@ -329,9 +329,7 @@ export default function UtilisateursPage() {
           <span className="font-semibold text-navy">
             Nom, prénom et téléphone ne sont pas modifiables ici :
           </span>{" "}
-          l&apos;API ne permet pas de modifier les informations personnelles
-          d&apos;un autre utilisateur. Chacun les change depuis son propre
-          espace.
+          chacun les change depuis son propre espace.
         </span>
       </p>
 

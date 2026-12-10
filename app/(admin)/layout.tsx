@@ -89,12 +89,12 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           expiree
             ? "Votre session a expiré"
             : injoignable
-              ? "L'API ne répond pas"
+              ? "Le serveur ne répond pas"
               : "Impossible de vérifier votre accès"
         }
         detail={
           expiree
-            ? "L'API a refusé votre jeton de session. Reconnectez-vous, cela suffit presque toujours."
+            ? "Votre session n'est plus reconnue. Reconnectez-vous, cela suffit presque toujours."
             : injoignable
               ? "La requête n'a pas abouti dans le temps imparti. Vérifiez votre connexion, puis réessayez."
               : me.error instanceof ApiError

@@ -1,11 +1,10 @@
 "use client";
 
 import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton";
-import { useState } from "react";
-import { ChevronDown, Clock, LayoutList, UtensilsCrossed } from "lucide-react";
+import { Clock, LayoutList, UtensilsCrossed } from "lucide-react";
 import Drawer from "@/components/ui/Drawer";
 import Badge from "@/components/ui/Badge";
-import { cn, formatDate } from "@/lib/utils";
+import { formatDate } from "@/lib/utils";
 import { countryLabel } from "@/lib/countries";
 import { difficultyLabel, difficultyTone, moderatedLabel, moderatedTone } from "@/lib/catalog-labels";
 import { useAllergens, useDiets, useDishCategories, refLabel } from "@/lib/api/referentials";
@@ -17,44 +16,6 @@ import {
   useChefMenus,
   type ReviewItem,
 } from "@/lib/api/moderation";
-
-/** Les champs qu'on rend déjà : le reste va dans le panneau de la réponse brute. */
-const RENDERED = new Set([
-  "id",
-  "kind",
-  "type",
-  "name",
-  "title",
-  "description",
-  "pitch",
-  "imageUrl",
-  "image",
-  "country",
-  "category",
-  "status",
-  "portions",
-  "prepMinutes",
-  "prepTime",
-  "difficulty",
-  "diets",
-  "dietaryTags",
-  "customDiets",
-  "allergens",
-  "allergensNone",
-  "customAllergens",
-  "publishedAt",
-  "reviewedAt",
-  "lastReviewedAt",
-  "chefProfileId",
-  "chefName",
-  "chef",
-  "chefProfile",
-  "dishes",
-  "dishCount",
-  "reviewState",
-  "pendingSince",
-  "flags",
-]);
 
 /**
  * La fiche telle que le client la voit, plus ce que l'API renvoie et que
@@ -80,7 +41,6 @@ export default function ModerationDrawer({
   const diets = useDiets();
   const allergens = useAllergens();
   const categories = useDishCategories();
-  const [rawOpen, setRawOpen] = useState(false);
 
   // La fiche complète, cherchée chez son auteur. Les deux requêtes dorment
   // tant que le tiroir est fermé, et seule celle du bon genre s'exécute.
@@ -110,12 +70,6 @@ export default function ModerationDrawer({
   /* Un menu ne déclare ni pays ni allergènes : ce sont ses plats qui le font. */
   const isDish = fiche?.kind === "dish";
   const incomplete = Boolean(item && !complete && !source.isPending);
-
-  const extra = item
-    ? Object.entries(item.raw).filter(
-        ([k, v]) => !RENDERED.has(k) && v !== null && v !== undefined && v !== "",
-      )
-    : [];
 
   const Icon = item?.kind === "menu" ? LayoutList : UtensilsCrossed;
 
@@ -306,42 +260,6 @@ export default function ModerationDrawer({
                 </>
               )}
             </Block>
-          )}
-
-          {extra.length > 0 && (
-            <div className="hairline border-t pt-4">
-              <button
-                type="button"
-                onClick={() => setRawOpen((v) => !v)}
-                aria-expanded={rawOpen}
-                className="flex w-full items-center justify-between text-left"
-              >
-                <span className="text-xs font-semibold uppercase tracking-wide text-ink-soft">
-                  {extra.length} champ{extra.length > 1 ? "s" : ""} renvoyé
-                  {extra.length > 1 ? "s" : ""} et non affiché
-                  {extra.length > 1 ? "s" : ""}
-                </span>
-                <ChevronDown
-                  className={cn(
-                    "h-4 w-4 text-ink-soft transition-transform",
-                    rawOpen && "rotate-180",
-                  )}
-                  aria-hidden
-                />
-              </button>
-              {rawOpen && (
-                <>
-                  <p className="mt-2 text-xs leading-relaxed text-ink-soft">
-                    La réponse de la file n&apos;est pas décrite dans le Swagger.
-                    Ce panneau montre ce que l&apos;API envoie en plus, pour que
-                    rien ne se perde en attendant.
-                  </p>
-                  <pre className="scroll-thin mt-2 max-h-64 overflow-auto rounded-md bg-cream-soft p-3 font-mono text-xs leading-relaxed text-ink-mid">
-                    {JSON.stringify(Object.fromEntries(extra), null, 2)}
-                  </pre>
-                </>
-              )}
-            </div>
           )}
 
           <p className="flex items-start gap-2 rounded-md bg-cream-soft px-3.5 py-3 text-[12px] leading-relaxed text-ink-mid">

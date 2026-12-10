@@ -200,9 +200,8 @@ export default function BatchCookerPage({
               Fermer ce compte
             </p>
             <p className="mb-3 max-w-prose text-xs leading-relaxed text-ink-soft">
-              Définitif : le compte Clerk est supprimé et la personne ne peut plus
-              se connecter. L&apos;API refuse tant qu&apos;une réservation est
-              ouverte.
+              Définitif : le compte est supprimé et la personne ne peut plus se
+              connecter. Impossible tant qu&apos;une réservation est ouverte.
             </p>
             <DeleteAccountButton
               userId={c.userId}
@@ -271,24 +270,6 @@ export default function BatchCookerPage({
         chefProfileId={c.id}
         enLigne={Boolean(c.isActive && c.isVerified)}
       />
-
-      {/* Ce que la console ne sait pas montrer, nommé plutôt qu'inventé. */}
-      <section className="card p-5">
-        <h3 className="font-display text-base font-bold text-navy">
-          Ce qui manque encore sur cette fiche
-        </h3>
-        <ul className="mt-2 space-y-1.5 text-[13px] leading-relaxed text-ink-mid">
-          <li>
-            <strong>Ce qui occupe son agenda</strong> — ses créneaux libres se
-            lisent, mais l&apos;API ne dit jamais ce qui rend une heure
-            indisponible. Ses prestations figurent dans l&apos;onglet voisin ;
-            ses blocs et ses journées fermées, nulle part.
-          </li>
-          <li>
-            <strong>Ses avis et sa note</strong> — pas de module d&apos;avis.
-          </li>
-        </ul>
-      </section>
     </div>
   );
 }
