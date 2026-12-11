@@ -78,6 +78,10 @@ composants. Les morceaux d'un ecran vivent dans un dossier a son nom :
 Viser moins de 500 lignes par fichier. Sous Windows, deux fichiers d'un meme dossier
 ne doivent pas differer que par la casse.
 
+## Suivi (erreurs, usage, KPI)
+
+Sentry pour les erreurs, PostHog pour l'usage : qui fait quoi, événements suivis, KPI et routine dans [`LF-BackEnd/docs/suivi-technique.md`](../LF-BackEnd/docs/suivi-technique.md).
+
 ## Guidelines UI/UX
 
 Toute modification d'ecran suit [`docs/ui-ux-guidelines.md`](docs/ui-ux-guidelines.md) :
