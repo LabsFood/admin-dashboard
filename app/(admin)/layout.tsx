@@ -164,7 +164,10 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         <Sidebar />
         <div className="flex min-w-0 flex-1 flex-col">
           <Topbar />
-          <main className="flex-1 px-4 py-5 pb-28 sm:px-6 lg:px-8 lg:pb-10">
+          {/* Un mot sans espace (email, saisie de test) plus large que l'écran
+              élargissait toute la page : Safari sur iPhone dézoomait alors, et
+              le contenu ne tenait plus que la moitié de l'écran. On le coupe. */}
+          <main className="flex-1 [overflow-wrap:anywhere] px-4 py-5 pb-28 sm:px-6 lg:px-8 lg:pb-10">
             {children}
           </main>
         </div>

@@ -376,6 +376,9 @@ button:disabled {
     width: 100%;
     border-collapse: collapse;
     font-size: 0.85rem;
+    /* Le contenu de la console coupe les mots trop longs (voir le layout) ;
+       un tableau garde ses mots entiers et défile dans son cadre. */
+    overflow-wrap: normal;
   }
 
   .table thead th {
