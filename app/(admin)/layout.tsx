@@ -2,6 +2,8 @@
 
 import { useEffect, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { useClerk } from "@clerk/nextjs";
+import * as Sentry from "@sentry/nextjs";
 import { ArrowUpRight, ShieldAlert, RotateCw, LogOut, Clock } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { useMe } from "@/lib/api/me";
@@ -51,6 +53,33 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
    */
   const attente = !isReady || !isAuthenticated || me.isPending;
   const tropLong = useTooLong(attente, 12_000);
+  const clerk = useClerk();
+
+  /*
+   * Quand l'attente dépasse le délai, on dit à Sentry où elle s'est arrêtée :
+   * Clerk pas chargé (et son état), pas de session, ou `/me` qui n'a pas
+   * répondu. Sans ça, l'écran « trop de temps » ne laisse aucune trace : ni
+   * erreur, ni requête vers l'API.
+   */
+  useEffect(() => {
+    if (!tropLong) return;
+    Sentry.captureMessage("console: chargement trop long", {
+      level: "warning",
+      tags: {
+        clerk_loaded: String(isReady),
+        clerk_status: clerk.status ?? "inconnu",
+        signed_in: String(isAuthenticated),
+        me_status: me.status,
+        me_fetch: me.fetchStatus,
+      },
+      extra: {
+        visibilite: document.visibilityState,
+        enLigne: navigator.onLine,
+      },
+    });
+    // Une trace par attente trop longue, pas une par rendu.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tropLong]);
 
   if (attente && !tropLong) {
     return <Splash label="Chargement de la console…" />;

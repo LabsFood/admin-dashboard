@@ -12,8 +12,8 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
-    "@clerk/localizations": "^4.13.10",
-    "@clerk/nextjs": "^7.6.5",
+    "@clerk/localizations": "^4.29.4",
+    "@clerk/nextjs": "^7.14.0",
     "@opentelemetry/api-logs": "^0.223.0",
     "@opentelemetry/exporter-logs-otlp-http": "^0.301.0",
     "@opentelemetry/resources": "^3.1.0",
