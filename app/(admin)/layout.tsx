@@ -75,6 +75,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       extra: {
         visibilite: document.visibilityState,
         enLigne: navigator.onLine,
+        ...diagnosticClerk(),
       },
     });
     // Une trace par attente trop longue, pas une par rendu.
@@ -236,4 +237,47 @@ function FullscreenState({
       </div>
     </div>
   );
+}
+
+/**
+ * Ce que le navigateur sait de Clerk quand l'attente dure trop : le script
+ * a-t-il été téléchargé, en combien de temps, avec quel statut ; quels cookies
+ * et paramètres Clerk sont présents (noms seulement, jamais les valeurs).
+ */
+function diagnosticClerk(): Record<string, unknown> {
+  try {
+    const w = window as unknown as { Clerk?: { loaded?: boolean; version?: string } };
+    const ressources = performance
+      .getEntriesByType("resource")
+      .filter((e) => /clerk/i.test(e.name))
+      .map((e) => {
+        const r = e as PerformanceResourceTiming & { responseStatus?: number };
+        const u = new URL(r.name);
+        return {
+          url: `${u.host}${u.pathname}`,
+          type: r.initiatorType,
+          ms: Math.round(r.duration),
+          debut: Math.round(r.startTime),
+          octets: r.transferSize,
+          statut: r.responseStatus,
+        };
+      });
+    return {
+      clerkGlobal: Boolean(w.Clerk),
+      clerkGlobalLoaded: w.Clerk?.loaded ?? null,
+      clerkGlobalVersion: w.Clerk?.version ?? null,
+      ressourcesClerk: ressources,
+      cookiesClerk: document.cookie
+        .split(";")
+        .map((c) => c.split("=")[0].trim())
+        .filter((n) => /session|clerk|client_uat/i.test(n)),
+      parametresClerk: [...new URLSearchParams(location.search).keys()].filter((k) =>
+        k.startsWith("__clerk"),
+      ),
+      chemin: location.pathname,
+      depuisChargementMs: Math.round(performance.now()),
+    };
+  } catch {
+    return {};
+  }
 }
