@@ -19,17 +19,23 @@ import {
   Users,
 } from "lucide-react";
 import Badge, { type BadgeTone } from "@/components/ui/Badge";
+import FilterSelect from "@/components/ui/FilterSelect";
+import InfoPopover from "@/components/ui/InfoPopover";
 import ChefApplicationForm from "@/components/admin/ChefApplicationForm";
 import Drawer from "@/components/ui/Drawer";
 import EmptyState from "@/components/ui/EmptyState";
 import { SkeletonRows } from "@/components/ui/Skeleton";
 import { DataTable } from "@/components/ui/DataTable";
-import { cn, formatDate, initials } from "@/lib/utils";
-import { useChefApplications } from "@/lib/api/admin";
+import { cn, formatDate, initials, timeAgo } from "@/lib/utils";
+import { useChefApplicationCounts, useChefApplications } from "@/lib/api/admin";
 import type { ChefApplicationRow, ChefApplicationStatus } from "@/lib/api/types";
 
 /* ─────────────────────────────────────────────────────────────────────────────
    File d'attente des candidatures batch cooker — `GET /admin/chef-applications`.
+
+   Une candidature approuvée en sort : la personne est un batch cooker, suivie
+   dans l'onglet Batch cookers (MajorD, 12/12). La file ne garde que ce qui est
+   en cours ou refusé.
 
    L'API trie la plus vieille d'abord et porte elle-même les filtres (statut,
    pièces en attente, recherche) et la pagination : on les lui laisse plutôt
@@ -51,21 +57,27 @@ const STATUS_TONE: Record<ChefApplicationStatus, BadgeTone> = {
   rejected: "danger",
 };
 
-const FILTERS: { id: "all" | ChefApplicationStatus; label: string }[] = [
-  { id: "all", label: "Toutes" },
-  { id: "submitted", label: "À instruire" },
-  { id: "changes-requested", label: "Compléments" },
-  { id: "approved", label: "Approuvées" },
-  { id: "rejected", label: "Refusées" },
-];
+/** Un seul filtre déroulant, comme sur Réservations. Les pièces à vérifier en font partie. */
+type Filtre = "all" | "submitted" | "changes-requested" | "rejected" | "pending-documents";
 
-/** « 36 h » devient « 1 j 12 h » : au-delà d'un jour, les heures ne parlent plus. */
-function waitingLabel(hours: number): string {
-  if (hours < 1) return "à l’instant";
-  if (hours < 24) return `${Math.floor(hours)} h`;
-  const days = Math.floor(hours / 24);
-  const rest = Math.round(hours % 24);
-  return rest > 0 ? `${days} j ${rest} h` : `${days} j`;
+/** Le choix du filtre, traduit en paramètres de l'API. */
+const QUERY: Record<Filtre, { status?: ChefApplicationStatus; hasPendingDocuments?: true }> = {
+  all: {},
+  submitted: { status: "submitted" },
+  "changes-requested": { status: "changes-requested" },
+  rejected: { status: "rejected" },
+  "pending-documents": { hasPendingDocuments: true },
+};
+
+/** « il y a 3 h » ; « Jamais » si le lien n'a pas été ouvert ; « — » si Clerk n'a pas répondu. */
+function LastSeen({ at }: { at: string | null | undefined }) {
+  if (at === undefined) return <span className="text-ink-soft">—</span>;
+  if (at === null) return <span className="text-ink-soft">Jamais</span>;
+  return (
+    <time dateTime={at} title={formatDate(at)} className="text-ink-mid">
+      {timeAgo(at)}
+    </time>
+  );
 }
 
 const column = createColumnHelper<ChefApplicationRow>();
@@ -127,15 +139,27 @@ const COLUMNS = [
       );
     },
   }),
-  column.accessor("waitingSinceHours", {
-    header: "En attente depuis",
+  column.accessor((r) => r.lastSeenAt, {
+    id: "lastSeenAt",
+    header: "Dernière connexion",
+    meta: {
+      info: (
+        <InfoPopover label="À propos de la dernière connexion">
+          La dernière fois que la personne a utilisé son compte (site ou espace
+          batch cooker). « Jamais » : elle n&apos;a pas encore ouvert le lien de
+          connexion reçu par e-mail.
+        </InfoPopover>
+      ),
+    },
+    // Jamais connecté avant les plus anciens, inconnu tout au bout.
+    sortingFn: (a, b) => {
+      const t = (v: string | null | undefined) =>
+        v === undefined ? -2 : v === null ? -1 : new Date(v).getTime();
+      return t(a.original.lastSeenAt) - t(b.original.lastSeenAt);
+    },
     cell: (c) => (
-      <span
-        className={cn(
-          c.getValue() >= 48 ? "font-semibold text-danger" : "text-ink-mid",
-        )}
-      >
-        {waitingLabel(c.getValue())}
+      <span className="whitespace-nowrap">
+        <LastSeen at={c.getValue()} />
       </span>
     ),
   }),
@@ -166,8 +190,7 @@ const COLUMNS = [
 ];
 
 export default function ChefApplicationsList() {
-  const [status, setStatus] = useState<"all" | ChefApplicationStatus>("all");
-  const [pendingOnly, setPendingOnly] = useState(false);
+  const [filtre, setFiltre] = useState<Filtre>("all");
   const [opening, setOpening] = useState(false);
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
@@ -177,10 +200,10 @@ export default function ChefApplicationsList() {
     useChefApplications({
       page,
       limit: 20,
-      status: status === "all" ? undefined : status,
-      hasPendingDocuments: pendingOnly || undefined,
+      ...QUERY[filtre],
       q: q || undefined,
     });
+  const { data: counts } = useChefApplicationCounts();
 
   const rows = useMemo(() => data?.data ?? [], [data]);
   const meta = data?.meta;
@@ -208,7 +231,8 @@ export default function ChefApplicationsList() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <p className="max-w-2xl text-sm leading-relaxed text-ink-mid">
-          Les dossiers arrivent la plus longue attente en tête. Un dossier
+          Les dossiers en cours d&apos;instruction, le plus ancien en tête. Une
+          candidature approuvée passe dans l&apos;onglet Batch cookers. Un dossier
           n&apos;est approuvable qu&apos;une fois la pièce d&apos;identité et le
           justificatif d&apos;immatriculation validés.
         </p>
@@ -251,42 +275,27 @@ export default function ChefApplicationsList() {
           />
         </div>
 
-        <div role="radiogroup" aria-label="Filtrer par statut" className="flex items-center">
-          {FILTERS.map((f) => {
-            const on = status === f.id;
-            return (
-              <button
-                key={f.id}
-                type="button"
-                role="radio"
-                aria-checked={on}
-                onClick={() => change(setStatus)(f.id)}
-                className={cn(
-                  "border border-l-0 px-3 py-2 text-xs font-semibold transition-colors first:rounded-l-md first:border-l last:rounded-r-md",
-                  on
-                    ? "border-navy bg-navy text-white"
-                    : "border-[rgba(0,35,75,0.18)] text-ink-mid hover:bg-cream-soft hover:text-navy",
-                )}
-              >
-                {f.label}
-              </button>
-            );
-          })}
-        </div>
-
-        <button
-          type="button"
-          onClick={() => change(setPendingOnly)(!pendingOnly)}
-          aria-pressed={pendingOnly}
-          className={cn(
-            "rounded-md border px-3 py-2 text-xs font-semibold transition-colors",
-            pendingOnly
-              ? "border-terra bg-terra text-white"
-              : "border-[rgba(0,35,75,0.18)] text-ink-mid hover:bg-cream-soft hover:text-navy",
-          )}
-        >
-          Pièces en attente
-        </button>
+        <FilterSelect<Filtre>
+          label="Filtrer par statut"
+          value={filtre}
+          onChange={change(setFiltre)}
+          className="w-72"
+          options={[
+            { id: "all", label: "Tous les statuts", count: counts?.all },
+            { id: "submitted", label: "À instruire", count: counts?.submitted },
+            {
+              id: "changes-requested",
+              label: "Compléments demandés",
+              count: counts?.changesRequested,
+            },
+            { id: "rejected", label: "Refusées", count: counts?.rejected },
+            {
+              id: "pending-documents",
+              label: "Pièces à vérifier",
+              count: counts?.pendingDocuments,
+            },
+          ]}
+        />
       </div>
 
       {/* ── Liste ──────────────────────────────────────────────────────── */}
@@ -321,16 +330,15 @@ export default function ChefApplicationsList() {
         ) : rows.length === 0 ? (
           <div className="rounded-lg bg-paper px-6 py-12 text-center">
             <p className="text-sm text-ink-mid">
-              {q || status !== "all" || pendingOnly
+              {q || filtre !== "all"
                 ? "Aucune candidature ne correspond à ces critères."
                 : "Aucune candidature pour l’instant."}
             </p>
-            {(q || status !== "all" || pendingOnly) && (
+            {(q || filtre !== "all") && (
               <button
                 onClick={() => {
                   setQ("");
-                  setStatus("all");
-                  setPendingOnly(false);
+                  setFiltre("all");
                   setPage(1);
                 }}
                 className="btn btn-outline btn-sm mt-4"

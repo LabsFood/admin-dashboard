@@ -13,6 +13,7 @@ import type {
   AdminUserRow,
   ChefApplicationDetail,
   ChefApplicationRow,
+  ChefApplicationCounts,
   ChefApplicationsQuery,
   ClientActivityFilter,
   ClientCounts,
@@ -235,9 +236,20 @@ export function useChefApplications({
       apiFetch<Paginated<ChefApplicationRow>>(
         `/admin/chef-applications${qs ? `?${qs}` : ""}`,
       ),
-    // Une file d'attente vieillit : `waitingSinceHours` n'a de sens que frais.
+    // Une file d'attente vieillit : la dernière connexion n'a de sens que fraîche.
     staleTime: 30_000,
     enabled: enabled ?? true,
+  });
+}
+
+/** `GET /admin/chef-applications/counts` — les nombres du filtre de la file. */
+export function useChefApplicationCounts() {
+  const apiFetch = useApiFetch();
+  return useQuery({
+    // Sous la clé des candidatures : chaque décision qui la rafraîchit les recompte.
+    queryKey: ["chef-applications", "counts"],
+    queryFn: () => apiFetch<ChefApplicationCounts>("/admin/chef-applications/counts"),
+    staleTime: 30_000,
   });
 }
 

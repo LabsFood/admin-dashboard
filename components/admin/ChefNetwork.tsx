@@ -284,6 +284,11 @@ function ChefCard({ chef }: { chef: AdminChef }) {
           {CHEF_STATE_HELP[chef.state]}
         </p>
       )}
+      {(chef.pendingDocuments ?? 0) > 0 && (
+        <p className="mt-2 text-[12px] font-semibold leading-relaxed text-terra-ink">
+          {chef.pendingDocuments} pièce{chef.pendingDocuments! > 1 ? "s" : ""} à vérifier
+        </p>
+      )}
       {chef.reactivatedPendingReview && (
         <p className="mt-2 text-[12px] leading-relaxed text-[#8A6212]">
           En ligne sur un document de remplacement pas encore relu.

@@ -178,7 +178,13 @@ export interface ChefApplicationRow {
   reactivatedPendingReview: boolean;
   pendingDocuments: number;
   submittedAt: string;
-  /** Ce qui rend la promesse « réponse sous 48 h ouvrées » triable. */
+  /**
+   * Dernière utilisation du compte (Clerk). `null` : jamais connecté, le lien
+   * reçu par e-mail n'a pas été ouvert. Absent quand Clerk n'a pas répondu :
+   * l'écran affiche alors « — », jamais « Jamais ».
+   */
+  lastSeenAt?: string | null;
+  /** Obsolète : compte depuis le dépôt quel que soit le statut. Lire `lastSeenAt`. */
   waitingSinceHours: number;
   /**
    * La vitrine est-elle en ligne. Présent dans la réponse réelle, absent du
@@ -189,6 +195,19 @@ export interface ChefApplicationRow {
   isActive?: boolean;
   /** Vérification faite par la maison, indépendante de la mise en ligne. */
   isVerified?: boolean;
+}
+
+/** `GET /admin/chef-applications/counts` : un nombre par choix du filtre. */
+export interface ChefApplicationCounts {
+  /** La file : toutes les candidatures sauf les approuvées. */
+  all: number;
+  submitted: number;
+  changesRequested: number;
+  rejected: number;
+  /** Dans la file, avec au moins une pièce à vérifier. */
+  pendingDocuments: number;
+  /** Batch cookers approuvés qui ont envoyé une pièce depuis (renouvellement). */
+  approvedWithPendingDocuments: number;
 }
 
 export type ChefDocumentType =

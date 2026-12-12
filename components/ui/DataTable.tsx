@@ -25,6 +25,11 @@ declare module "@tanstack/react-table" {
     width?: string;
     /** Classes appliquées à la cellule. */
     cellClass?: string;
+    /**
+     * Info-bulle de l'en-tête, posée après le titre et hors du bouton de tri :
+     * un bouton ne peut pas en contenir un autre.
+     */
+    info?: React.ReactNode;
   }
 }
 
@@ -87,6 +92,11 @@ export function DataTable<T>({
                       </button>
                     ) : (
                       flexRender(header.column.columnDef.header, header.getContext())
+                    )}
+                    {header.column.columnDef.meta?.info && (
+                      <span className="ml-1 inline-flex align-middle">
+                        {header.column.columnDef.meta.info}
+                      </span>
                     )}
                   </th>
                 );

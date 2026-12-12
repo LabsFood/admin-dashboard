@@ -24,7 +24,11 @@ import { cn, initials } from "@/lib/utils";
 import { NAV_ITEMS } from "@/lib/nav";
 import { countryLabel } from "@/lib/countries";
 import { catalogLabel } from "@/lib/catalog-labels";
-import { useChefApplications, useClients } from "@/lib/api/admin";
+import {
+  useChefApplicationCounts,
+  useChefApplications,
+  useClients,
+} from "@/lib/api/admin";
 import { useLabsFoodMenus, useMeals } from "@/lib/api/catalog";
 import { useReviewQueue } from "@/lib/api/moderation";
 import { rowToClientView } from "@/lib/api/adapt";
@@ -193,7 +197,8 @@ const TONES: Record<Tone, { Icon: typeof Info; texte: string; fond: string; bord
 function useAdminAlerts() {
   // `limit: 1` : on ne veut que `meta.total`, pas les lignes.
   const aDecider = useChefApplications({ status: "submitted", limit: 1 });
-  const aCompleter = useChefApplications({ hasPendingDocuments: true, limit: 1 });
+  // La file et les batch cookers déjà approuvés (un renouvellement), qui n'y sont plus.
+  const aCompleter = useChefApplicationCounts();
   const aRelire = useReviewQueue({ review: "pending", limit: 1 });
   // Les versements dus : la cloche se relit toutes les 5 minutes, sans recharger la page.
   const versements = usePayoutsSummary({ refetchInterval: 5 * 60_000 });
@@ -238,7 +243,8 @@ function useAdminAlerts() {
       });
     }
 
-    const nPieces = aCompleter.data?.meta?.total ?? 0;
+    const dansLaFile = aCompleter.data?.pendingDocuments ?? 0;
+    const nPieces = dansLaFile + (aCompleter.data?.approvedWithPendingDocuments ?? 0);
     if (nPieces > 0) {
       out.push({
         id: "cand:pending-docs",
@@ -246,7 +252,8 @@ function useAdminAlerts() {
         title: `${nPieces} dossier${nPieces > 1 ? "s" : ""} avec des pièces à vérifier`,
         detail:
           "Des pièces ont été déposées et personne ne les a encore validées ni refusées.",
-        href: "/batchcookers?vue=candidatures",
+        // Seulement des batch cookers approuvés : leurs cartes portent les pièces.
+        href: dansLaFile > 0 ? "/batchcookers?vue=candidatures" : "/batchcookers",
         cta: "Vérifier les pièces",
       });
     }
