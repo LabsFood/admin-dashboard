@@ -65,7 +65,13 @@ export interface AdminConversation {
   type: ConversationType;
   client: Party | null;
   chef: (Party & { chefProfileId: string }) | null;
-  supportUser: (Party & { role: SenderRole }) | null;
+  supportUser:
+    | (Party & {
+        role: SenderRole;
+        /** Batch cooker écrivant au support : sa fiche est `/batchcookers/{id}`. */
+        chefProfileId?: string | null;
+      })
+    | null;
   booking: {
     id: string;
     reference: string | null;
