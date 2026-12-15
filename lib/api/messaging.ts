@@ -272,6 +272,17 @@ export function useAdminMarkRead() {
   });
 }
 
+/** « À reprendre plus tard » : le fil support redevient non lu pour toute l'équipe. */
+export function useAdminMarkUnread() {
+  const apiFetch = useApiFetch();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      apiFetch<null>(`/admin/conversations/${id}/unread`, { method: "POST" }),
+    onSuccess: () => refreshInbox(qc),
+  });
+}
+
 /** « Vu, rien à faire » : sort la conversation de la file des signalements. */
 export function useDismissFlag() {
   const apiFetch = useApiFetch();

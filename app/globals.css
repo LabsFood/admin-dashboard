@@ -504,3 +504,79 @@ h1, h2, h3 {
     scroll-behavior: auto !important;
   }
 }
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   UI Stacks (composants gratuits, MIT, `components/uistacks/`)
+   Leurs jetons posés sur la palette de la console : les composants gardent leur
+   forme, la couleur et la police restent celles de Lab’s Food. Pas de mode sombre.
+   ───────────────────────────────────────────────────────────────────────────── */
+:root {
+  --fg: var(--color-navy);
+  --fg-muted: var(--color-ink-mid);
+  --fg-subtle: var(--color-ink-soft);
+  --surface: var(--color-paper);
+  --raised: var(--color-paper);
+  --subtle: var(--color-cream-soft);
+  --bg: var(--color-paper);
+  --select: var(--color-terra);
+  --select-text: var(--color-terra-ink);
+  --select-soft: #fbe7dc;
+  --success: var(--color-success);
+  --success-text: #227a54;
+  --warning: var(--color-warning);
+  --warning-text: #8a6212;
+  --danger: var(--color-danger);
+  --danger-text: #b33a3a;
+  --danger-solid: var(--color-danger);
+  --inverse: var(--color-navy);
+  --inverse-fg: #ffffff;
+  --on-feature: #ffffff;
+  /* Le bouton principal de la console : blanc sur terra-deep (4,8:1). */
+  --grad-primary: linear-gradient(180deg, var(--color-terra-deep) 0%, var(--color-terra-deep) 100%);
+  --track: var(--color-cream-deep);
+  --track-strong: #ddd0b8;
+  --edge: rgba(0, 35, 75, 0.07);
+  --border-soft: rgba(0, 35, 75, 0.1);
+  --border: rgba(0, 35, 75, 0.14);
+  --series-1: var(--color-terra);
+  --series-3: var(--color-ink-soft);
+  --shadow-card: 0 0 0 1px rgba(0, 35, 75, 0.08);
+  --shadow-control: 0 0 0 1px var(--border);
+  --shadow-hairline: 0 0 0 1px var(--edge);
+  --shadow-btn-secondary: 0 0 0 1px rgba(0, 35, 75, 0.12);
+  --shadow-btn-primary: none;
+  --shadow-overlay: 0 12px 32px rgba(0, 35, 75, 0.14), 0 0 0 1px rgba(0, 35, 75, 0.1);
+}
+
+@theme inline {
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-subtle: var(--subtle);
+  --color-bg: var(--bg);
+  --color-muted: var(--color-cream-deep);
+  --color-select: var(--select);
+  --color-select-text: var(--select-text);
+  --color-select-soft: var(--select-soft);
+  --color-success-text: var(--success-text);
+  --color-warning-text: var(--warning-text);
+  --color-danger-text: var(--danger-text);
+  --color-danger-solid: var(--danger-solid);
+  --color-inverse: var(--inverse);
+  --color-inverse-fg: var(--inverse-fg);
+  --color-on-feature: var(--on-feature);
+  --color-track: var(--track);
+  --color-track-strong: var(--track-strong);
+  --color-edge: var(--edge);
+  --color-border-soft: var(--border-soft);
+  --color-series-1: var(--series-1);
+  --color-series-3: var(--series-3);
+  --shadow-card: var(--shadow-card);
+  --shadow-control: var(--shadow-control);
+  --shadow-hairline: var(--shadow-hairline);
+  --shadow-btn-primary: var(--shadow-btn-primary);
+  --shadow-btn-secondary: var(--shadow-btn-secondary);
+  --shadow-overlay: var(--shadow-overlay);
+}

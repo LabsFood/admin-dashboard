@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import { cn, initials } from "@/lib/utils";
+import { Avatar } from "@/components/uistacks/avatar";
+import { cn } from "@/lib/utils";
 import type { AdminConversation } from "@/lib/api/messaging";
 
 /** Une personne de l'en-tête d'un fil, et la fiche qu'elle ouvre. */
-interface Person {
+export interface Person {
   name: string;
   /** Null : rien à ouvrir (compte supprimé, fiche introuvable). */
   href: string | null;
@@ -59,29 +60,29 @@ export function PeopleAvatars({ people }: { people: Person[] }) {
   return (
     <div className="flex shrink-0 -space-x-1">
       {people.map((p) => {
-        const cls = cn(
-          "flex h-10 w-10 items-center justify-center rounded-full text-xs font-bold",
-          p.kind === "batch cooker" ? "bg-terra-pale text-terra-ink" : "bg-navy text-white",
-          people.length > 1 && "ring-2 ring-paper",
+        const face = (
+          <Avatar
+            name={p.name === "Compte supprimé" ? undefined : p.name}
+            tone={p.kind === "batch cooker" ? "chef" : "client"}
+            size="md"
+            aria-hidden
+            className={people.length > 1 ? "rounded-full ring-2 ring-paper" : undefined}
+          />
         );
-        const label = initials(p.name === "Compte supprimé" ? "?" : p.name);
         return p.href ? (
           <Link
             key={p.kind}
             href={p.href}
             aria-label={`Ouvrir la fiche ${p.kind} de ${p.name}`}
             className={cn(
-              cls,
-              "transition-shadow hover:ring-2 hover:ring-terra hover:ring-offset-2 hover:ring-offset-paper",
+              "rounded-full transition-shadow hover:ring-2 hover:ring-terra hover:ring-offset-2 hover:ring-offset-paper",
               FOCUS,
             )}
           >
-            {label}
+            {face}
           </Link>
         ) : (
-          <span key={p.kind} className={cls} aria-hidden>
-            {label}
-          </span>
+          <span key={p.kind}>{face}</span>
         );
       })}
     </div>
