@@ -201,7 +201,12 @@ export function useReconcileNow() {
   return useMutation({
     mutationFn: () =>
       apiFetch<ReconciliationRun>("/admin/payouts/reconcile", { method: "POST" }),
-    onSettled: () => qc.invalidateQueries({ queryKey: ["admin"] }),
+    // Le rapprochement change les versements et l'argent reçu, rien d'autre :
+    // invalider `["admin"]` relisait aussi la vue d'ensemble, les clients, les plats…
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: CLE });
+      void qc.invalidateQueries({ queryKey: ["admin", "argent"] });
+    },
   });
 }
 

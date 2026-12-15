@@ -24,7 +24,7 @@ import FilterTabs from "@/components/ui/FilterTabs";
 import { DataTable } from "@/components/ui/DataTable";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { adminErrorMessage } from "@/lib/api/errors";
-import { useAdminChefs } from "@/lib/api/chefs";
+import { useAdminChef, useAdminChefs } from "@/lib/api/chefs";
 import {
   euros,
   useAiBreakdown,
@@ -524,6 +524,13 @@ function BudgetsEditor({ data }: { data: AiBudgets }) {
 
 // ── Import de recettes ──────────────────────────────────────────────────────
 
+/** Le nom d'un batch cooker de la bêta, jamais son identifiant. */
+function BetaChefName({ id }: { id: string }) {
+  const chef = useAdminChef(id);
+  if (chef.data) return <>{chef.data.displayName}</>;
+  return <>{chef.isError ? "Batch cooker introuvable" : "Batch cooker…"}</>;
+}
+
 function RecipeImportCard() {
   const setting = useRecipeImportSetting();
   const save = useSetRecipeImportSetting();
@@ -574,7 +581,7 @@ function RecipeImportCard() {
                     key={id}
                     className="inline-flex items-center gap-1 rounded-full bg-cream-deep px-2.5 py-1 text-xs text-ink"
                   >
-                    {names[id] ?? `${id.slice(0, 8)}…`}
+                    {names[id] ?? <BetaChefName id={id} />}
                     <button
                       type="button"
                       aria-label="Retirer"

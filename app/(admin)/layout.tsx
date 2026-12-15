@@ -2,6 +2,8 @@
 
 import { useEffect, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { useClerk } from "@clerk/nextjs";
+import * as Sentry from "@sentry/nextjs";
 import { ArrowUpRight, ShieldAlert, RotateCw, LogOut, Clock } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { useMe } from "@/lib/api/me";
@@ -51,6 +53,34 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
    */
   const attente = !isReady || !isAuthenticated || me.isPending;
   const tropLong = useTooLong(attente, 12_000);
+  const clerk = useClerk();
+
+  /*
+   * Quand l'attente dépasse le délai, on dit à Sentry où elle s'est arrêtée :
+   * Clerk pas chargé (et son état), pas de session, ou `/me` qui n'a pas
+   * répondu. Sans ça, l'écran « trop de temps » ne laisse aucune trace : ni
+   * erreur, ni requête vers l'API.
+   */
+  useEffect(() => {
+    if (!tropLong) return;
+    Sentry.captureMessage("console: chargement trop long", {
+      level: "warning",
+      tags: {
+        clerk_loaded: String(isReady),
+        clerk_status: clerk.status ?? "inconnu",
+        signed_in: String(isAuthenticated),
+        me_status: me.status,
+        me_fetch: me.fetchStatus,
+      },
+      extra: {
+        visibilite: document.visibilityState,
+        enLigne: navigator.onLine,
+        ...diagnosticClerk(),
+      },
+    });
+    // Une trace par attente trop longue, pas une par rendu.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tropLong]);
 
   if (attente && !tropLong) {
     return <Splash label="Chargement de la console…" />;
@@ -89,12 +119,12 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           expiree
             ? "Votre session a expiré"
             : injoignable
-              ? "L'API ne répond pas"
+              ? "Le serveur ne répond pas"
               : "Impossible de vérifier votre accès"
         }
         detail={
           expiree
-            ? "L'API a refusé votre jeton de session. Reconnectez-vous, cela suffit presque toujours."
+            ? "Votre session n'est plus reconnue. Reconnectez-vous, cela suffit presque toujours."
             : injoignable
               ? "La requête n'a pas abouti dans le temps imparti. Vérifiez votre connexion, puis réessayez."
               : me.error instanceof ApiError
@@ -164,7 +194,10 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         <Sidebar />
         <div className="flex min-w-0 flex-1 flex-col">
           <Topbar />
-          <main className="flex-1 px-4 py-5 pb-28 sm:px-6 lg:px-8 lg:pb-10">
+          {/* Un mot sans espace (email, saisie de test) plus large que l'écran
+              élargissait toute la page : Safari sur iPhone dézoomait alors, et
+              le contenu ne tenait plus que la moitié de l'écran. On le coupe. */}
+          <main className="flex-1 [overflow-wrap:anywhere] px-4 py-5 pb-28 sm:px-6 lg:px-8 lg:pb-10">
             {children}
           </main>
         </div>
@@ -204,4 +237,47 @@ function FullscreenState({
       </div>
     </div>
   );
+}
+
+/**
+ * Ce que le navigateur sait de Clerk quand l'attente dure trop : le script
+ * a-t-il été téléchargé, en combien de temps, avec quel statut ; quels cookies
+ * et paramètres Clerk sont présents (noms seulement, jamais les valeurs).
+ */
+function diagnosticClerk(): Record<string, unknown> {
+  try {
+    const w = window as unknown as { Clerk?: { loaded?: boolean; version?: string } };
+    const ressources = performance
+      .getEntriesByType("resource")
+      .filter((e) => /clerk/i.test(e.name))
+      .map((e) => {
+        const r = e as PerformanceResourceTiming & { responseStatus?: number };
+        const u = new URL(r.name);
+        return {
+          url: `${u.host}${u.pathname}`,
+          type: r.initiatorType,
+          ms: Math.round(r.duration),
+          debut: Math.round(r.startTime),
+          octets: r.transferSize,
+          statut: r.responseStatus,
+        };
+      });
+    return {
+      clerkGlobal: Boolean(w.Clerk),
+      clerkGlobalLoaded: w.Clerk?.loaded ?? null,
+      clerkGlobalVersion: w.Clerk?.version ?? null,
+      ressourcesClerk: ressources,
+      cookiesClerk: document.cookie
+        .split(";")
+        .map((c) => c.split("=")[0].trim())
+        .filter((n) => /session|clerk|client_uat/i.test(n)),
+      parametresClerk: [...new URLSearchParams(location.search).keys()].filter((k) =>
+        k.startsWith("__clerk"),
+      ),
+      chemin: location.pathname,
+      depuisChargementMs: Math.round(performance.now()),
+    };
+  } catch {
+    return {};
+  }
 }

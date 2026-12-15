@@ -15,7 +15,7 @@ import {
   useUpdateQuote,
   type Quote,
 } from "@/lib/api/quotes";
-import { cn } from "@/lib/utils";
+import { cn, shownEmail } from "@/lib/utils";
 import OfferEditor, { netEnCentimes } from "./OfferEditor";
 import { OfferSummary, PastOffers } from "./OfferSummary";
 import QuoteFacts from "./QuoteFacts";
@@ -47,7 +47,7 @@ export default function QuoteCard({ quote: q, pointee }: { quote: Quote; pointee
   /** Chez le client, le sélecteur reste replié : en changer retire l'offre en attente. */
   const [changerChef, setChangerChef] = useState(false);
 
-  const client = q.client?.name || q.client?.email || "Client inconnu";
+  const client = q.client?.name || shownEmail(q.client?.email) || "Client inconnu";
   const chef = q.assignedChef ?? null;
   const etape = triageOf(q);
   const offre = q.activeOffer;

@@ -228,7 +228,7 @@ export default function ChefApplicationForm({
         </select>
       </Field>
       {registered && (
-        <Field label="SIRET" required hint="14 chiffres, clé de contrôle vérifiée par l'API.">
+        <Field label="SIRET" required hint="14 chiffres, clé de contrôle vérifiée automatiquement.">
           <input inputMode="numeric" maxLength={14} value={siret} onChange={(e) => setSiret(e.target.value)} className="input-base" />
         </Field>
       )}

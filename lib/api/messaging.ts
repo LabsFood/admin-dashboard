@@ -11,6 +11,7 @@ import {
   type QueryClient,
 } from "@tanstack/react-query";
 import { ApiError, useApiFetch } from "./client";
+import { isMessagingSocketLive, setMessagingSocketLive } from "./socket-state";
 
 /* ─────────────────────────────────────────────────────────────────────────────
    La messagerie vue de la console.
@@ -64,7 +65,13 @@ export interface AdminConversation {
   type: ConversationType;
   client: Party | null;
   chef: (Party & { chefProfileId: string }) | null;
-  supportUser: (Party & { role: SenderRole }) | null;
+  supportUser:
+    | (Party & {
+        role: SenderRole;
+        /** Batch cooker écrivant au support : sa fiche est `/batchcookers/{id}`. */
+        chefProfileId?: string | null;
+      })
+    | null;
   booking: {
     id: string;
     reference: string | null;
@@ -136,6 +143,9 @@ const FILTER_QUERY: Record<InboxFilter, string> = {
 // ce délai garantit que la boîte se met quand même à jour.
 const FALLBACK_REFRESH_MS = 20 * 1000;
 
+/** Le filet de sécurité, coupé tant que le WebSocket pousse les événements. */
+const fallbackRefresh = () => (isMessagingSocketLive() ? false : FALLBACK_REFRESH_MS);
+
 export function useAdminConversations(filter: InboxFilter) {
   const apiFetch = useApiFetch();
   return useQuery({
@@ -144,7 +154,7 @@ export function useAdminConversations(filter: InboxFilter) {
       apiFetch<ConversationPage>(
         `/admin/conversations?${FILTER_QUERY[filter]}&limit=100`,
       ),
-    refetchInterval: FALLBACK_REFRESH_MS,
+    refetchInterval: fallbackRefresh,
   });
 }
 
@@ -157,7 +167,7 @@ export function useAdminConversationCounts() {
       apiFetch<{ unread: number; flagged: number }>(
         "/admin/conversations/counts",
       ),
-    refetchInterval: FALLBACK_REFRESH_MS,
+    refetchInterval: fallbackRefresh,
   });
 }
 
@@ -449,6 +459,7 @@ export function useAdminMessagingSocket(): void {
     const onEvent = (event: ServerEvent) => {
       if (event.event === "ready") {
         retryDelay = 1_000;
+        setMessagingSocketLive(true);
         // Rien n'a été poussé pendant la coupure : on relit tout.
         void qc.invalidateQueries({ queryKey: KEYS.root });
         return;
@@ -478,6 +489,9 @@ export function useAdminMessagingSocket(): void {
       };
       ws.onclose = () => {
         if (socket === ws) socket = null;
+        // Plus rien n'est poussé : la boîte reprend sa relecture périodique.
+        setMessagingSocketLive(false);
+        refreshInbox(qc);
         scheduleRetry();
       };
     }
@@ -486,6 +500,7 @@ export function useAdminMessagingSocket(): void {
 
     return () => {
       stopped = true;
+      setMessagingSocketLive(false);
       clearTimeout(retryTimer);
       if (socket) {
         socket.onclose = null;

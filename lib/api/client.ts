@@ -118,6 +118,31 @@ function safeJson(text: string): unknown {
  * exige un JWT template nommé, remplacer `getToken()` par
  * `getToken({ template: "<nom>" })`.
  */
+/**
+ * Le jeton de session, sans attendre indéfiniment.
+ *
+ * `getToken()` attend Clerk, et Clerk peut ne jamais répondre (script bloqué,
+ * rafraîchissement du jeton figé après un long sommeil de l'onglet). L'appel ne
+ * partait alors jamais : pas de requête, pas d'erreur, l'écran de chargement
+ * restait seul. Passé ce délai, on lève une erreur, et l'écran dit quoi faire.
+ */
+const TOKEN_TIMEOUT_MS = 10_000;
+
+async function tokenOrTimeout(getToken: () => Promise<string | null>): Promise<string | null> {
+  let minuterie: ReturnType<typeof setTimeout> | undefined;
+  const expire = new Promise<never>((_, reject) => {
+    minuterie = setTimeout(
+      () => reject(new ApiError(0, "La session n'a pas pu être vérifiée à temps.")),
+      TOKEN_TIMEOUT_MS,
+    );
+  });
+  try {
+    return await Promise.race([getToken(), expire]);
+  } finally {
+    clearTimeout(minuterie);
+  }
+}
+
 export function useApiFetch() {
   const { getToken } = useAuth();
 
@@ -126,7 +151,7 @@ export function useApiFetch() {
       path: string,
       options: Omit<ApiFetchOptions, "token"> = {},
     ): Promise<T> => {
-      const token = await getToken();
+      const token = await tokenOrTimeout(getToken);
       return apiFetch<T>(path, { ...options, token });
     },
     [getToken],
@@ -142,7 +167,7 @@ export function useApiBlob() {
 
   return useCallback(
     async (path: string): Promise<Blob> => {
-      const token = await getToken();
+      const token = await tokenOrTimeout(getToken);
       let res: Response;
       try {
         res = await fetch(`${BASE_URL}${path}`, {

@@ -46,6 +46,7 @@ import {
 } from "@/lib/api/bookings";
 import { adminErrorMessage } from "@/lib/api/errors";
 import InfoPopover from "@/components/ui/InfoPopover";
+import { ArchivedBadge } from "@/components/admin/clients/Archive";
 import GroceriesPanel from "@/components/admin/GroceriesPanel";
 import SessionInvoicePanel from "@/components/money/SessionInvoicePanel";
 import {
@@ -188,7 +189,8 @@ export default function ReservationDetailPage({
               )}
               {portions > 0 && (
                 <span className="inline-flex items-center gap-1.5">
-                  <Users className="h-4 w-4 text-terra-soft" aria-hidden /> {portions}{" "}
+                  <Users className="h-4 w-4 text-terra-soft" aria-hidden />{" "}
+                  {portions.toLocaleString("fr-FR")}{" "}
                   portions
                 </span>
               )}
@@ -227,8 +229,7 @@ export default function ReservationDetailPage({
               ` Sans réponse avant le ${formatDateLong(b.reschedule.expiresAt)}, la prestation garde son heure.`}
           </p>
           <p className="mt-1.5 text-[12px] leading-relaxed text-ink-soft">
-            La console ne répond pas à leur place : aucune route ne le permet, et
-            ce serait décider pour eux.
+            La console ne répond pas à leur place : ce serait décider pour eux.
           </p>
         </section>
       )}
@@ -291,24 +292,36 @@ export default function ReservationDetailPage({
                       <span className="block text-sm font-semibold text-navy">
                         {m.name ?? "Plat retiré du catalogue"}
                       </span>
-                      <span className="block font-mono text-xs text-ink-soft">
-                        {m.recipeVersion != null
-                          ? `recette v${m.recipeVersion} · ${m.mealId.slice(0, 8)}…`
-                          : `${m.mealId.slice(0, 8)}…`}
-                      </span>
+                      {m.recipeVersion != null && (
+                        <span className="flex items-center gap-1 text-xs text-ink-soft">
+                          Recette version {m.recipeVersion}
+                          <InfoPopover label="Que veut dire la version de la recette ?">
+                            Version cuisinée pour cette réservation, même si la recette
+                            change ensuite.
+                          </InfoPopover>
+                        </span>
+                      )}
                       {/* Recettes lot 3 : les allergènes enregistrés quand le menu a été écrit. */}
-                      <span className="block text-[12px] text-ink-mid">
-                        {m.allergensSnapshot == null
-                          ? "Allergènes pas encore figés"
-                          : m.allergensSnapshot.length === 0
-                            ? "Allergènes figés : aucun"
-                            : `Allergènes figés : ${m.allergensSnapshot
-                                .map((c) => allergens.data.find((a) => a.code === c)?.label ?? c)
-                                .join(", ")}`}
+                      <span className="flex items-center gap-1 text-[12px] text-ink-mid">
+                        {m.allergensSnapshot == null ? (
+                          <>
+                            Allergènes pas encore enregistrés
+                            <InfoPopover label="Pourquoi les allergènes ne sont-ils pas enregistrés ?">
+                              Enregistrés quand le batch cooker ouvrira la fiche recette.
+                            </InfoPopover>
+                          </>
+                        ) : m.allergensSnapshot.length === 0 ? (
+                          "Allergènes enregistrés : aucun"
+                        ) : (
+                          `Allergènes enregistrés : ${m.allergensSnapshot
+                            .map((c) => allergens.data.find((a) => a.code === c)?.label ?? c)
+                            .join(", ")}`
+                        )}
                       </span>
                     </span>
                     <Badge tone="navy" dot={false}>
-                      {m.portions} portion{m.portions > 1 ? "s" : ""}
+                      {m.portions.toLocaleString("fr-FR")} portion
+                      {m.portions > 1 ? "s" : ""}
                     </Badge>
                   </li>
                 ))}
@@ -580,13 +593,15 @@ export default function ReservationDetailPage({
             {b.client ? (
               <>
                 <p className="text-sm font-semibold text-navy">
-                  {b.client.name ?? "Nom non renseigné"}
+                  {b.client.name ??
+                    (b.client.archived ? "Client supprimé" : "Nom non renseigné")}
                 </p>
+                {b.client.archived && <ArchivedBadge className="mt-1" />}
                 <Link
                   href={`/clients/${b.client.id}`}
                   className="btn btn-outline btn-sm mt-3 w-full"
                 >
-                  Sa fiche client
+                  {b.client.archived ? "Sa fiche (archivée)" : "Sa fiche client"}
                 </Link>
               </>
             ) : (

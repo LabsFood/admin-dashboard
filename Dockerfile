@@ -35,6 +35,19 @@ ARG NEXT_PUBLIC_POSTHOG_HOST
 ENV NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN=${NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN} \
     NEXT_PUBLIC_POSTHOG_HOST=${NEXT_PUBLIC_POSTHOG_HOST}
 
+# Clerk. Les pages de la console sont rendues au build (statiques) : sans la clé
+# publique à ce moment-là, leur HTML ne contient ni la clé ni le script de Clerk,
+# et une page ouverte directement (pas depuis /login) reste sur « chargement »
+# jusqu'à « La console met trop de temps à répondre ».
+ARG NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
+ARG NEXT_PUBLIC_CLERK_SIGN_IN_URL
+ARG NEXT_PUBLIC_CLERK_SIGN_UP_URL
+ARG NEXT_PUBLIC_CLERK_SIGN_IN_FALLBACK_REDIRECT_URL
+ENV NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY} \
+    NEXT_PUBLIC_CLERK_SIGN_IN_URL=${NEXT_PUBLIC_CLERK_SIGN_IN_URL} \
+    NEXT_PUBLIC_CLERK_SIGN_UP_URL=${NEXT_PUBLIC_CLERK_SIGN_UP_URL} \
+    NEXT_PUBLIC_CLERK_SIGN_IN_FALLBACK_REDIRECT_URL=${NEXT_PUBLIC_CLERK_SIGN_IN_FALLBACK_REDIRECT_URL}
+
 # Clé fixe des Server Actions. Sans elle, Next en tire une au hasard à chaque build,
 # les identifiants d'actions changent à chaque déploiement, et un onglet ouvert avant
 # reste bloqué à la connexion : l'action de Clerk est refusée (ADMIN-DASHBOARD-1).

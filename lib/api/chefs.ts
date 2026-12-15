@@ -51,6 +51,12 @@ export interface AdminChef {
   autoSuspendedAt: string | null;
   /** En ligne sur la foi d'un document de remplacement que personne n'a relu. */
   reactivatedPendingReview: boolean;
+  /**
+   * Pièces envoyées que personne n'a encore regardées. Une fois approuvé, le
+   * batch cooker sort des candidatures : un renouvellement se vérifie d'ici.
+   * Absent d'une API antérieure.
+   */
+  pendingDocuments?: number;
   /** Absent d'une API antérieure aux paliers. */
   tier?: ChefTier;
   /** Le nom réglé dans Paramètres. */

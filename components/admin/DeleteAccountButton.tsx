@@ -17,12 +17,11 @@ import { ApiError } from "@/lib/api/client";
    confirme donc toujours, et le dialogue nomme ce qui va se passer **avant**
    plutôt que de l'expliquer après.
 
-   Deux issues que l'API distingue et que l'écran doit distinguer aussi :
-
-   - `deleted` : la ligne est partie avec le compte ;
-   - `anonymised` : des prestations passées la référencent, elle reste donc,
-     vidée de son nom, de son email et de son téléphone — et la vitrine d'un
-     batch cooker passe hors ligne.
+   Depuis le 08/12 (MajorD), supprimer = archiver : le compte reste en lecture
+   seule jusqu'à la fin de la durée légale de conservation (onglet « Archivés »
+   des clients), avec sa messagerie et son historique, puis il est anonymisé.
+   Allergies, goûts et notes d'accès au domicile sont effacés tout de suite, et
+   la vitrine d'un batch cooker passe hors ligne.
 
    Et un refus qui n'en est pas un : tant qu'une réservation est ouverte,
    l'API répond `409` **et dit lesquelles**. On les affiche, parce que
@@ -102,15 +101,11 @@ export default function DeleteAccountButton({
         onClose={() => setOuvert(false)}
         onConfirm={() =>
           supprimer.mutate(userId, {
-            onSuccess: (r) => {
+            onSuccess: () => {
               setOuvert(false);
               toast.success(
-                r.outcome === "anonymised"
-                  ? `Compte de ${nom} anonymisé`
-                  : `Compte de ${nom} supprimé`,
-                r.outcome === "anonymised"
-                  ? "Des prestations passées le référençaient : la ligne reste, vidée de ses coordonnées."
-                  : "Le compte Clerk et la ligne en base ont été supprimés.",
+                `Compte de ${nom} supprimé`,
+                "Il est archivé jusqu’à la fin de la durée légale de conservation.",
               );
               router.push(retourVers);
             },
@@ -132,13 +127,13 @@ export default function DeleteAccountButton({
         title={`Supprimer le compte de ${nom} ?`}
         lead={`Son compte Clerk est supprimé : ${
           role === "client" ? "ce client" : role === "batch cooker" ? "ce batch cooker" : "cette personne"
-        } ne pourra plus se connecter, et rien ne le fera revenir.`}
+        } ne pourra plus se connecter.`}
         detail={
           role === "batch cooker"
-            ? "Si des prestations passées le référencent, sa ligne reste mais vidée de son nom, de son email et de son téléphone, et sa vitrine passe hors ligne. L'API refuse tant qu'une réservation est ouverte."
-            : "Si des prestations passées le référencent, sa ligne reste mais vidée de son nom, de son email et de son téléphone. L'API refuse tant qu'une réservation est ouverte."
+            ? "Le compte est archivé (messagerie et historique gardés) jusqu’à la fin de la durée légale, puis effacé. Sa vitrine passe hors ligne. Impossible tant qu’une réservation est ouverte."
+            : "Le compte est archivé (messagerie et historique gardés) jusqu’à la fin de la durée légale, puis effacé. Impossible tant qu’une réservation est ouverte."
         }
-        confirmLabel="Supprimer définitivement"
+        confirmLabel="Supprimer le compte"
       />
     </>
   );

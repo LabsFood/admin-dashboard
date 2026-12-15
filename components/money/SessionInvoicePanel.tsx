@@ -39,8 +39,7 @@ export default function SessionInvoicePanel({
         <FileText className="h-4 w-4 text-terra" aria-hidden /> Facture de la
         séance
         <InfoPopover label="Pourquoi la téléverser ?">
-          Lab’s Food n’émet plus de facture tant que la facturation ne passe pas
-          par une API : chaque séance reçoit la sienne ici, quel que soit le
+          Pour l’instant, Lab’s Food n’émet pas de facture : chaque séance reçoit la sienne ici, quel que soit le
           moyen de paiement. Le client la retrouve dans « Mes factures » et
           reçoit un email. Pour l’avance immédiate, la demande ne part à
           l’URSSAF qu’une fois la facture téléversée. Elle se remplace tant que
@@ -104,7 +103,7 @@ export default function SessionInvoicePanel({
           dialogue
             ? {
                 id: booking.id,
-                reference: booking.reference ?? booking.id.slice(0, 8),
+                reference: booking.reference ?? "sans référence",
                 startsAt: booking.startsAt,
                 amountTtcCents: booking.amountTtc,
               }

@@ -3,9 +3,9 @@
 import InfoPopover from "@/components/ui/InfoPopover";
 import { SAP_STATUS_HINT, sapStatusLabel } from "@/lib/sap-status";
 import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton";
-import { use, useState, type ReactNode } from "react";
+import { use, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowLeft, ChevronDown, RotateCw, Users } from "lucide-react";
+import { ArrowLeft, RotateCw, Users } from "lucide-react";
 import Badge from "@/components/ui/Badge";
 import EmptyState from "@/components/ui/EmptyState";
 import { cn, formatDate, initials } from "@/lib/utils";
@@ -39,30 +39,6 @@ import {
    l'identité passe dans la colonne étroite.
    ───────────────────────────────────────────────────────────────────────────── */
 
-/**
- * Clés que cette page sait rendre. Tout ce que l'API renvoie en plus est listé
- * en bas de l'écran : tant que le contrat n'est pas publié, c'est le dossier
- * lui-même qui nous apprend ce qu'il contient.
- */
-const RENDERED_KEYS = new Set([
-  "id",
-  "reference",
-  "status",
-  "identity",
-  "address",
-  "interventionZones",
-  "workAuthorization",
-  "company",
-  "consent",
-  "submittedAt",
-  "decidedAt",
-  "chefProfileId",
-  "dossierStatus",
-  "canApprove",
-  "documents",
-  "refusal",
-]);
-
 export default function CandidatureDetailPage({
   params,
 }: {
@@ -70,7 +46,6 @@ export default function CandidatureDetailPage({
 }) {
   const { id } = use(params);
   const { data, isPending, isError, error, refetch } = useChefApplication(id);
-  const [rawOpen, setRawOpen] = useState(false);
 
   if (isPending) {
     return (
@@ -130,22 +105,6 @@ export default function CandidatureDetailPage({
   const systeme = documents.filter((d) => SYSTEM_DOCS.has(d.type));
   const validees = pieces.filter((d) => d.status === "valid").length;
   const avancement = pieces.length ? Math.round((validees / pieces.length) * 100) : 0;
-
-  // Champs présents dans la réponse mais pas encore à l'écran. Une valeur nulle
-  // ou vide ne compte pas : elle n'apprend rien.
-  const unrendered = Object.entries(data as unknown as Record<string, unknown>)
-    .filter(([k, v]) => {
-      if (RENDERED_KEYS.has(k)) return false;
-      if (v == null) return false;
-      if (Array.isArray(v)) return v.length > 0;
-      if (typeof v === "object") return Object.keys(v as object).length > 0;
-      return v !== "";
-    })
-    .map(([k, v]) => ({
-      key: k,
-      preview:
-        typeof v === "object" ? (Array.isArray(v) ? "tableau" : "objet") : String(v),
-    }));
 
   const sousTitre = [
     `Déposée le ${formatDate(data.submittedAt)}`,
@@ -386,50 +345,6 @@ export default function CandidatureDetailPage({
           )}
         </aside>
       </div>
-
-      {/* ── Ce que l'API renvoie et qu'on n'affiche pas encore ─────────── */}
-      {unrendered.length > 0 && (
-        <section className="rounded-lg bg-warning-soft px-5 py-4">
-          <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#9A6E15] tabular-nums">
-            {unrendered.length} champ{unrendered.length > 1 ? "s" : ""} non affiché
-            {unrendered.length > 1 ? "s" : ""}
-          </p>
-          <p className="mt-1 text-xs leading-relaxed text-ink-mid">
-            L&apos;API renvoie ces champs, l&apos;écran ne les rend pas encore.
-          </p>
-          <ul className="mt-2.5 flex flex-wrap gap-1.5">
-            {unrendered.map(({ key, preview }) => (
-              <li
-                key={key}
-                className="rounded-full bg-paper px-2.5 py-1 font-mono text-xs text-navy"
-              >
-                {key}
-                <span className="ml-1.5 text-ink-soft">{preview}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {/* ── Réponse brute ──────────────────────────────────────────────── */}
-      <section>
-        <button
-          type="button"
-          onClick={() => setRawOpen((v) => !v)}
-          aria-expanded={rawOpen}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-mid hover:text-navy"
-        >
-          <ChevronDown
-            className={cn("h-3.5 w-3.5 transition-transform", rawOpen && "rotate-180")}
-          />
-          Réponse brute de l’API
-        </button>
-        {rawOpen && (
-          <pre className="mt-3 max-h-96 overflow-auto rounded-lg bg-navy p-4 font-mono text-xs leading-relaxed text-white/80">
-            {JSON.stringify(data, null, 2)}
-          </pre>
-        )}
-      </section>
     </div>
   );
 }

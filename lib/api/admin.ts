@@ -13,6 +13,7 @@ import type {
   AdminUserRow,
   ChefApplicationDetail,
   ChefApplicationRow,
+  ChefApplicationCounts,
   ChefApplicationsQuery,
   ClientActivityFilter,
   ClientCounts,
@@ -235,9 +236,20 @@ export function useChefApplications({
       apiFetch<Paginated<ChefApplicationRow>>(
         `/admin/chef-applications${qs ? `?${qs}` : ""}`,
       ),
-    // Une file d'attente vieillit : `waitingSinceHours` n'a de sens que frais.
+    // Une file d'attente vieillit : la dernière connexion n'a de sens que fraîche.
     staleTime: 30_000,
     enabled: enabled ?? true,
+  });
+}
+
+/** `GET /admin/chef-applications/counts` — les nombres du filtre de la file. */
+export function useChefApplicationCounts() {
+  const apiFetch = useApiFetch();
+  return useQuery({
+    // Sous la clé des candidatures : chaque décision qui la rafraîchit les recompte.
+    queryKey: ["chef-applications", "counts"],
+    queryFn: () => apiFetch<ChefApplicationCounts>("/admin/chef-applications/counts"),
+    staleTime: 30_000,
   });
 }
 
@@ -683,7 +695,7 @@ export function useSetChefTier(chefProfileId: string) {
 
 export interface DeletedUser {
   id: string;
-  /** `deleted` : la ligne est partie. `anonymised` : elle reste, vidée. */
+  /** Toujours `archived` : le compte est gardé jusqu'à la fin de la conservation. */
   outcome: string;
 }
 
@@ -701,10 +713,10 @@ export interface DeleteRefused {
  *
  * - **le compte Clerk est supprimé** : la personne ne peut plus se connecter,
  *   et rien ne la fera revenir ;
- * - la ligne en base part avec, **sauf si des prestations passées la
- *   référencent** : elle reste alors vidée de son nom, de son email et de son
- *   téléphone (`outcome: anonymised`), et la page publique d'un batch cooker
- *   passe hors ligne ;
+ * - le compte est **archivé** (`outcome: archived`), jamais effacé d'un coup :
+ *   messagerie et historique restent, en lecture seule, jusqu'à la fin de la
+ *   durée légale de conservation ; la page publique d'un batch cooker passe
+ *   hors ligne ;
  * - **refusé tant qu'une réservation est ouverte** (`409
  *   USER_HAS_OPEN_BOOKINGS`), et la réponse dit lesquelles.
  *

@@ -336,8 +336,11 @@ function BookingRow({ booking: b }: { booking: Booking }) {
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
             <span className="text-sm font-semibold text-navy">
-              {b.client?.name ?? "Client non nommé"}
+              {b.client?.name ??
+                (b.client?.archived ? "Client supprimé" : "Client non nommé")}
             </span>
+            {/* Pas d'info-bulle ici : la carte entière est un lien. Elle est sur la fiche. */}
+            {b.client?.archived && <Badge tone="neutral">Archivé</Badge>}
             <Badge tone={impaye ? "warning" : isBookingOpen(b) ? "info" : "neutral"} dot>
               {bookingLabel(b)}
             </Badge>
@@ -359,7 +362,7 @@ function BookingRow({ booking: b }: { booking: Booking }) {
               b.reference,
               b.startsAt ? formatDate(b.startsAt) : null,
               b.timeSlot,
-              portions > 0 ? `${portions} portions` : null,
+              portions > 0 ? `${portions.toLocaleString("fr-FR")} portions` : null,
             ]
               .filter(Boolean)
               .join(" · ") || "—"}

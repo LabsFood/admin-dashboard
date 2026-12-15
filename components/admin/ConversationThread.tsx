@@ -13,13 +13,13 @@ import {
   X,
 } from "lucide-react";
 import ConversationAttachments from "@/components/admin/ConversationAttachments";
+import { PeopleAvatars, PeopleNames, peopleOf } from "@/components/admin/ConversationPeople";
 import Badge from "@/components/ui/Badge";
 import { useToast } from "@/components/ui/Toaster";
-import { cn, formatDateLong, formatTime, initials } from "@/lib/utils";
+import { cn, formatDateLong, formatTime } from "@/lib/utils";
 import {
   MAX_ATTACHMENTS,
   attachmentError,
-  conversationTitle,
   flattenMessages,
   messagingErrorText,
   useAdminMessages,
@@ -65,6 +65,7 @@ export default function ConversationThread({
 }) {
   const toast = useToast();
   const isSupport = conversation.type === "support";
+  const people = peopleOf(conversation);
 
   const messagesQuery = useAdminMessages(conversation.id);
   const messages = flattenMessages(messagesQuery.data);
@@ -152,17 +153,9 @@ export default function ConversationThread({
           >
             <ArrowLeft className="h-4 w-4" />
           </button>
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-navy text-xs font-bold text-white">
-            {initials(
-              isSupport
-                ? (conversation.supportUser?.name ?? "?")
-                : (conversation.client?.name ?? "?"),
-            )}
-          </span>
+          <PeopleAvatars people={people} />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold text-navy">
-              {conversationTitle(conversation)}
-            </p>
+            <PeopleNames people={people} />
             <p className="truncate text-xs text-ink-soft">
               {isSupport
                 ? `Support · ${ROLE_LABEL[conversation.supportUser?.role ?? "client"]}` +

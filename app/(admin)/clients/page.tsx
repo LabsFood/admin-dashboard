@@ -22,6 +22,10 @@ import UserForm from "@/components/admin/UserForm";
 import DeleteAccountButton from "@/components/admin/DeleteAccountButton";
 import { cn, formatDate, initials } from "@/lib/utils";
 import { activityLine, shortDate } from "@/components/admin/clients/activite";
+import {
+  ArchivedClientCard,
+  ArchivedClientRow,
+} from "@/components/admin/clients/Archive";
 import { useClients } from "@/lib/api/admin";
 import { rowToClientView, type ClientView } from "@/lib/api/adapt";
 import type { ClientActivityFilter } from "@/lib/api/types";
@@ -97,6 +101,7 @@ export default function ClientsPage() {
               label: "Sans nouvelles depuis 3 mois",
               count: counts?.dormant,
             },
+            { id: "archived", label: "Archivés", count: counts?.archived },
           ]}
         />
         <div className="flex items-center gap-2">
@@ -157,7 +162,9 @@ export default function ClientsPage() {
                 ? "Aucun client ne correspond à cette recherche."
                 : filter === "all"
                   ? "Aucun client inscrit pour le moment."
-                  : "Aucun client dans cette catégorie."
+                  : filter === "archived"
+                    ? "Aucun compte supprimé."
+                    : "Aucun client dans cette catégorie."
             }
           />
         </div>
@@ -172,7 +179,9 @@ export default function ClientsPage() {
           {view === "card" ? (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {clients.map((c) =>
-                c.id === null ? (
+                c.archived ? (
+                  <ArchivedClientCard key={c.userId} c={c} />
+                ) : c.id === null ? (
                   <AccountOnly
                     key={c.userId}
                     card
@@ -216,7 +225,9 @@ export default function ClientsPage() {
               <ul className="divide-y divide-[rgba(0,35,75,0.06)]">
                 {clients.map((c) => (
                   <li key={c.userId}>
-                    {c.id === null ? (
+                    {c.archived ? (
+                      <ArchivedClientRow c={c} cols={TABLE_COLS} />
+                    ) : c.id === null ? (
                       <AccountOnly c={c} className="px-5 py-3.5" />
                     ) : (
                       <Link
@@ -234,7 +245,7 @@ export default function ClientsPage() {
                             <p className="truncate text-sm font-semibold text-navy">
                               {c.name}
                             </p>
-                            <ActivityText c={c} fallback={c.email} />
+                            <ActivityText c={c} fallback={c.email || undefined} />
                           </div>
                         </div>
                         <p className="flex items-center gap-1 text-xs text-ink-mid">
@@ -343,7 +354,7 @@ function CardBody({ c }: { c: ClientView }) {
           </p>
           <p className="flex items-center gap-1 truncate text-xs text-ink-soft">
             <MapPin className="h-3 w-3 shrink-0" />
-            {c.city ?? c.email}
+            {c.city ?? (c.email || DASH)}
           </p>
         </div>
       </div>
@@ -408,7 +419,7 @@ function AccountOnly({
             </p>
             <p className="flex items-center gap-1 truncate text-xs text-ink-soft">
               <MapPin className="h-3 w-3 shrink-0" />
-              {c.city ?? c.email}
+              {c.city ?? (c.email || DASH)}
             </p>
           </div>
         </div>

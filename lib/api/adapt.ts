@@ -1,3 +1,4 @@
+import { shownEmail } from "@/lib/utils";
 import type { AdminClientRow, ClientProfile, Role } from "./types";
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -57,6 +58,12 @@ export interface ClientView {
   sessionsCount: number | null;
   /** Début de la dernière session, peut-être à venir. */
   lastSessionAt: string | null;
+  /** Compte supprimé : archivé, en lecture seule (MajorD 08/12). */
+  archived: boolean;
+  /** Date de suppression du compte, `null` pour un compte actif. */
+  deletedAt: string | null;
+  /** Fin de la durée légale de conservation d'un compte archivé. */
+  retentionUntil: string | null;
 }
 
 /**
@@ -94,8 +101,10 @@ export function toClientView(p: ClientProfile): ClientView {
     hasProfile: Boolean(p.id),
     avatarUrl: p.user?.avatarUrl ?? null,
     userId: p.userId,
-    name: p.user?.fullName?.trim() || p.user?.email || "Client",
-    email: p.user?.email ?? "",
+    name: clientName(p),
+    // Jamais l'adresse technique d'un compte archivé : la vraie, ou rien.
+    email:
+      (p.user?.deletedAt ? p.user.archivedEmail : shownEmail(p.user?.email)) ?? "",
     phone: p.user?.phone ?? null,
     role: p.user?.role ?? "client",
     dietaryPreferences: p.dietaryPreferences ?? [],
@@ -114,7 +123,18 @@ export function toClientView(p: ClientProfile): ClientView {
     createdAt: p.createdAt ?? null,
     sessionsCount: p.activity?.sessionsCount ?? null,
     lastSessionAt: p.activity?.lastSessionAt ?? null,
+    archived: Boolean(p.user?.deletedAt),
+    deletedAt: p.user?.deletedAt ?? null,
+    retentionUntil: p.user?.retentionUntil ?? null,
   };
+}
+
+/** Le nom, sinon l'adresse ; « Client supprimé » pour un compte archivé sans nom. */
+function clientName(p: ClientProfile): string {
+  const name = p.user?.fullName?.trim();
+  if (name) return name;
+  if (p.user?.deletedAt) return p.user.archivedEmail ?? "Client supprimé";
+  return shownEmail(p.user?.email) ?? "Client";
 }
 
 /** « 12 rue de Bepanda, 75002 Paris » — les parties absentes sont omises. */
