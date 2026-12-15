@@ -1,3 +1,21 @@
+## [1.6.0](https://github.com/LabsFood/admin-dashboard/compare/v1.5.0...v1.6.0) (2026-12-15)
+
+### Features
+
+* **batchcookers:** candidatures en cours seulement, dernière connexion et filtre déroulant ([3f5a82e](https://github.com/LabsFood/admin-dashboard/commit/3f5a82eed7afb41596d45b3081b5d7d45a91884b))
+* **messagerie:** les initiales et le nom ouvrent la fiche de la personne ([5370591](https://github.com/LabsFood/admin-dashboard/commit/537059189f54baf8e8364a1303aeaaeb5fca811b))
+
+### Bug Fixes
+
+* **clients:** comptes supprimés archivés, plus d'identifiants techniques à l'écran ([f1e9094](https://github.com/LabsFood/admin-dashboard/commit/f1e9094edeac88728e5549d7a06abd17a6f5a68a))
+* **console:** Clerk à jour, attente du jeton bornée, trace Sentry du chargement trop long ([70ddb1e](https://github.com/LabsFood/admin-dashboard/commit/70ddb1e69ac0152f471257891e2656f6af032015))
+* **console:** la clé publique Clerk passée au build ([904c123](https://github.com/LabsFood/admin-dashboard/commit/904c123e419e745a15f0255520a10f3ad2ee3b74))
+* **console:** les mots trop longs ne font plus dézoomer la page sur iPhone ([cf09ddc](https://github.com/LabsFood/admin-dashboard/commit/cf09ddcb17d485cb1eeea878f0ad3017b9a3fbdd))
+* **console:** moins de relectures de la messagerie et du rapprochement ([8990803](https://github.com/LabsFood/admin-dashboard/commit/89908037c3a0e02c97d12301bb688e11ab1e29c6))
+* **console:** page 404 dans le cadre de la console ([#98](https://github.com/LabsFood/admin-dashboard/issues/98)) ([6ea2282](https://github.com/LabsFood/admin-dashboard/commit/6ea2282147e031458edcb12a1780a5dca9b98b32))
+* **console:** plus de commentaires techniques à l'écran ([#96](https://github.com/LabsFood/admin-dashboard/issues/96)) ([4dbb8fc](https://github.com/LabsFood/admin-dashboard/commit/4dbb8fc4eb294fff621a908af2232acba5ce235a))
+* **errors:** erreurs du navigateur vers Sentry seul ([#97](https://github.com/LabsFood/admin-dashboard/issues/97)) ([0353bcc](https://github.com/LabsFood/admin-dashboard/commit/0353bcc39718f229121300aa2cccab92867119b4))
+
 ## [1.5.0](https://github.com/LabsFood/admin-dashboard/compare/v1.4.0...v1.5.0) (2026-12-08)
 
 ### Features
