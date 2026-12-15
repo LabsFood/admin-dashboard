@@ -5,19 +5,23 @@ import {
   InboxRowsSkeleton,
   ThreadSkeleton,
 } from "@/components/admin/InboxSkeleton";
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { AlertTriangle, MessageCircle, Search } from "lucide-react";
-import ConversationThread from "@/components/admin/ConversationThread";
-import EmptyState from "@/components/ui/EmptyState";
-import FilterTabs from "@/components/ui/FilterTabs";
-import { cn, initials, timeAgo } from "@/lib/utils";
+import ConversationRow from "@/components/admin/messagerie/ConversationRow";
+import ConversationThread from "@/components/admin/messagerie/ConversationThread";
+import ThreadDetail from "@/components/admin/messagerie/ThreadDetail";
+import { EmptyState } from "@/components/uistacks/empty-state";
+import { SearchInput } from "@/components/uistacks/search-input";
+import { Tabs } from "@/components/uistacks/tabs";
+import { useToast } from "@/components/ui/Toaster";
+import { cn } from "@/lib/utils";
 import {
-  conversationTitle,
+  messagingErrorText,
   useAdminConversation,
   useAdminConversationCounts,
   useAdminConversations,
   useAdminMarkRead,
+  useAdminMarkUnread,
   useKeepThreadFresh,
   type AdminConversation,
   type InboxFilter,
@@ -31,13 +35,15 @@ import {
    intervention), et la file des signalements (un numéro ou un email détecté).
 
    Le fil ouvert est dans l'URL (`?c=<id>`) : un lien vers une conversation
-   l'ouvre même si elle n'est pas dans la vue affichée.
+   l'ouvre même si elle n'est pas dans la vue affichée. À droite, sur grand
+   écran, le détail du fil (prestation, personnes, signalement) se rabat ; le
+   choix est gardé d'une visite à l'autre.
    ───────────────────────────────────────────────────────────────────────────── */
 
 const EMPTY: Record<InboxFilter, { title: string; text: string }> = {
   support: {
     title: "Boîte support vide",
-    text: "Les messages envoyés à l'équipe par les clients et les batch cookers arrivent ici.",
+    text: "Les messages envoyés à l’équipe par les clients et les batch cookers arrivent ici.",
   },
   pairs: {
     title: "Aucune conversation",
@@ -45,12 +51,43 @@ const EMPTY: Record<InboxFilter, { title: string; text: string }> = {
   },
   flagged: {
     title: "Aucun signalement",
-    text: "Une conversation est signalée quand un numéro ou un email y est détecté.",
+    text: "Une conversation est signalée quand un numéro ou un e-mail y est détecté.",
   },
 };
 
-/** La carte liste + fil : partagée avec le squelette pour qu'il ait la même taille. */
-const CARTE = "card grid h-[calc(100vh-15rem)] min-h-120 grid-cols-1 overflow-hidden lg:grid-cols-[320px_1fr]";
+/** La carte liste + fil + détail : partagée avec le squelette pour qu'il ait la même taille. */
+const CARTE = "card grid h-[calc(100vh-15rem)] min-h-120 grid-cols-1 overflow-hidden lg:grid-cols-[300px_1fr]";
+
+// Le détail rabattu, gardé dans le navigateur.
+const DETAIL_KEY = "lf:messagerie:detail-rabattu";
+const listeners = new Set<() => void>();
+const detailStore = {
+  subscribe: (cb: () => void) => {
+    listeners.add(cb);
+    return () => listeners.delete(cb);
+  },
+  get: () => (typeof window !== "undefined" && localStorage.getItem(DETAIL_KEY) === "1"),
+  set: (v: boolean) => {
+    localStorage.setItem(DETAIL_KEY, v ? "1" : "0");
+    listeners.forEach((l) => l());
+  },
+};
+
+/** Le nom, l'e-mail et la référence de prestation : ce qu'on tape pour retrouver un fil. */
+function haystack(c: AdminConversation): string {
+  return [
+    c.supportUser?.name,
+    c.supportUser?.email,
+    c.client?.name,
+    c.client?.email,
+    c.chef?.name,
+    c.chef?.email,
+    c.booking?.reference,
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+}
 
 export default function MessageriePage() {
   return (
@@ -64,14 +101,17 @@ export default function MessageriePage() {
 function Messagerie() {
   const router = useRouter();
   const pathname = usePathname();
+  const toast = useToast();
   const selectedId = useSearchParams().get("c");
 
   const [filter, setFilter] = useState<InboxFilter>("support");
   const [query, setQuery] = useState("");
+  const collapsed = useSyncExternalStore(detailStore.subscribe, detailStore.get, () => false);
 
   const conversations = useAdminConversations(filter);
   const counts = useAdminConversationCounts();
   const markRead = useAdminMarkRead();
+  const markUnread = useAdminMarkUnread();
 
   const list = conversations.data?.data ?? [];
   // Le fil ouvert peut ne pas être dans la vue courante (lien direct, autre onglet).
@@ -98,24 +138,41 @@ function Messagerie() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `markRead` change à chaque rendu
   }, [active?.id, active?.unreadCount, active?.lastMessageAt]);
 
+  // « À reprendre plus tard » : le fil se ferme, sinon l'ouvrir le relirait aussitôt.
+  const onMarkUnread = (id: string) =>
+    markUnread.mutate(id, {
+      onSuccess: () => {
+        marked.current = null;
+        select(null);
+        toast.success("Conversation marquée non lue");
+      },
+      onError: (error) => toast.error("Conversation non marquée", messagingErrorText(error)),
+    });
+
   const needle = query.trim().toLowerCase();
-  const filtered = needle
-    ? list.filter((c) => conversationTitle(c).toLowerCase().includes(needle))
-    : list;
+  const filtered = needle ? list.filter((c) => haystack(c).includes(needle)) : list;
 
   return (
     <div className="space-y-4">
-      <FilterTabs<InboxFilter>
+      <Tabs
+        variant="pill"
+        size="sm"
+        label="Vues de la messagerie"
         value={filter}
-        onChange={setFilter}
-        options={[
-          { id: "support", label: "Support", count: counts.data?.unread },
-          { id: "pairs", label: "Clients ↔ batch cookers" },
-          { id: "flagged", label: "Signalements", count: counts.data?.flagged },
+        onValueChange={(v) => setFilter(v as InboxFilter)}
+        items={[
+          { value: "support", label: "Support", count: counts.data?.unread || undefined },
+          { value: "pairs", label: "Clients ↔ batch cookers" },
+          { value: "flagged", label: "Signalements", count: counts.data?.flagged || undefined },
         ]}
       />
 
-      <div className={CARTE}>
+      <div
+        className={cn(
+          CARTE,
+          active && (collapsed ? "xl:grid-cols-[300px_1fr_52px]" : "xl:grid-cols-[300px_1fr_260px]"),
+        )}
+      >
         {/* Liste des conversations */}
         <div
           className={cn(
@@ -123,41 +180,58 @@ function Messagerie() {
             active && "hidden lg:flex",
           )}
         >
-          <div className="border-b border-[rgba(0,35,75,0.07)] p-4">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" />
-              <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Rechercher un nom…"
-                aria-label="Rechercher une conversation"
-                className="input-base pl-9"
-              />
-            </div>
+          <div className="border-b border-[rgba(0,35,75,0.07)] p-3">
+            <SearchInput
+              size="sm"
+              value={query}
+              onValueChange={setQuery}
+              placeholder="Nom, e-mail ou référence…"
+              aria-label="Rechercher une conversation"
+              // ⌘K ouvre déjà la palette de commandes de la console ; pas d'historique ici.
+              shortcut={false}
+              maxRecent={0}
+            />
           </div>
 
           {conversations.isPending ? (
             <InboxRowsSkeleton />
           ) : conversations.isError ? (
-            <div role="alert" className="p-6 text-center text-sm text-ink-soft">
-              Les conversations n&apos;ont pas pu être chargées.
-              <button
-                onClick={() => conversations.refetch()}
-                className="btn btn-outline btn-sm mx-auto mt-3"
-              >
-                Réessayer
-              </button>
+            <div className="flex flex-1 items-center p-4">
+              <EmptyState
+                size="sm"
+                variant="error"
+                headingAs="h3"
+                title="Les conversations n’ont pas pu être chargées"
+                description="Rien n’a été perdu. Réessayez dans un instant."
+                primaryAction={{
+                  label: "Réessayer",
+                  loading: conversations.isFetching,
+                  onClick: () => void conversations.refetch(),
+                }}
+              />
             </div>
           ) : filtered.length === 0 ? (
-            <EmptyState
-              Icon={MessageCircle}
-              title={needle ? "Aucun résultat" : EMPTY[filter].title}
-              text={
-                needle
-                  ? "Aucune conversation ne correspond à cette recherche."
-                  : EMPTY[filter].text
-              }
-            />
+            <div className="flex flex-1 items-center p-4">
+              {needle ? (
+                <EmptyState
+                  size="sm"
+                  variant="no-results"
+                  headingAs="h3"
+                  meta={`0 sur ${list.length}`}
+                  title="Aucune conversation trouvée"
+                  description="Essayez un autre nom, une adresse e-mail ou une référence."
+                  primaryAction={{ label: "Effacer la recherche", onClick: () => setQuery("") }}
+                />
+              ) : (
+                <EmptyState
+                  size="sm"
+                  variant="first-use"
+                  headingAs="h3"
+                  title={EMPTY[filter].title}
+                  description={EMPTY[filter].text}
+                />
+              )}
+            </div>
           ) : (
             <ul className="scroll-thin flex-1 overflow-y-auto">
               {filtered.map((c) => (
@@ -173,82 +247,35 @@ function Messagerie() {
           )}
         </div>
 
-        {/* Conversation */}
+        {/* Conversation et détail */}
         {active ? (
-          <ConversationThread
-            key={active.id}
-            conversation={active}
-            onBack={() => select(null)}
-          />
+          <>
+            <ConversationThread
+              key={active.id}
+              conversation={active}
+              onBack={() => select(null)}
+              onMarkUnread={active.type === "support" ? () => onMarkUnread(active.id) : undefined}
+              markingUnread={markUnread.isPending}
+            />
+            <ThreadDetail
+              conversation={active}
+              collapsed={collapsed}
+              onToggle={() => detailStore.set(!collapsed)}
+            />
+          </>
         ) : selectedId && fetched.isPending ? (
           <ThreadSkeleton className="hidden lg:block" />
         ) : (
-          <div className="hidden items-center justify-center text-sm text-ink-soft lg:flex">
-            Choisissez une conversation.
+          <div className="hidden items-center justify-center p-6 lg:flex">
+            <EmptyState
+              size="sm"
+              headingAs="h3"
+              title="Choisissez une conversation"
+              description="Le fil, la prestation et les personnes s’afficheront ici."
+            />
           </div>
         )}
       </div>
     </div>
-  );
-}
-
-function ConversationRow({
-  conversation: c,
-  active,
-  onSelect,
-}: {
-  conversation: AdminConversation;
-  active: boolean;
-  onSelect: () => void;
-}) {
-  const title = conversationTitle(c);
-  const last = c.lastMessage;
-
-  return (
-    <button
-      onClick={onSelect}
-      aria-current={active ? "true" : undefined}
-      className={cn(
-        "flex w-full items-start gap-3 border-b border-[rgba(0,35,75,0.05)] px-4 py-3.5 text-left transition-colors",
-        active ? "bg-terra-pale/35" : "hover:bg-cream-soft",
-      )}
-    >
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-navy text-xs font-bold text-white">
-        {initials(title)}
-      </span>
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center justify-between gap-2">
-          <p className="truncate text-sm font-semibold text-navy">{title}</p>
-          {c.lastMessageAt && (
-            <span className="shrink-0 text-xs text-ink-soft tabular-nums">
-              {timeAgo(c.lastMessageAt)}
-            </span>
-          )}
-        </div>
-        <p className="flex items-center gap-1.5 truncate text-xs text-terra-ink">
-          {c.type === "support"
-            ? "Support"
-            : c.booking?.reference
-              ? `Prestation ${c.booking.reference}`
-              : "Sans prestation en cours"}
-          {c.contactFlaggedAt && (
-            <span className="flex items-center gap-1 text-[#8A6212]">
-              <AlertTriangle className="h-3 w-3" /> signalée
-            </span>
-          )}
-        </p>
-        {last && (
-          <p className="mt-0.5 truncate text-xs text-ink-soft">
-            {last.senderRole === "support" && "Équipe : "}
-            {last.body || "Pièce jointe"}
-          </p>
-        )}
-      </div>
-      {c.unreadCount > 0 && (
-        <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-terra px-1 tabular-nums text-[10px] font-bold text-white">
-          {c.unreadCount}
-        </span>
-      )}
-    </button>
   );
 }
