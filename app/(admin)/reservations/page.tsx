@@ -67,6 +67,8 @@ import { Signalements } from "@/components/admin/reservations/Signalements";
 type Onglet = "all" | "issues";
 type Statut = "all" | BookingStatus;
 type Etat = "all" | BookingRequestState;
+/** Les reports en attente (17/12) : tous, ou seulement les tardifs (moins de 48 h). */
+type Report = "all" | "pending" | "late";
 
 /* Autant de réservations par page que l'écran en montre sans défiler (MajorD,
    08/12) : la hauteur d'une carte, son écart, la pagination et la marge du bas. */
@@ -105,13 +107,14 @@ export default function ReservationsPage() {
   const [onglet, setOnglet] = useState<Onglet>("all");
   const [statut, setStatut] = useState<Statut>("all");
   const [etat, setEtat] = useState<Etat>("all");
+  const [report, setReport] = useState<Report>("all");
   const [pagee, setPagee] = useState({ cle: "", page: 1 });
   const [recherche, setRecherche] = useState("");
   const q = useDebounced(recherche.trim(), 300);
   const liste = useRef<HTMLDivElement>(null);
   const PAR_PAGE = useCartesVisibles(liste);
   // Changer de filtre ou de recherche ramène à la première page.
-  const cle = `${statut}|${etat}|${q}|${PAR_PAGE}`;
+  const cle = `${statut}|${etat}|${report}|${q}|${PAR_PAGE}`;
   const page = pagee.cle === cle ? pagee.page : 1;
   const setPage = (f: (p: number) => number) => setPagee({ cle, page: f(page) });
 
@@ -122,6 +125,7 @@ export default function ReservationsPage() {
     limit: PAR_PAGE,
     status: statut === "all" ? undefined : statut,
     request: etat === "all" ? undefined : etat,
+    reschedule: report === "all" ? undefined : report,
     q: q.length >= 2 ? q : undefined,
     enabled: onglet === "all",
   });
@@ -129,7 +133,7 @@ export default function ReservationsPage() {
   const lignes = query.data?.data ?? [];
   const meta = query.data?.meta;
   const total = meta?.total ?? lignes.length;
-  const filtre = statut !== "all" || etat !== "all" || q.length >= 2;
+  const filtre = statut !== "all" || etat !== "all" || report !== "all" || q.length >= 2;
 
   const ouvertes = lignes.filter(isBookingOpen).length;
   const sommePage = lignes.reduce((n, b) => n + (b.amountTtc ?? b.priceCents ?? 0), 0);
@@ -137,6 +141,7 @@ export default function ReservationsPage() {
   const titreStat = [
     statut !== "all" ? bookingStatusLabel[statut] : null,
     etat !== "all" ? REQUEST_LABEL[etat] : null,
+    report === "pending" ? "Report en attente" : report === "late" ? "Report tardif" : null,
   ]
     .filter(Boolean)
     .join(" · ") || "Réservations";
@@ -234,6 +239,24 @@ export default function ReservationsPage() {
                   encore enregistré sa carte ; sans carte sous une heure, la demande
                   est abandonnée. Les réservations sans demande n&apos;apparaissent
                   pas dans ce filtre.
+                </InfoPopover>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <FilterSelect<Report>
+                  label="Filtrer par report en attente"
+                  value={report}
+                  onChange={setReport}
+                  className="w-56"
+                  options={[
+                    { id: "all", label: "Tous les reports" },
+                    { id: "pending", label: "Report en attente" },
+                    { id: "late", label: "Report tardif en attente" },
+                  ]}
+                />
+                <InfoPopover label="Que veut dire report tardif ?">
+                  Un report proposé par le client ou le batch cooker attend la réponse de
+                  l&apos;autre partie. Tardif : proposé à moins de 48 h du début, avec 12 h pour
+                  répondre ; ceux-là passent en tête.
                 </InfoPopover>
               </div>
             </>
@@ -344,6 +367,11 @@ function BookingRow({ booking: b }: { booking: Booking }) {
             <Badge tone={impaye ? "warning" : isBookingOpen(b) ? "info" : "neutral"} dot>
               {bookingLabel(b)}
             </Badge>
+            {b.pendingReschedule && (
+              <Badge tone={b.pendingReschedule.kind === "late" ? "danger" : "warning"} dot>
+                {b.pendingReschedule.kind === "late" ? "Report tardif" : "Report en attente"}
+              </Badge>
+            )}
             {/* Un conflit d'allergie ouvert : signalé sans dire l'allergie. */}
             {b.allergyCheckReasons?.includes("ALLERGEN_CONFLICT") && (
               <Badge tone="danger" dot>

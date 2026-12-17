@@ -142,14 +142,15 @@ export interface Booking {
   frozenSince?: string;
   shoppingList?: ShoppingList | null;
   photos?: { id: string; url: string; caption?: string | null }[] | null;
-  reschedule?: {
-    id: string;
-    proposedBy: "client" | "chef";
-    from: string;
-    to: string;
-    status: string;
-    expiresAt: string | null;
-  } | null;
+  reschedule?: Reschedule | null;
+  /** Liste : le report en attente, s'il y en a un (`kind` : ordinaire ou tardif). */
+  pendingReschedule?: { status: string; kind: "standard" | "late"; expiresAt: string } | null;
+  /** Détail : les reports, du plus récent au plus ancien, ceux de l'équipe compris. */
+  rescheduleHistory?: Reschedule[];
+  /** Détail : ce qui reste permis — un report ordinaire par partie, un tardif par prestation. */
+  rescheduleAllowance?: { client: boolean; chef: boolean; late: boolean };
+  /** Détail : les frais d'une annulation tardive (CGV art. 16), s'il y en a. */
+  cancellationCharge?: CancellationCharge | null;
   /** CGV V1 : les cases cochées et la conclusion du contrat. */
   contract?: import("./contract").BookingContract;
   /** CGV V1 : la rétractation, quand le client l'a exercée ou peut encore le faire. */
@@ -160,6 +161,70 @@ export interface Booking {
    * `null` pour une réservation de l'ancien modèle (« le paiement confirme »).
    */
   request?: BookingRequest | null;
+}
+
+/** Pourquoi on déplace (17/12). */
+export type RescheduleReason = "health" | "family" | "travel" | "other";
+
+export const rescheduleReasonLabel: Record<RescheduleReason, string> = {
+  health: "Santé",
+  family: "Imprévu familial",
+  travel: "Déplacement",
+  other: "Autre",
+};
+
+export interface Reschedule {
+  id: string;
+  /** `admin` : l'équipe a déplacé la prestation elle-même, sans limite (17/12). */
+  proposedBy: "client" | "chef" | "admin";
+  from: string;
+  to: string;
+  status: "pending" | "accepted" | "declined" | "withdrawn" | "expired";
+  /** `late` : à moins de 48 h du début (lot 2). */
+  kind?: "standard" | "late";
+  reason?: RescheduleReason | null;
+  reasonNote?: string | null;
+  expiresAt: string | null;
+  decidedAt?: string | null;
+  proposedAt?: string;
+}
+
+export const reasonLabel = (r: Pick<Reschedule, "reason" | "reasonNote">) =>
+  !r.reason
+    ? null
+    : r.reason === "other" && r.reasonNote
+      ? `Autre : ${r.reasonNote}`
+      : rescheduleReasonLabel[r.reason];
+
+/** Frais d'annulation tardive : montants figés à l'annulation. */
+export interface CancellationCharge {
+  id: string;
+  status: "due" | "processing" | "paid" | "failed" | "waived";
+  shareBps: number;
+  baseCents: number;
+  amountTtcCents: number;
+  vatRateBps: number | null;
+  amountHtCents: number;
+  amountVatCents: number;
+  cancelledAt: string;
+  waivedAt: string | null;
+  holdUntil: string | null;
+  claimedReason?: string | null;
+  waivedReason?: string | null;
+}
+
+/** `GET /admin/bookings/{id}/cancellation-terms` : ce que le client devrait s'il annulait maintenant. */
+export interface CancellationTerms {
+  charge: boolean;
+  reason: string | null;
+  shareBps: number;
+  amountTtcCents: number;
+  vatRateBps: number | null;
+  amountHtCents: number;
+  amountVatCents: number;
+  halfFrom: string;
+  fullFrom: string;
+  card: { brand: string | null; last4: string | null } | null;
 }
 
 export type BookingRequestState =
@@ -205,6 +270,8 @@ export interface BookingsQuery {
   clientId?: string;
   /** L'id de **page** du batch cooker (`chefProfileId`). */
   chefId?: string;
+  /** Un report en attente (`pending`), ou en attente et tardif (`late`). */
+  reschedule?: "pending" | "late";
   enabled?: boolean;
 }
 
@@ -245,6 +312,7 @@ export function useBookings({ enabled, ...q }: BookingsQuery = {}) {
   if (q.to) p.set("to", q.to);
   if (q.clientId) p.set("clientId", q.clientId);
   if (q.chefId) p.set("chefId", q.chefId);
+  if (q.reschedule) p.set("reschedule", q.reschedule);
   const qs = p.toString();
 
   return useQuery({
@@ -297,6 +365,13 @@ export interface AdminBookingPatch {
   priceCents?: number;
   amountTtc?: number;
   amountAfterTax?: number;
+  /** Avec `cancelled` : à l'initiative de qui. `client` à moins de 48 h : ses frais s'appliquent. */
+  cancelledOnBehalfOf?: "client" | "chef";
+  /** Avec `cancelledOnBehalfOf: client` : raison sérieuse et légitime justifiée, frais levés. */
+  cancellationFeeWaivedReason?: string;
+  /** Avec un nouveau `startsAt` : le motif du report fait par l'équipe (17/12). */
+  rescheduleReason?: RescheduleReason;
+  rescheduleReasonNote?: string;
 }
 
 /**
@@ -627,5 +702,30 @@ export function useSetGroceriesSetting() {
     mutationFn: (body: Omit<GroceriesSetting, "updatedAt">) =>
       apiFetch<GroceriesSetting>("/admin/settings/groceries", { method: "PUT", body }),
     onSuccess: (s) => qc.setQueryData(GROCERIES, s),
+  });
+}
+
+/** Ce que coûterait au client une annulation maintenant : HT, taux et TTC de l'API. */
+export function useAdminCancellationTerms(id: string, enabled: boolean) {
+  const apiFetch = useApiFetch();
+  return useQuery({
+    queryKey: [...BOOKINGS, "cancellation-terms", id],
+    queryFn: () => apiFetch<CancellationTerms>(`/admin/bookings/${id}/cancellation-terms`),
+    enabled,
+    staleTime: 0,
+  });
+}
+
+/** `POST /admin/cancellation-charges/{id}/waive` — lever des frais ; payés, ils sont remboursés. */
+export function useWaiveCancellationCharge() {
+  const apiFetch = useApiFetch();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
+      apiFetch<CancellationCharge>(`/admin/cancellation-charges/${id}/waive`, {
+        method: "POST",
+        body: { reason },
+      }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: BOOKINGS }),
   });
 }
