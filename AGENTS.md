@@ -76,6 +76,7 @@ composants. Les morceaux d'un ecran vivent dans un dossier a son nom :
 | Formules et tarifs (`service_offers`) | `components/admin/formules/` |
 | Transactions | `components/money/transactions/` |
 | Messagerie | `components/admin/messagerie/` |
+| Fiche réservation (plats) | `components/admin/reservations/` |
 
 Viser moins de 500 lignes par fichier. Sous Windows, deux fichiers d'un meme dossier
 ne doivent pas differer que par la casse.
