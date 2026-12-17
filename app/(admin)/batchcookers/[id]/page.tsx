@@ -17,6 +17,7 @@ import {
   UtensilsCrossed,
 } from "lucide-react";
 import Badge from "@/components/ui/Badge";
+import InfoPopover from "@/components/ui/InfoPopover";
 import WriteToUserButton from "@/components/admin/WriteToUserButton";
 import ChefTransactions from "@/components/money/ChefTransactions";
 import { cn } from "@/lib/utils";
@@ -180,6 +181,21 @@ export default function BatchCookerPage({
           <Compteur label="Prestations à venir" valeur={c.counts.upcomingBookings} />
           <Compteur label="Prestations réalisées" valeur={c.counts.completedBookings} />
         </dl>
+
+        {c.reschedules12Months && (
+          <p className="mt-3 flex flex-wrap items-center gap-1 text-[13px] text-ink-mid">
+            Reports demandés et acceptés, 12 mois :{" "}
+            <strong className="font-semibold text-navy tabular-nums">
+              {c.reschedules12Months.standard} ordinaire
+              {c.reschedules12Months.standard > 1 ? "s" : ""} · {c.reschedules12Months.late}{" "}
+              tardif{c.reschedules12Months.late > 1 ? "s" : ""}
+            </strong>
+            <InfoPopover label="À quoi sert ce compteur ?">
+              Les reports que ce batch cooker a demandés et que le client a acceptés. Un compteur
+              pour l’équipe, sans effet automatique.
+            </InfoPopover>
+          </p>
+        )}
 
         {c.isVerified && <MiseEnLigne chefProfileId={c.id} enLigne={c.isActive} />}
 
