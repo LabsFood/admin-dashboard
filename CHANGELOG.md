@@ -1,3 +1,12 @@
+## [1.7.0](https://github.com/LabsFood/admin-dashboard/compare/v1.6.0...v1.7.0) (2026-12-19)
+
+### Features
+
+* **messagerie:** refonte de l'écran avec les composants UI Stacks ([#102](https://github.com/LabsFood/admin-dashboard/issues/102)) ([85c1357](https://github.com/LabsFood/admin-dashboard/commit/85c13575084ef3d1bca7c10cf969fe897c570136))
+* **reservations:** « Modifier les plats » dans la fiche réservation ([#104](https://github.com/LabsFood/admin-dashboard/issues/104)) ([4f45b27](https://github.com/LabsFood/admin-dashboard/commit/4f45b27eb11f047e0e4ff241bbf154cdc3e40c45))
+* **reservations:** annuler pour une partie, frais tardifs, reports sans limite pour l'équipe ([#105](https://github.com/LabsFood/admin-dashboard/issues/105)) ([fd72323](https://github.com/LabsFood/admin-dashboard/commit/fd72323c66d7ddb86ed022c52ec522fc32739a88))
+* **urssaf:** page URSSAF de la console ([#103](https://github.com/LabsFood/admin-dashboard/issues/103)) ([32d0491](https://github.com/LabsFood/admin-dashboard/commit/32d04911678f8d063956bbf77724e5f4b7570641))
+
 ## [1.6.0](https://github.com/LabsFood/admin-dashboard/compare/v1.5.0...v1.6.0) (2026-12-15)
 
 ### Features
