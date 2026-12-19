@@ -4,13 +4,16 @@ import { ArrowDownRight, ArrowUpRight, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/Skeleton";
 
-type Tone = "terra" | "navy" | "teal" | "success";
+type Tone = "terra" | "navy" | "teal" | "success" | "warning" | "danger" | "info";
 
 const ICON_TONES: Record<Tone, string> = {
   terra: "bg-terra/12 text-terra-deep",
   navy: "bg-navy text-white",
   teal: "bg-teal-pale text-teal",
   success: "bg-success-soft text-success",
+  warning: "bg-warning-soft text-[#8A6212]",
+  danger: "bg-danger-soft text-danger",
+  info: "bg-info-soft text-info",
 };
 
 export default function StatCard({

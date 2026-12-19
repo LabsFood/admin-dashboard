@@ -95,6 +95,8 @@ export interface AdminChefDetail extends AdminChef {
     cities: { name: string; dept: string | null; insee: string | null }[];
   }[];
   payoutsConnected: boolean;
+  /** Les reports qu'il a demandés et qui ont été acceptés, sur 12 mois (17/12). Sans effet automatique. */
+  reschedules12Months?: { standard: number; late: number };
   /** CGV art. 3.2 : l'identité légale et ce qui manque. */
   legalIdentity?: import("./contract").ChefLegalIdentity;
   calendarConnected: boolean;

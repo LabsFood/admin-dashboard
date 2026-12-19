@@ -58,6 +58,7 @@ Pistes restantes : supprimer les pages Kossam et le reste de
 | Style | Tailwind CSS 4 (`clsx` + `tailwind-merge`) |
 | Animations | Framer Motion |
 | Icones | Lucide React |
+| Composants UI Stacks | `components/uistacks/` : gratuits (MIT), mis a la charte de la console (voir son `README.md`) ; `motion` |
 
 Pas de state manager global ni de lib de formulaires.
 
@@ -74,6 +75,8 @@ composants. Les morceaux d'un ecran vivent dans un dossier a son nom :
 | Parametres | `components/admin/parametres/` |
 | Formules et tarifs (`service_offers`) | `components/admin/formules/` |
 | Transactions | `components/money/transactions/` |
+| Messagerie | `components/admin/messagerie/` |
+| Fiche réservation (plats) | `components/admin/reservations/` |
 
 Viser moins de 500 lignes par fichier. Sous Windows, deux fichiers d'un meme dossier
 ne doivent pas differer que par la casse.

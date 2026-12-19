@@ -41,13 +41,19 @@ import {
   useBookingConservation,
   useBookingShoppingList,
   useRegenerateShoppingList,
+  reasonLabel,
   useUpdateBooking,
   type BookingStatus,
 } from "@/lib/api/bookings";
 import { adminErrorMessage } from "@/lib/api/errors";
 import InfoPopover from "@/components/ui/InfoPopover";
+import AnnulerPourUnePartie from "@/components/admin/reservations/AnnulerPourUnePartie";
+import DeplacerPrestation from "@/components/admin/reservations/DeplacerPrestation";
+import FraisAnnulationCarte from "@/components/admin/reservations/FraisAnnulationCarte";
+import ReportsHistorique from "@/components/admin/reservations/ReportsHistorique";
 import { ArchivedBadge } from "@/components/admin/clients/Archive";
 import GroceriesPanel from "@/components/admin/GroceriesPanel";
+import { ModifierPlats } from "@/components/admin/reservations/ModifierPlats";
 import SessionInvoicePanel from "@/components/money/SessionInvoicePanel";
 import {
   ContractPanel,
@@ -224,12 +230,15 @@ export default function ReservationDetailPage({
           <p className="mt-1.5 text-[13px] leading-relaxed text-ink-mid">
             {b.reschedule.proposedBy === "chef" ? "Le batch cooker" : "Le client"} propose
             le {formatDateLong(b.reschedule.to)} au lieu du{" "}
-            {formatDateLong(b.reschedule.from)}.
+            {formatDateLong(b.reschedule.from)}
+            {reasonLabel(b.reschedule) ? ` (${reasonLabel(b.reschedule)?.toLowerCase()})` : ""}.
+            {b.reschedule.kind === "late" && " Report tardif : 12 h pour répondre."}
             {b.reschedule.expiresAt &&
               ` Sans réponse avant le ${formatDateLong(b.reschedule.expiresAt)}, la prestation garde son heure.`}
           </p>
           <p className="mt-1.5 text-[12px] leading-relaxed text-ink-soft">
-            La console ne répond pas à leur place : ce serait décider pour eux.
+            La console ne répond pas à leur place : ce serait décider pour eux. Elle peut
+            en revanche déplacer la prestation elle-même, ce qui clôt la proposition.
           </p>
         </section>
       )}
@@ -241,18 +250,22 @@ export default function ReservationDetailPage({
             <h3 className="mb-4 flex items-center gap-2 font-display text-lg font-bold text-navy">
               <UtensilsCrossed className="h-4 w-4 text-terra" aria-hidden /> Plats
               commandés
-              {b.menuFrozen && (
-                <span className="ml-auto inline-flex items-center gap-1">
-                  <Badge tone="navy" dot={false}>
-                    Menu figé
-                  </Badge>
-                  <InfoPopover label="Que veut dire « menu figé » ?">
-                    À 3 jours de la prestation, le client et le batch cooker ne changent
-                    plus les plats, sauf un plat à remplacer pour une allergie. La console
-                    le peut encore ; ce changement est tracé dans le journal d’audit.
-                  </InfoPopover>
-                </span>
-              )}
+              <span className="ml-auto inline-flex items-center gap-2">
+                {b.menuFrozen && (
+                  <span className="inline-flex items-center gap-1">
+                    <Badge tone="navy" dot={false}>
+                      Menu figé
+                    </Badge>
+                    <InfoPopover label="Que veut dire « menu figé » ?">
+                      À 3 jours de la prestation, le client et le batch cooker ne changent
+                      plus les plats, sauf un plat à remplacer pour une allergie. La console
+                      le peut encore ; ce changement est tracé dans le journal d’audit.
+                    </InfoPopover>
+                  </span>
+                )}
+                {/* MajorD 17/12 : le support répare les plats d'une réservation. */}
+                <ModifierPlats booking={b} />
+              </span>
             </h3>
             {acceptes.length > 0 && (
               <p className="mb-3 flex flex-wrap items-center gap-1 rounded-xl bg-warning-soft px-3 py-2 text-[13px] text-navy">
@@ -578,6 +591,8 @@ export default function ReservationDetailPage({
               </ul>
             </section>
           )}
+          {/* ── Les reports, et ceux de l’équipe (17/12) ─────────────── */}
+          <ReportsHistorique booking={b} />
         </div>
 
         {/* ── Colonne de droite ─────────────────────────────────────────── */}
@@ -699,6 +714,11 @@ export default function ReservationDetailPage({
             </section>
           )}
 
+          {b.cancellationCharge && <FraisAnnulationCarte charge={b.cancellationCharge} />}
+
+          {/* ── Déplacer au nom de l’équipe, sans limite (17/12) ──────── */}
+          <DeplacerPrestation booking={b} />
+
           {/* ── L'outil du support ─────────────────────────────────────── */}
           <section className="card p-5">
             <h3 className="flex items-center gap-2 font-display text-base font-bold text-navy">
@@ -764,8 +784,14 @@ export default function ReservationDetailPage({
         confirmLabel="Recalculer"
       />
 
+      <AnnulerPourUnePartie
+        booking={b}
+        open={aPoser === "cancelled"}
+        onClose={() => setAPoser(null)}
+      />
+
       <ConfirmDialog
-        open={aPoser !== null}
+        open={aPoser !== null && aPoser !== "cancelled"}
         onClose={() => setAPoser(null)}
         onConfirm={() =>
           aPoser &&

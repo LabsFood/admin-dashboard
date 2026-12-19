@@ -17,6 +17,7 @@ import {
   UserCog,
   Bot,
   Flag,
+  Landmark,
   type LucideIcon,
 } from "lucide-react";
 
@@ -207,6 +208,14 @@ export const NAV_SECTIONS: NavSection[] = [
         eyebrow: "Finances",
         title: "Transactions",
         subtitle: "Encaissements, commissions et versements, tous circuits confondus.",
+      },
+      {
+        href: "/urssaf",
+        label: "URSSAF",
+        Icon: Landmark,
+        eyebrow: "Finances",
+        title: "URSSAF",
+        subtitle: "Inscriptions, demandes de paiement et chaque appel à l'URSSAF, pour suivre et déboguer.",
       },
       {
         href: "/budget-ia",
