@@ -515,9 +515,10 @@ export interface UrssafDossier {
 }
 
 export interface RevealedDossier {
-  linkId: string;
+  /** Nuls quand le dossier est ouvert depuis le client, sans rattachement. */
+  linkId: string | null;
   clientId: string;
-  chefProfileId: string;
+  chefProfileId: string | null;
   /** Le NOVA du batch cooker : contrôle de son dossier seulement. */
   chefNovaCode: string | null;
   /** La déclaration SAP de Lab's Food, celle à saisir avec la demande. */
@@ -532,12 +533,19 @@ export interface RevealedDossier {
  * Chaque lecture est tracée côté API (`urssaf.dossier_revealed`) : on ne lit
  * qu'à l'ouverture du tiroir, et rien n'est gardé en cache après fermeture.
  */
-export function useUrssafDossier(linkId: string | null) {
+export function useUrssafDossier(linkId: string | null, clientId: string | null = null) {
   const apiFetch = useApiFetch();
   return useQuery({
-    queryKey: [...CLE, "dossier-urssaf", linkId],
-    queryFn: () => apiFetch<RevealedDossier>(`/admin/urssaf-links/${linkId}/dossier`),
-    enabled: !!linkId,
+    queryKey: [...CLE, "dossier-urssaf", linkId, clientId],
+    // Un client qui a rempli son dossier sans choisir de batch cooker n'a pas de
+    // rattachement : on l'ouvre alors depuis le client (page URSSAF).
+    queryFn: () =>
+      apiFetch<RevealedDossier>(
+        linkId
+          ? `/admin/urssaf-links/${linkId}/dossier`
+          : `/admin/urssaf/clients/${clientId}/dossier`,
+      ),
+    enabled: !!linkId || !!clientId,
     staleTime: 0,
     gcTime: 0,
     retry: false,

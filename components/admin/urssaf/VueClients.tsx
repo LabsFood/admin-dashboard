@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, FileText } from "lucide-react";
 import Badge from "@/components/ui/Badge";
 import FilterSelect from "@/components/ui/FilterSelect";
 import InfoPopover from "@/components/ui/InfoPopover";
 import SearchField from "@/components/ui/SearchField";
+import UrssafDossierDrawer from "@/components/money/UrssafDossierDrawer";
 import { useUrssafClients, type EtatClient, type UrssafClient } from "@/lib/api/urssaf";
 import { dateCourte } from "@/components/money/transactions/outils";
 import Pager from "./Pager";
@@ -19,6 +20,7 @@ export default function VueClients({ voirJournal }: { voirJournal: (q: string) =
   const [etat, setEtat] = useState<Filtre>("all");
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
+  const [dossier, setDossier] = useState<UrssafClient | null>(null);
   const clients = useUrssafClients({
     state: etat === "all" ? undefined : etat,
     q: q.trim() || undefined,
@@ -65,17 +67,32 @@ export default function VueClients({ voirJournal }: { voirJournal: (q: string) =
         vide={items.length === 0}
       >
         {items.map((c) => (
-          <Ligne key={c.userId} c={c} voirJournal={voirJournal} />
+          <Ligne key={c.userId} c={c} voirJournal={voirJournal} voirDossier={setDossier} />
         ))}
       </Tableau>
       {clients.data && (
         <Pager page={page} pageSize={clients.data.pageSize} total={clients.data.total} onPage={setPage} />
       )}
+
+      <UrssafDossierDrawer
+        linkId={null}
+        clientId={dossier?.userId ?? null}
+        clientName={dossier?.name ?? undefined}
+        onClose={() => setDossier(null)}
+      />
     </div>
   );
 }
 
-function Ligne({ c, voirJournal }: { c: UrssafClient; voirJournal: (q: string) => void }) {
+function Ligne({
+  c,
+  voirJournal,
+  voirDossier,
+}: {
+  c: UrssafClient;
+  voirJournal: (q: string) => void;
+  voirDossier: (c: UrssafClient) => void;
+}) {
   const r = c.registration;
   const echec = c.state === "registration_failed";
   const nom = c.name ?? "Client sans nom";
@@ -146,16 +163,22 @@ function Ligne({ c, voirJournal }: { c: UrssafClient; voirJournal: (q: string) =
         )}
       </td>
       <td className="text-right">
-        {c.name && (
-          <button
-            type="button"
-            aria-label={`Voir les appels de ${nom}`}
-            className="text-ink-soft hover:text-terra-ink"
-            onClick={() => voirJournal(nom)}
-          >
-            <ChevronRight className="h-4 w-4" />
+        <span className="inline-flex items-center gap-3">
+          {/* Le dossier, IBAN compris, même sans rattachement : lecture tracée. */}
+          <button type="button" onClick={() => voirDossier(c)} className="btn btn-sm btn-outline">
+            <FileText className="h-3 w-3" /> Dossier
           </button>
-        )}
+          {c.name && (
+            <button
+              type="button"
+              aria-label={`Voir les appels de ${nom}`}
+              className="text-ink-soft hover:text-terra-ink"
+              onClick={() => voirJournal(nom)}
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          )}
+        </span>
       </td>
     </tr>
   );
