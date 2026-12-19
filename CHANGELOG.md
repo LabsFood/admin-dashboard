@@ -1,3 +1,9 @@
+## [1.8.0](https://github.com/LabsFood/admin-dashboard/compare/v1.7.0...v1.8.0) (2026-12-19)
+
+### Features
+
+* **urssaf:** bouton « Dossier » sur chaque client de la page URSSAF ([b39591d](https://github.com/LabsFood/admin-dashboard/commit/b39591dea8cf3891c028da0ff9b55e9392c770ba))
+
 ## [1.7.0](https://github.com/LabsFood/admin-dashboard/compare/v1.6.0...v1.7.0) (2026-12-19)
 
 ### Features
