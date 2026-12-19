@@ -19,20 +19,23 @@ const FRANCE = "99100";
 
 export default function UrssafDossierDrawer({
   linkId,
+  clientId = null,
   clientName,
   chefName,
   onClose,
 }: {
   linkId: string | null;
+  /** Sans rattachement : le dossier est lu depuis le client. */
+  clientId?: string | null;
   clientName?: string;
   chefName?: string;
   onClose: () => void;
 }) {
-  const dossier = useUrssafDossier(linkId);
+  const dossier = useUrssafDossier(linkId, clientId);
 
   return (
     <Drawer
-      open={linkId !== null}
+      open={linkId !== null || clientId !== null}
       onClose={onClose}
       eyebrow="Dossier URSSAF"
       title={clientName ?? "Client"}
