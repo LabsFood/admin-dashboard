@@ -69,3 +69,14 @@ export function activityLine(
   const label = upcoming ? "prochaine le" : n > 1 ? "dernière le" : "le";
   return { text: `${count} · ${label} ${when}`, relance: false };
 }
+
+/** « aujourd’hui à 18:42 », « hier à 18:42 », puis « le 20 déc. ». */
+export function moment(iso: string, now = new Date()): string {
+  const d = new Date(iso);
+  const heure = d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  const hier = new Date(now);
+  hier.setDate(now.getDate() - 1);
+  if (d.toDateString() === now.toDateString()) return `aujourd’hui à ${heure}`;
+  if (d.toDateString() === hier.toDateString()) return `hier à ${heure}`;
+  return `le ${shortDate(iso, now)}`;
+}

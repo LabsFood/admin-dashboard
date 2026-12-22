@@ -23,11 +23,10 @@ import {
 } from "lucide-react";
 import Badge from "@/components/ui/Badge";
 import { DataTable, TablePagination } from "@/components/ui/DataTable";
-import Drawer from "@/components/ui/Drawer";
 import EmptyState from "@/components/ui/EmptyState";
 import { SkeletonRows } from "@/components/ui/Skeleton";
-import UserForm from "@/components/admin/UserForm";
-import RoleEditor from "@/components/admin/RoleEditor";
+import InfoPopover from "@/components/ui/InfoPopover";
+import NewUserDrawer from "@/components/admin/NewUserDrawer";
 import WriteToUserButton from "@/components/admin/WriteToUserButton";
 import { cn, initials, timeAgo, shownEmail } from "@/lib/utils";
 import { roleLabel, roleTone } from "@/lib/status";
@@ -43,7 +42,7 @@ import type { Role } from "@/lib/api/types";
    ───────────────────────────────────────────────────────────────────────────── */
 
 interface UserRow {
-  /** uuid `users.id` — la clé de `PATCH /admin/users/{id}/role`. */
+  /** uuid `users.id`, le compte. */
   userId: string;
   name: string;
   email: string;
@@ -92,26 +91,23 @@ const COLUMNS = [
     cell: (c) => <Badge tone={roleTone[c.getValue()]}>{roleLabel[c.getValue()]}</Badge>,
     // Le filtre de rôle est une égalité stricte, pas une recherche de texte.
     filterFn: (row, id, value) => value === "all" || row.getValue(id) === value,
+    meta: {
+      info: (
+        <InfoPopover label="D’où vient le rôle ?">
+          Il vient du parcours d’inscription de la personne et ne se change pas.
+        </InfoPopover>
+      ),
+    },
   }),
   column.display({
-    id: "roleEditor",
-    header: "Rôle applicatif",
-    cell: (c) => (
-      <div className="flex items-center justify-end gap-4">
-        {/* L'équipe n'a pas de fil support avec elle-même. */}
-        {c.row.original.role !== "admin" && (
-          <WriteToUserButton userId={c.row.original.userId} />
-        )}
-        <div className="w-fit">
-          <RoleEditor
-            userId={c.row.original.userId}
-            role={c.row.original.role}
-            hint={false}
-          />
-        </div>
-      </div>
-    ),
-    meta: { width: "16rem" },
+    id: "ecrire",
+    header: () => <span className="sr-only">Écrire</span>,
+    // L'équipe n'a pas de fil support avec elle-même.
+    cell: (c) =>
+      c.row.original.role !== "admin" && (
+        <WriteToUserButton userId={c.row.original.userId} className="min-h-10" />
+      ),
+    meta: { width: "8rem", cellClass: "text-right" },
   }),
 ];
 
@@ -195,9 +191,8 @@ export default function UtilisateursPage() {
             Utilisateurs
           </h1>
           <p className="mt-1 max-w-2xl text-sm leading-relaxed text-ink-mid">
-            Le rôle est la source de vérité des droits : seuls les comptes{" "}
-            <strong className="font-semibold text-navy">admin</strong> accèdent à
-            cette console. Créer un compte le provisionne dans Clerk et en base.
+            Tous les comptes. Le rôle vient du parcours d’inscription et ne se change pas
+            ici : chaque personne reçoit un lien pour finir le sien.
           </p>
         </div>
         <button onClick={() => setCreating(true)} className="btn btn-primary">
@@ -334,18 +329,7 @@ export default function UtilisateursPage() {
       </p>
 
       {/* ── Création ───────────────────────────────────────────────────── */}
-      <Drawer
-        open={creating}
-        onClose={() => setCreating(false)}
-        eyebrow="Comptes & accès"
-        title="Nouvel utilisateur"
-      >
-        <p className="mb-5 text-xs leading-relaxed text-ink-mid">
-          Seul l&apos;email est obligatoire. Sans mot de passe, Clerk crée un
-          compte « passwordless » et envoie un lien de connexion.
-        </p>
-        <UserForm onCancel={() => setCreating(false)} />
-      </Drawer>
+      <NewUserDrawer open={creating} onClose={() => setCreating(false)} />
     </div>
   );
 }
@@ -408,10 +392,6 @@ function UserCard({ row }: { row: UserRow }) {
         )}
       </div>
 
-      <div className="mt-4 border-t border-[rgba(0,35,75,0.08)] pt-3">
-        <p className="field-label">Rôle applicatif</p>
-        <RoleEditor userId={row.userId} role={row.role} hint={false} />
-      </div>
     </article>
   );
 }

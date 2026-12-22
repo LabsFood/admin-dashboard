@@ -54,13 +54,6 @@ export const roleTone: Record<Role, BadgeTone> = {
 
 export const roleLabel: Record<Role, string> = {
   admin: "Admin",
-  chef: "Chef·fe",
+  chef: "Batch cooker",
   client: "Client",
-};
-
-/** Ce que chaque rôle autorise — affiché sous le sélecteur de rôle. */
-export const roleHint: Record<Role, string> = {
-  admin: "Accès complet à la console d'administration.",
-  chef: "Personnel de cuisine — pas d'accès à la console.",
-  client: "Compte client standard — espace client uniquement.",
 };

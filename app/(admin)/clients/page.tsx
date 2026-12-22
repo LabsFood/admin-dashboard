@@ -17,8 +17,7 @@ import {
 } from "lucide-react";
 import FilterTabs from "@/components/ui/FilterTabs";
 import EmptyState from "@/components/ui/EmptyState";
-import Drawer from "@/components/ui/Drawer";
-import UserForm from "@/components/admin/UserForm";
+import NewUserDrawer from "@/components/admin/NewUserDrawer";
 import DeleteAccountButton from "@/components/admin/DeleteAccountButton";
 import { cn, formatDate, initials } from "@/lib/utils";
 import { activityLine, shortDate } from "@/components/admin/clients/activite";
@@ -302,18 +301,7 @@ export default function ClientsPage() {
         </div>
       )}
 
-      <Drawer
-        open={createOpen}
-        onClose={() => setCreateOpen(false)}
-        eyebrow="Comptes & accès"
-        title="Nouveau compte"
-      >
-        <p className="mb-5 text-xs leading-relaxed text-ink-mid">
-          Le compte est créé dans Clerk et en base. Il rejoindra ce fichier
-          clients après sa première connexion à l&apos;espace client.
-        </p>
-        <UserForm onCancel={() => setCreateOpen(false)} />
-      </Drawer>
+      <NewUserDrawer open={createOpen} onClose={() => setCreateOpen(false)} />
     </div>
   );
 }

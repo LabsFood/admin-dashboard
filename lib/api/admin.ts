@@ -19,9 +19,7 @@ import type {
   ClientCounts,
   ClientProfile,
   ClientProfilePatch,
-  Me,
   Paginated,
-  Role,
 } from "./types";
 import type { ChefTier } from "./chefs";
 
@@ -122,19 +120,15 @@ export function useUpdateClient(id: string) {
   });
 }
 
-/* ── Users (provisioning / rôles) ──────────────────────────────────────────── */
+/* ── Comptes ───────────────────────────────────────────────────────────────── */
 
-/**
- * Corps de `POST /admin/users` (`CreateAdminUserDto`).
- * Seul `email` est requis ; omettre `password` crée un compte *passwordless*
- * (l'utilisateur finalise sa connexion via le lien magique Clerk).
- */
-export interface ProvisionUserInput {
-  email: string;
-  password?: string;
-  firstName?: string;
-  lastName?: string;
-  role?: Role;
+/** La réponse d'une préinscription. Le lien lui-même n'est jamais rendu : il ouvre le compte. */
+export interface ClientInvitation {
+  userId: string;
+  sentTo: string;
+  /** `false` : le compte existe, l'email n'est pas parti. */
+  delivered: boolean;
+  expiresAt: string | null;
 }
 
 /**
@@ -155,20 +149,22 @@ export function useUsers() {
 }
 
 /**
- * `POST /admin/users` — crée le compte Clerk (Backend API) **et** la ligne
- * Postgres `users` avec le rôle demandé.
+ * `POST /admin/users` — préinscrit un **client** : le compte est créé sans mot de
+ * passe et la personne reçoit son lien de connexion par email (7 jours).
+ *
+ * Aucune route ne choisit ni ne change un rôle (MajorD 22/12) : un batch cooker
+ * passe par sa candidature, un admin se crée en base.
  *
  * Aucun `client_profiles` n'est créé au passage : le compte apparaît dans
- * `GET /admin/users`, pas dans `GET /admin/clients` tant que la personne n'a
- * pas enregistré son profil de goûts depuis l'espace client.
+ * `GET /admin/users`, et sa fiche quand la personne a enregistré son profil.
  */
-export function useProvisionUser() {
+export function usePreRegisterClient() {
   const apiFetch = useApiFetch();
   const qc = useQueryClient();
 
   return useMutation({
-    mutationFn: (input: ProvisionUserInput) =>
-      apiFetch<Me>("/admin/users", { method: "POST", body: input }),
+    mutationFn: (input: { email: string; firstName: string; lastName: string }) =>
+      apiFetch<ClientInvitation>("/admin/users", { method: "POST", body: input }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["users"] });
       qc.invalidateQueries({ queryKey: ["clients"] });
@@ -176,27 +172,12 @@ export function useProvisionUser() {
   });
 }
 
-/**
- * `PATCH /admin/users/{id}/role` — change le rôle applicatif (source de vérité
- * RBAC côté Postgres). `id` est l'uuid `users.id` — **pas** l'id Clerk ni l'id
- * du profil client.
- */
-export function useSetUserRole() {
+/** `POST /admin/users/{id}/sign-in-link` — envoie un nouveau lien à un client. */
+export function useSendClientSignInLink() {
   const apiFetch = useApiFetch();
-  const qc = useQueryClient();
-
   return useMutation({
-    mutationFn: ({ id, role }: { id: string; role: Role }) =>
-      apiFetch<Me>(`/admin/users/${id}/role`, {
-        method: "PATCH",
-        body: { role },
-      }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["users"] });
-      qc.invalidateQueries({ queryKey: ["clients"] });
-      // Le rôle de l'admin courant peut avoir changé (auto-rétrogradation).
-      qc.invalidateQueries({ queryKey: ["me"] });
-    },
+    mutationFn: (userId: string) =>
+      apiFetch<ClientInvitation>(`/admin/users/${userId}/sign-in-link`, { method: "POST" }),
   });
 }
 

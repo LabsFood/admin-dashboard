@@ -24,7 +24,7 @@ import type { AdminClientRow, ClientProfile, Role } from "./types";
 export interface ClientView {
   /** id du profil (`client_profiles.id`) — clé de route, `null` sans profil. */
   id: string | null;
-  /** uuid `users.id` — attendu par `PATCH /admin/users/{id}/role`. */
+  /** uuid `users.id`, le compte. */
   userId: string;
   name: string;
   email: string;

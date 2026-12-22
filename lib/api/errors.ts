@@ -2,7 +2,6 @@ import { ApiError } from "./client";
 
 /**
  * Traduit une erreur d'API en message actionnable pour l'admin.
- * Utilisé par les écrans de gestion des comptes (création, changement de rôle).
  */
 /**
  * Le détail d'un `400` de validation, champ par champ.
@@ -92,6 +91,15 @@ const CODE_MESSAGES: Record<string, string> = {
     "Des frais de courses ne vont qu'avec des courses faites par le batch cooker.",
   PORTION_PRICE_WITHOUT_PORTIONS:
     "Indiquez les portions comprises avant le prix d'une portion en plus.",
+  // Préinscriptions et factures (22/12).
+  EMAIL_ALREADY_USED: "Cette adresse email a déjà un compte.",
+  NOT_A_CLIENT:
+    "Ce compte n'est pas celui d'un client : le lien d'un batch cooker se renvoie depuis sa candidature.",
+  USER_NOT_FOUND: "Ce compte n'existe plus. Rechargez la page.",
+  CLERK_NOT_CONFIGURED:
+    "Aucun compte ne peut être créé pour l'instant. Prévenez l'équipe technique.",
+  INVOICE_NOT_FOUND: "Cette facture n'existe plus. Rechargez la page.",
+  CLIENT_NOT_FOUND: "Ce client n'existe plus. Rechargez la page.",
   CHEF_NOT_FOUND: "Ce batch cooker n'existe plus. Rechargez la page.",
 };
 
@@ -133,8 +141,7 @@ export function adminErrorMessage(error: unknown): string {
     case 422:
       return error.message || "Cette adresse email est déjà utilisée.";
     case 503:
-      // Le backend refuse le provisioning si CLERK_SECRET_KEY vaut le placeholder.
-      return "Le provisioning est indisponible : l'API tourne avec une clé Clerk de test (`sk_test_placeholder`). Une vraie CLERK_SECRET_KEY est nécessaire côté backend.";
+      return "Ce service est momentanément indisponible. Réessayez dans un instant.";
     default:
       return error.message || `Échec de la requête (${error.status}).`;
   }

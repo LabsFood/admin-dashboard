@@ -122,7 +122,7 @@ export const NAV_SECTIONS: NavSection[] = [
         Icon: UserCog,
         eyebrow: "Comptes & accès",
         title: "Utilisateurs",
-        subtitle: "Création de comptes et attribution des rôles.",
+        subtitle: "Tous les comptes et les préinscriptions.",
       },
     ],
   },
