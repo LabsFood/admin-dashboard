@@ -12,8 +12,8 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
-    "@clerk/localizations": "^4.29.4",
-    "@clerk/nextjs": "^7.14.0",
+    "@clerk/localizations": "^4.29.6",
+    "@clerk/nextjs": "^7.15.1",
     "@opentelemetry/api-logs": "^0.223.0",
     "@opentelemetry/exporter-logs-otlp-http": "^0.301.0",
     "@opentelemetry/resources": "^3.1.0",
@@ -25,10 +25,10 @@
     "framer-motion": "^12.39.0",
     "lucide-react": "^1.16.0",
     "motion": "^12.43.0",
-    "next": "^16.4.6",
+    "next": "^16.5.2",
     "posthog-js": "^1.447.3",
-    "react": "19.2.4",
-    "react-dom": "19.2.4",
+    "react": "19.2.9",
+    "react-dom": "19.2.9",
     "tailwind-merge": "^3.6.0"
   },
   "devDependencies": {
@@ -38,7 +38,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "^16.4.6",
+    "eslint-config-next": "^16.5.2",
     "husky": "^9.1.7",
     "lint-staged": "^15.2.10",
     "tailwindcss": "^4",
