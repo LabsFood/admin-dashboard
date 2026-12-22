@@ -76,7 +76,7 @@ composants. Les morceaux d'un ecran vivent dans un dossier a son nom :
 | Parametres | `components/admin/parametres/` |
 | Paliers et commissions (grille des batch cookers) | `components/admin/paliers/` |
 | Formules et tarifs (`service_offers`) | `components/admin/formules/` |
-| Transactions | `components/money/transactions/` |
+| Transactions | `components/money/transactions/` ; factures d'abonnement des batch cookers : `VoletFacturesBatchCookers.tsx`, `lib/api/subscription-invoices.ts` |
 | Messagerie | `components/admin/messagerie/` |
 | Fiche réservation (plats) | `components/admin/reservations/` |
 

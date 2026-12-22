@@ -78,6 +78,10 @@ const CODE_MESSAGES: Record<string, string> = {
     "Ce batch cooker a mis son activité en pause : lui seul peut la reprendre, depuis son espace.",
   GRID_HAS_SUBSCRIBERS:
     "Des batch cookers paient un abonnement : la grille ne peut plus être désactivée.",
+  INVOICE_ALREADY_ISSUED:
+    "La plateforme a émis cette facture : elle ne se remplace pas.",
+  SUBSCRIPTION_CHARGE_NOT_FOUND:
+    "Ce paiement d'abonnement n'existe plus. Rechargez la liste.",
   INVOICE_NUMBER_TAKEN: "Une autre facture porte déjà ce numéro.",
   UPLOAD_NOT_CONFIRMED: "Le PDF n'est pas arrivé au stockage. Recommencez le dépôt.",
   UNSUPPORTED_MEDIA_TYPE: "Une facture se dépose en PDF.",
