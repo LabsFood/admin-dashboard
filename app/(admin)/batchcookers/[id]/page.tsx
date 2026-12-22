@@ -32,7 +32,10 @@ import { adminErrorMessage } from "@/lib/api/errors";
 import type { Onglet } from "@/components/admin/batchcooker/libelles";
 import { Compteur } from "@/components/admin/batchcooker/Blocs";
 import { LienConnexion, MiseEnLigne } from "@/components/admin/batchcooker/MiseEnLigne";
-import { Palier, StatutsSap } from "@/components/admin/batchcooker/StatutsSap";
+import OrigineClients from "@/components/admin/batchcooker/OrigineClients";
+import PalierChip from "@/components/admin/batchcooker/PalierChip";
+import { Palier } from "@/components/admin/batchcooker/Palier";
+import { StatutsSap } from "@/components/admin/batchcooker/StatutsSap";
 import { Profil, ProfilSansCandidature } from "@/components/admin/batchcooker/Profil";
 import { Contenu, Prestations, Vitrine } from "@/components/admin/batchcooker/Contenu";
 
@@ -118,9 +121,19 @@ export default function BatchCookerPage({
               className="h-14 w-14 rounded-2xl text-base"
             />
             <div className="min-w-0">
-              <h2 className="font-display text-xl font-bold leading-tight text-navy">
-                {nom}
-              </h2>
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+                <h2 className="font-display text-xl font-bold leading-tight text-navy">
+                  {nom}
+                </h2>
+                {c.tierLabel && (
+                  <span className="flex items-center gap-1">
+                    <PalierChip label={c.tierLabel} />
+                    <InfoPopover label="À quoi sert le palier ?">
+                      Il fixe la commission de ses prochaines réservations.
+                    </InfoPopover>
+                  </span>
+                )}
+              </div>
               <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-ink-soft">
                 {ville && (
                   <span className="inline-flex items-center gap-1">
@@ -166,7 +179,9 @@ export default function BatchCookerPage({
               c.state === "suspended" ? "text-danger" : "text-[#8A6212]",
             )}
           >
-            {CHEF_STATE_HELP[c.state]}
+            {c.pausedAt
+              ? "Il a mis son activité en pause. Lui seul peut la reprendre, depuis son espace."
+              : CHEF_STATE_HELP[c.state]}
           </p>
         )}
         {c.reactivatedPendingReview && (
@@ -197,11 +212,11 @@ export default function BatchCookerPage({
           </p>
         )}
 
-        {c.isVerified && <MiseEnLigne chefProfileId={c.id} enLigne={c.isActive} />}
+        {c.isVerified && !c.pausedAt && <MiseEnLigne chefProfileId={c.id} enLigne={c.isActive} />}
 
         {c.userId && <LienConnexion userId={c.userId} email={c.email} />}
 
-        {c.tier && <Palier chefProfileId={c.id} actuel={c.tier} />}
+        {c.tier && <Palier chefProfileId={c.id} actuel={c.tier} abonnement={c.subscription} pauseDepuis={c.pausedAt} />}
 
         {c.isVerified && (
           <StatutsSap
@@ -279,6 +294,8 @@ export default function BatchCookerPage({
       {onglet === "vitrine" && <Vitrine chefProfileId={c.id} />}
       {onglet === "prestations" && <Prestations chefProfileId={c.id} />}
       {onglet === "transactions" && <ChefTransactions chefProfileId={c.id} />}
+
+      {c.tier && <OrigineClients chefProfileId={c.id} tier={c.tier} />}
 
       <ChefLegalPanel identity={c.legalIdentity} />
 

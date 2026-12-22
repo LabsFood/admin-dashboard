@@ -22,18 +22,26 @@ export default function TierRules({ rule }: { rule: ChefTierRule }) {
           <span className="flex items-center gap-1">
             <Badge tone="warning">Provisoire</Badge>
             <InfoPopover label="Pourquoi provisoire ?">
-              Les règles de ce palier ne sont pas encore décidées. En attendant, il
-              ne restreint rien : il permet tout ce que permet le palier 1, au même
-              taux de commission.
+              Ce palier n&apos;est pas encore défini : il permet tout, à la commission de
+              la plateforme.
             </InfoPopover>
           </span>
         )}
         <span>
           Commission <strong className="text-navy">{pourcent(rule.commissionBps)}</strong>
+          {rule.ownClientCommissionBps !== undefined &&
+            rule.ownClientCommissionBps !== rule.commissionBps && (
+              <>
+                {" "}
+                en vitrine,{" "}
+                <strong className="text-navy">{pourcent(rule.ownClientCommissionBps)}</strong> sur
+                ses clients
+              </>
+            )}
         </span>
         <InfoPopover label="D'où vient ce taux ?">
-          C&apos;est la commission de la plateforme, réglée plus haut. Un taux par
-          palier viendra quand la grille sera décidée.
+          De la page Finances › Paliers. Tant que la grille y est désactivée, tous
+          paient la commission de la plateforme.
         </InfoPopover>
       </p>
       <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2">

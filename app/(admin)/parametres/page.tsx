@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Bell, Building2, CreditCard, Lock, UserCircle2 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { Field, SaveButton, Section, Toggle } from "@/components/admin/parametres/Formulaire";
-import { FraisCesu, PaliersBatchCookers } from "@/components/admin/parametres/FraisCesu";
+import { FraisCesu } from "@/components/admin/parametres/FraisCesu";
 import {
   ModesRechauffage,
   ProfilsRecette,
@@ -166,10 +166,6 @@ export default function ParametresPage() {
 
       <div className="lg:col-span-2">
         <FraisCesu />
-      </div>
-
-      <div className="lg:col-span-2">
-        <PaliersBatchCookers />
       </div>
 
       <div className="lg:col-span-2">

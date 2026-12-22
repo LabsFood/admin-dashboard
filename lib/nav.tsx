@@ -18,6 +18,7 @@ import {
   Bot,
   Flag,
   Landmark,
+  Layers2,
   type LucideIcon,
 } from "lucide-react";
 
@@ -216,6 +217,14 @@ export const NAV_SECTIONS: NavSection[] = [
         eyebrow: "Finances",
         title: "URSSAF",
         subtitle: "Inscriptions, demandes de paiement et chaque appel à l'URSSAF, pour suivre et déboguer.",
+      },
+      {
+        href: "/paliers",
+        label: "Paliers",
+        Icon: Layers2,
+        eyebrow: "Finances",
+        title: "Paliers et commissions",
+        subtitle: "Ce que chaque palier paie : commission et abonnement.",
       },
       {
         href: "/budget-ia",

@@ -72,6 +72,12 @@ const CODE_MESSAGES: Record<string, string> = {
     "Ce serveur émet lui-même les factures (INVOICING_MODE=generated) : rien à téléverser.",
   SESSION_INVOICE_LOCKED:
     "L'URSSAF a reçu cette facture dans une demande de paiement : elle ne se remplace plus.",
+  SUBSCRIPTION_BILLED:
+    "Ce batch cooker paie son abonnement : c'est à lui de changer de palier, depuis son espace.",
+  CHEF_PAUSED:
+    "Ce batch cooker a mis son activité en pause : lui seul peut la reprendre, depuis son espace.",
+  GRID_HAS_SUBSCRIBERS:
+    "Des batch cookers paient un abonnement : la grille ne peut plus être désactivée.",
   INVOICE_NUMBER_TAKEN: "Une autre facture porte déjà ce numéro.",
   UPLOAD_NOT_CONFIRMED: "Le PDF n'est pas arrivé au stockage. Recommencez le dépôt.",
   UNSUPPORTED_MEDIA_TYPE: "Une facture se dépose en PDF.",

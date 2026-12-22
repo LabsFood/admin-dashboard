@@ -74,6 +74,7 @@ composants. Les morceaux d'un ecran vivent dans un dossier a son nom :
 | Fiche client | `components/admin/clients/` ; données en un appel, `lib/api/client-overview.ts` |
 | Fiche batch cooker | `components/admin/batchcooker/` |
 | Parametres | `components/admin/parametres/` |
+| Paliers et commissions (grille des batch cookers) | `components/admin/paliers/` |
 | Formules et tarifs (`service_offers`) | `components/admin/formules/` |
 | Transactions | `components/money/transactions/` |
 | Messagerie | `components/admin/messagerie/` |
