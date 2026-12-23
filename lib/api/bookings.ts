@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useApiFetch } from "./client";
-import { euros } from "@/lib/utils";
+import { centimes } from "./money";
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Les réservations — `GET /admin/bookings`.
@@ -532,12 +532,13 @@ export const isBookingOpen = (b: Booking) => BOOKING_ACTIVE.includes(b.status);
 /**
  * Des centimes en euros lisibles, ou `null`.
  *
+ * Les centimes toujours : 12,94 € ne se lit pas « 13 € » (cahier du 23/12).
  * `euros()` de `lib/utils` attend des euros et un nombre : tous les montants
  * de l'API sont en centimes et parfois absents. Le passage se fait ici, une
  * fois, plutôt que dans chaque écran.
  */
 export const money = (cents?: number | null) =>
-  cents == null || !Number.isFinite(cents) ? null : euros(Math.round(cents / 100));
+  cents == null || !Number.isFinite(cents) ? null : centimes(cents);
 
 export const bookingPortions = (b: Booking) =>
   (b.meals ?? []).reduce((n, m) => n + (m.portions ?? 0), 0);

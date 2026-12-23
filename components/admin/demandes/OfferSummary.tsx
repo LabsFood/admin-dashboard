@@ -51,11 +51,17 @@ export function OfferSummary({
         <Ligne label="Net batch cooker">
           <span className="font-mono font-medium tabular-nums">{centsToEuros(offer.netCents)}</span>
         </Ligne>
+        {/* La TVA a sa ligne : dans la commission, 1,76 € se lisait 2,94 € (cahier du 23/12). */}
         <Ligne label={`Commission (${(offer.commissionBps / 100).toLocaleString("fr-FR")} %)`}>
           <span className="font-mono font-medium tabular-nums">
-            {centsToEuros(offer.clientPriceCents - offer.netCents)}
+            {centsToEuros((offer.htCents ?? offer.clientPriceCents) - offer.netCents)}
           </span>
         </Ligne>
+        {offer.vatCents != null && offer.vatRateBps != null && (
+          <Ligne label={`TVA (${(offer.vatRateBps / 100).toLocaleString("fr-FR")} %)`}>
+            <span className="font-mono font-medium tabular-nums">{centsToEuros(offer.vatCents)}</span>
+          </Ligne>
+        )}
         {offer.proposedDate && (
           <Ligne label="Date proposée">
             {dayLabel(offer.proposedDate)}
