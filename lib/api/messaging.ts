@@ -159,7 +159,7 @@ export function useAdminConversations(filter: InboxFilter) {
 }
 
 /** Ce qui attend l'équipe : messages support non lus, conversations signalées. */
-export function useAdminConversationCounts() {
+export function useAdminConversationCounts({ enabled = true }: { enabled?: boolean } = {}) {
   const apiFetch = useApiFetch();
   return useQuery({
     queryKey: KEYS.counts,
@@ -167,6 +167,7 @@ export function useAdminConversationCounts() {
       apiFetch<{ unread: number; flagged: number }>(
         "/admin/conversations/counts",
       ),
+    enabled,
     refetchInterval: fallbackRefresh,
   });
 }

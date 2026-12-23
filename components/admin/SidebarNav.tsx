@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { ChevronDown } from "lucide-react";
 import { NAV_SECTIONS, type NavSection } from "@/lib/nav";
 import { cn } from "@/lib/utils";
+import { useMe } from "@/lib/api/me";
 import { needsChef, useQuotes } from "@/lib/api/quotes";
 import { useChefApplications } from "@/lib/api/admin";
 import { isBookingOpen, useBookings } from "@/lib/api/bookings";
@@ -22,15 +23,17 @@ import { useBookingIssues } from "@/lib/api/signalements";
  */
 
 function useNavBadges(): Record<string, number> {
+  // Le menu s'affiche avant que `/me` ait répondu : rien n'est compté d'ici là.
+  const enabled = useMe().data?.role === "admin";
   // Messages support non lus et conversations signalées.
-  const messaging = useAdminConversationCounts().data;
+  const messaging = useAdminConversationCounts({ enabled }).data;
   // Les demandes sur-mesure que personne ne peut encore traiter.
-  const aAttribuer = (useQuotes().data ?? []).filter(needsChef);
-  const candidatures = useChefApplications({ status: "submitted", limit: 1 });
+  const aAttribuer = (useQuotes({ enabled }).data ?? []).filter(needsChef);
+  const candidatures = useChefApplications({ status: "submitted", limit: 1, enabled });
   // Cache partagé avec la vue d'ensemble et l'écran des réservations.
-  const reservations = useBookings();
+  const reservations = useBookings({ enabled });
   // Cache partagé avec l'écran des signalements.
-  const signalements = useBookingIssues("open");
+  const signalements = useBookingIssues("open", { enabled });
 
   return {
     "/signalements": signalements.data?.counts.open ?? 0,
@@ -38,7 +41,7 @@ function useNavBadges(): Record<string, number> {
     "/demandes": aAttribuer.length,
     "/messagerie": (messaging?.unread ?? 0) + (messaging?.flagged ?? 0),
     "/batchcookers": candidatures.data?.meta?.total ?? 0,
-    "/contact": useContactCounts().data?.new ?? 0,
+    "/contact": useContactCounts({ enabled }).data?.new ?? 0,
   };
 }
 

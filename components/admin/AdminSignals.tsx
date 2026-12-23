@@ -23,6 +23,7 @@ import {
 import { cn, initials } from "@/lib/utils";
 import { NAV_ITEMS } from "@/lib/nav";
 import { countryLabel } from "@/lib/countries";
+import { useMe } from "@/lib/api/me";
 import { catalogLabel } from "@/lib/catalog-labels";
 import {
   useChefApplicationCounts,
@@ -47,10 +48,12 @@ import { usePayoutsSummary } from "@/lib/api/payouts";
 
 /* ── La recherche ──────────────────────────────────────────────────────────── */
 
-function useAdminPaletteItems(actif: boolean): {
+function useAdminPaletteItems(ouverte: boolean): {
   items: PaletteItem[];
   loading: boolean;
 } {
+  // ⌘K répond dès le premier affichage ; les listes attendent que l'accès soit vérifié.
+  const actif = useMe().data?.role === "admin" && ouverte;
   const clients = useClients({ limit: 100, enabled: actif });
   const candidatures = useChefApplications({ limit: 100, enabled: actif });
   const meals = useMeals({ enabled: actif });
