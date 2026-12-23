@@ -11,12 +11,13 @@ import MealImportPanel, {
   ImportReviewNote,
 } from "@/components/admin/MealImportPanel";
 import type { ImportDraft } from "@/lib/api/recipe-imports";
-import { useMeals } from "@/lib/api/catalog";
+import { useMeal } from "@/lib/api/catalog";
+import { ApiError } from "@/lib/api/client";
 import { adminErrorMessage } from "@/lib/api/errors";
 
 /**
- * Écrire ou modifier un plat, selon `?id=`. Le plat se lit dans la
- * bibliothèque, relue à l'arrivée pour partir de la version courante.
+ * Écrire ou modifier un plat, selon `?id=`. Le plat est relu à
+ * l'arrivée, pour partir de la version courante.
  */
 export default function MealFormRoute({
   variant,
@@ -30,33 +31,33 @@ export default function MealFormRoute({
   const id = useSearchParams().get("id");
   // Le formulaire fige la fiche qu'on lui donne : on la relit à l'arrivée, pour
   // que sa version (`lockVersion`) soit celle d'aujourd'hui et non celle du cache.
-  const meals = useMeals({ refetchOnMount: "always" });
-  const meal = id ? meals.data?.find((m) => m.id === id) : undefined;
+  const query = useMeal(id, { refetchOnMount: "always" });
+  // Supprimé, passé à un batch cooker, ou adresse abîmée : il n'y a rien à modifier ici.
+  const absent = query.error instanceof ApiError && [400, 403, 404].includes(query.error.status);
 
-  // Création : aucune raison d'attendre la bibliothèque.
   if (!id) return <NewMeal variant={variant} backHref={backHref} />;
 
-  if (meals.isPending || (meals.isFetching && !meals.isFetchedAfterMount && !meals.isError)) {
+  if (query.isPending || (query.isFetching && !query.isFetchedAfterMount && !query.isError)) {
     return <FormSkeleton />;
   }
 
   // Une relecture en arrière-plan qui échoue ne remplace pas une fiche ouverte : la
   // version lue reste celle du formulaire, et l'API répond 409 si elle a vieilli.
-  if (meals.isError && !meals.data) {
+  if (query.isError && !absent && !query.data) {
     return (
       <section className="card p-6">
         <p className="flex items-start gap-2 text-sm text-danger">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-          {adminErrorMessage(meals.error)}
+          {adminErrorMessage(query.error)}
         </p>
-        <button onClick={() => meals.refetch()} className="btn btn-outline btn-sm mt-4">
+        <button onClick={() => query.refetch()} className="btn btn-outline btn-sm mt-4">
           <RotateCw className="h-3 w-3" aria-hidden /> Réessayer
         </button>
       </section>
     );
   }
 
-  if (!meal) {
+  if (absent || !query.data) {
     return (
       <section className="card mx-auto max-w-lg p-6 text-center">
         <p className="font-display text-lg font-bold text-navy">
@@ -66,7 +67,7 @@ export default function MealFormRoute({
           Il a peut-être été supprimé depuis un autre onglet.
         </p>
         <div className="mt-5 flex flex-wrap justify-center gap-2">
-          <button onClick={() => meals.refetch()} className="btn btn-outline btn-sm">
+          <button onClick={() => query.refetch()} className="btn btn-outline btn-sm">
             <RotateCw className="h-3 w-3" aria-hidden /> Recharger
           </button>
           <Link href={backHref} className="btn btn-primary btn-sm">
@@ -77,7 +78,7 @@ export default function MealFormRoute({
     );
   }
 
-  return <MealForm meal={meal} variant={variant} backHref={backHref} />;
+  return <MealForm meal={query.data} variant={variant} backHref={backHref} />;
 }
 
 /**

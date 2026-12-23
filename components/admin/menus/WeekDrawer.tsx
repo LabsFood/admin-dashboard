@@ -23,7 +23,7 @@ import {
   isoWeekRange,
   useDeleteMenuWeek,
   useUpdateMenuWeek,
-  type Meal,
+  type MealRow,
   type MenuWeek,
   type MenuWeekInput,
 } from "@/lib/api/catalog";
@@ -47,7 +47,7 @@ export function WeekDrawer({
 }: {
   week: MenuWeek | null;
   onClose: () => void;
-  meals: Meal[];
+  meals: MealRow[];
   weeks: MenuWeek[];
 }) {
   const toast = useToast();

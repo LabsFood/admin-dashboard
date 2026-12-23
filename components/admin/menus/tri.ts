@@ -1,4 +1,4 @@
-import type { LabsFoodMenu, Meal, MealStatus } from "@/lib/api/catalog";
+import type { LabsFoodMenu, MealRow, MealStatus } from "@/lib/api/catalog";
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Plats & menus Lab's Food — trois patrimoines, trois onglets.
@@ -31,11 +31,11 @@ export const alphabetique =
     nom(a).localeCompare(nom(b), "fr", { sensitivity: "base", numeric: true });
 
 /** Les plats d'un menu : ceux que l'API déplie, ou ceux que ses ids désignent. */
-export const menuDishes = (menu: LabsFoodMenu, library: Meal[]) =>
+export const menuDishes = (menu: LabsFoodMenu, library: MealRow[]) =>
   menu.dishes ??
   (menu.dishIds ?? [])
     .map((id) => library.find((m) => m.id === id))
     .filter((m): m is NonNullable<typeof m> => m !== undefined);
 
 /** Reference stable : `?? []` fabriquerait un tableau neuf a chaque rendu. */
-export const NONE: Meal[] = [];
+export const NONE: MealRow[] = [];
