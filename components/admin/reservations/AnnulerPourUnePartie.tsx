@@ -26,6 +26,14 @@ import { MontantHtTvaTtc, eur, taux } from "./montants";
 
 type Qui = "client" | "chef" | "labsfood";
 
+/** Pourquoi le client ne doit rien : la raison vient de l'API, jamais supposée (cahier du 23/12). */
+const RIEN_DU: Record<string, string> = {
+  WITHDRAWAL_OPEN: "Rien n'est dû : le client est encore dans son délai de rétractation de 14 jours.",
+  BEFORE_LOCK: "Rien n'est dû : plus de 48 h avant le début.",
+  NOT_CONFIRMED: "Rien n'est dû : la prestation n'était pas confirmée.",
+  NOTHING_TO_SHARE: "Rien n'est dû : le prix de la prestation est de 0 €.",
+};
+
 export default function AnnulerPourUnePartie({
   booking: b,
   open,
@@ -43,7 +51,8 @@ export default function AnnulerPourUnePartie({
   const [motif, setMotif] = useState("");
   const [erreur, setErreur] = useState<string | null>(null);
 
-  const t = termes.data;
+  // Session expirée : le relais rend la page de connexion en 200. Ce n'est pas « rien n'est dû ».
+  const t = typeof termes.data?.charge === "boolean" ? termes.data : undefined;
   const frais = t?.charge ? t : null;
   const carte = t?.card?.last4 ? `${t.card.brand ?? "carte"} •••• ${t.card.last4}` : null;
 
@@ -58,6 +67,11 @@ export default function AnnulerPourUnePartie({
   const confirmer = () => {
     if (b.status === "confirmed" && !qui) {
       setErreur("Indiquez qui annule.");
+      return;
+    }
+    // Sans la réponse de l'API, on annulerait sans savoir ce que le client va payer.
+    if (qui === "client" && !t) {
+      setErreur("Les frais du client n'ont pas pu être chargés. Fermez puis rouvrez cette fenêtre.");
       return;
     }
     if (qui === "client" && frais && leve && motif.trim().length < 5) {
@@ -97,7 +111,9 @@ export default function AnnulerPourUnePartie({
         ? leve
           ? "Frais levés : le client ne paie rien."
           : `Frais de ${eur(frais.amountTtcCents)} TTC${carte ? ` débités sur sa ${carte}` : ""}.`
-        : "Rien n'est dû : plus de 48 h avant le début.",
+        : t
+          ? (RIEN_DU[t.reason ?? ""] ?? "Rien n'est dû.")
+          : "Frais non chargés : fermez puis rouvrez cette fenêtre avant d'annuler.",
     },
     { v: "chef", titre: "Le batch cooker", texte: "Rien n'est dû." },
     { v: "labsfood", titre: "Lab’s Food", texte: "Rien n'est dû." },

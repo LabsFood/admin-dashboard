@@ -16,7 +16,8 @@ import StatCard from "@/components/ui/StatCard";
 import Badge from "@/components/ui/Badge";
 import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton";
 import { useAuth } from "@/lib/auth";
-import { cn, euros, formatDate, formatDateLong, shownEmail } from "@/lib/utils";
+import { cn, formatDate, formatDateLong, shownEmail } from "@/lib/utils";
+import { centimes } from "@/lib/api/money";
 import {
   BOOKING_ACTIVE,
   bookingStatusText,
@@ -228,12 +229,12 @@ export default function OverviewPage() {
               loading={figures.isPending}
               value={
                 f?.revenueTtcCents != null
-                  ? euros(Math.round(f.revenueTtcCents / 100))
+                  ? centimes(f.revenueTtcCents)
                   : "—"
               }
               sub={
                 f?.revenueAfterTaxCents != null
-                  ? `${euros(Math.round(f.revenueAfterTaxCents / 100))} après crédit d'impôt`
+                  ? `${centimes(f.revenueAfterTaxCents)} après crédit d'impôt`
                   : undefined
               }
               tone="terra"

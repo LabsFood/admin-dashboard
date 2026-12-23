@@ -72,6 +72,10 @@ export interface QuoteOffer {
   commissionBps: number;
   clientPriceCents: number;
   afterTaxCreditCents: number;
+  /** HT, taux et montant de TVA du prix client ; `null` sur une offre d'avant le 14/12. */
+  htCents?: number | null;
+  vatRateBps?: number | null;
+  vatCents?: number | null;
   proposedDate: string | null;
   proposedTimeSlot: TimeSlot | null;
   conditions: string | null;
