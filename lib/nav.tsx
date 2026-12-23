@@ -19,6 +19,7 @@ import {
   Flag,
   Landmark,
   Layers2,
+  Gift,
   type LucideIcon,
 } from "lucide-react";
 
@@ -217,6 +218,14 @@ export const NAV_SECTIONS: NavSection[] = [
         eyebrow: "Finances",
         title: "URSSAF",
         subtitle: "Inscriptions, demandes de paiement et chaque appel à l'URSSAF, pour suivre et déboguer.",
+      },
+      {
+        href: "/codes",
+        label: "Codes et cartes",
+        Icon: Gift,
+        eyebrow: "Finances",
+        title: "Codes promo et cartes cadeaux",
+        subtitle: "Campagnes, parrainage et cartes cadeaux, avec ce qu’ils coûtent.",
       },
       {
         href: "/paliers",

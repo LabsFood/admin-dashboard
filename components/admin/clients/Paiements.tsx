@@ -14,6 +14,7 @@ const MOYEN: Record<ClientPayment["method"], string> = {
   cb: "Carte bancaire",
   cesu: "CESU",
   avance_immediate: "Avance immédiate",
+  carte_cadeau: "Carte cadeau",
 };
 
 /** HT, taux de TVA et TTC de chaque paiement, avec sa facture. Les taux viennent de l'API. */
