@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { useMe } from "@/lib/api/me";
 import { needsChef, useQuotes } from "@/lib/api/quotes";
 import { useChefApplications } from "@/lib/api/admin";
-import { isBookingOpen, useBookings } from "@/lib/api/bookings";
+import { BOOKING_ACTIVE, useBookingCounts } from "@/lib/api/bookings";
 import { useAdminConversationCounts } from "@/lib/api/messaging";
 import { useContactCounts } from "@/lib/api/contact";
 import { useBookingIssues } from "@/lib/api/signalements";
@@ -30,14 +30,14 @@ function useNavBadges(): Record<string, number> {
   // Les demandes sur-mesure que personne ne peut encore traiter.
   const aAttribuer = (useQuotes({ enabled }).data ?? []).filter(needsChef);
   const candidatures = useChefApplications({ status: "submitted", limit: 1, enabled });
-  // Cache partagé avec la vue d'ensemble et l'écran des réservations.
-  const reservations = useBookings({ enabled });
+  // Sur toute la base : compté sur les 20 premières lignes, le chiffre était faux (23/12).
+  const reservations = useBookingCounts({ enabled }).data?.status;
   // Cache partagé avec l'écran des signalements.
   const signalements = useBookingIssues("open", { enabled });
 
   return {
     "/signalements": signalements.data?.counts.open ?? 0,
-    "/reservations": (reservations.data?.data ?? []).filter(isBookingOpen).length,
+    "/reservations": BOOKING_ACTIVE.reduce((n, s) => n + (reservations?.[s] ?? 0), 0),
     "/demandes": aAttribuer.length,
     "/messagerie": (messaging?.unread ?? 0) + (messaging?.flagged ?? 0),
     "/batchcookers": candidatures.data?.meta?.total ?? 0,

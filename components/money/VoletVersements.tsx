@@ -680,7 +680,7 @@ function TableVersements({ lines, view }: { lines: PayoutLine[]; view: PayoutVie
               </td>
               <td className="px-2 py-2.5">
                 {view === "paid" ? (
-                  <span className="flex items-center gap-1">
+                  <span className="flex flex-col items-start gap-0.5">
                     <span className="font-mono text-xs tabular-nums">{dateCourte(l.paidAt)}</span>
                     {l.statementId && <StatementLink statementId={l.statementId} />}
                   </span>
@@ -721,8 +721,7 @@ function StatementLink({ statementId }: { statementId: string }) {
   return (
     <button
       type="button"
-      aria-label="Télécharger l'autofacture"
-      title="Autofacture et relevé"
+      title="Autofacture et relevé du batch cooker"
       disabled={lien.isPending}
       onClick={() =>
         lien.mutate(statementId, {
@@ -730,13 +729,14 @@ function StatementLink({ statementId }: { statementId: string }) {
           onError: (e) => toast.error("Autofacture indisponible", adminErrorMessage(e)),
         })
       }
-      className="hit flex h-8 w-8 items-center justify-center rounded-md text-ink-soft hover:text-navy"
+      className="hit inline-flex items-center gap-1 whitespace-nowrap text-xs font-semibold text-navy underline underline-offset-2 hover:text-terra-ink disabled:opacity-60"
     >
       {lien.isPending ? (
         <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
       ) : (
-        <FileText className="h-3.5 w-3.5" />
+        <FileText className="h-3.5 w-3.5" aria-hidden />
       )}
+      Facture PDF
     </button>
   );
 }

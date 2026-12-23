@@ -6,6 +6,7 @@ import { AlertTriangle, FileUp, Loader2, Play, RotateCw, ScrollText } from "luci
 import Badge from "@/components/ui/Badge";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import InfoPopover from "@/components/ui/InfoPopover";
+import SearchField from "@/components/ui/SearchField";
 import { useToast } from "@/components/ui/Toaster";
 import { adminErrorMessage } from "@/lib/api/errors";
 import { PAYMENT_METHOD, centimes, useBackfillPaymentInvoices } from "@/lib/api/money";
@@ -160,10 +161,24 @@ export function VoletFacturesClients() {
   );
 }
 
+/** Sans accents ni majuscules : « helene » retrouve « Hélène ». */
+const plier = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").trim().toLowerCase();
+
 /** Les séances réglées, ou attendues par l'URSSAF, qui n'ont pas encore leur facture. */
 function FacturesDeSeance() {
   const manquantes = useMissingSessionInvoices();
   const [aDeposer, setADeposer] = useState<MissingSessionInvoice | null>(null);
+  const [recherche, setRecherche] = useState("");
+
+  const toutes = manquantes.data ?? [];
+  const cherche = plier(recherche);
+  // Ce que l'URSSAF attend d'abord, puis les séances les plus récentes (cahier du 23/12).
+  const affichees = toutes
+    .filter((m) => plier(`${m.reference} ${m.clientName} ${m.chefName}`).includes(cherche))
+    .sort(
+      (a, b) =>
+        Number(b.urssafWaiting) - Number(a.urssafWaiting) || b.startsAt.localeCompare(a.startsAt),
+    );
 
   return (
     <section>
@@ -185,10 +200,26 @@ function FacturesDeSeance() {
           text: "Les séances réglées sans facture apparaîtront ici.",
         }}
       >
+        <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <SearchField
+            value={recherche}
+            onChange={setRecherche}
+            placeholder="Client, batch cooker, référence…"
+            label="Rechercher une séance sans facture"
+            className="w-full sm:w-80"
+          />
+          <p className="text-[13px] text-ink-soft tabular-nums" aria-live="polite">
+            {affichees.length} séance{affichees.length > 1 ? "s" : ""}
+            {recherche.trim() ? ` sur ${toutes.length}` : ""}
+          </p>
+        </div>
+        {affichees.length === 0 && (
+          <p className="card p-5 text-sm text-ink-soft">
+            Aucune séance ne correspond à « {recherche.trim()} ».
+          </p>
+        )}
         <ul className="space-y-3">
-          {[...(manquantes.data ?? [])]
-            .sort((a, b) => Number(b.urssafWaiting) - Number(a.urssafWaiting))
-            .map((m) => (
+          {affichees.map((m) => (
               <li
                 key={m.bookingId}
                 className="card flex flex-wrap items-center justify-between gap-4 p-5"
@@ -214,7 +245,7 @@ function FacturesDeSeance() {
                 <div className="flex shrink-0 items-center gap-2">
                   {m.urssafWaiting && <Badge tone="warning">L’URSSAF attend</Badge>}
                   <button onClick={() => setADeposer(m)} className="btn btn-navy btn-sm">
-                    <FileUp className="h-3 w-3" /> Téléverser
+                    <FileUp className="h-3 w-3" /> Envoyer la facture
                   </button>
                 </div>
               </li>

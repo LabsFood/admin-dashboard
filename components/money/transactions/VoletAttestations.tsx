@@ -9,7 +9,7 @@ import { Corps, Entete } from "./Cadre";
 /* ── Attestations fiscales ─────────────────────────────────────────────────── */
 
 export function VoletAttestations() {
-  const [annee, setAnnee] = useState(() => new Date().getFullYear() - 1);
+  const [annee, setAnnee] = useState(() => new Date().getFullYear());
   const liste = useAttestations(annee);
   const [ouvert, setOuvert] = useState<string | null>(null);
 

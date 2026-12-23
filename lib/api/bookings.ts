@@ -331,9 +331,10 @@ export interface BookingCounts {
 }
 
 /** `GET /admin/bookings/counts` — combien par statut et par état de demande, sur toute la base. */
-export function useBookingCounts() {
+export function useBookingCounts({ enabled = true }: { enabled?: boolean } = {}) {
   const apiFetch = useApiFetch();
   return useQuery({
+    enabled,
     queryKey: [...BOOKINGS, "counts"],
     queryFn: () => apiFetch<BookingCounts>("/admin/bookings/counts"),
     staleTime: 60_000,
