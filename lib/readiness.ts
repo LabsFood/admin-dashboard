@@ -5,7 +5,7 @@
    d'après eux, jamais d'après `message`, qui reste en anglais.
    ───────────────────────────────────────────────────────────────────────────── */
 
-import type { Problem, Readiness } from "@/lib/api/catalog";
+import type { MealStatus, Problem, Readiness } from "@/lib/api/catalog";
 import type { LineRow, StepRow, StorageForm } from "@/lib/recipe-fields";
 
 const CHAMP: Record<string, string> = {
@@ -28,6 +28,16 @@ const rang = (field: string) => {
   const m = /\[(\d+)\]$/.exec(field);
   return m ? Number(m[1]) : null;
 };
+
+/**
+ * Une recette de la maison n'a pas de confirmation à la main : l'API date le calcul fait
+ * d'après les ingrédients. Écrire « vérifiés » laissait croire que quelqu'un les avait
+ * relus (cahier du 23/12).
+ */
+export const allergenesCalcules = (meal: { allergensVerifiedAt?: string | null; status: MealStatus }) =>
+  `Allergènes calculés d'après les ingrédients le ${new Date(meal.allergensVerifiedAt!).toLocaleDateString("fr-FR")}${
+    meal.status === "published" ? "" : ", à relire avant de publier"
+  }`;
 
 /** Un point manquant, comme il s'écrit dans une liste. */
 export function problemText(p: { code: string; field: string }): string {

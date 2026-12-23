@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
   CalendarRange,
+  FileUp,
   Clock,
   Flame,
   LayoutList,
@@ -102,63 +103,9 @@ export default function MenusPage() {
 
   // La semaine en cours, telle que l'API la connaît.
   const now = currentIsoWeek();
-  const thisWeek = allWeeks.find(
-    (w) => w.year === now.year && w.weekNumber === now.week,
-  );
-  const thisWeekMeals = weekMeals(thisWeek, allMeals);
 
   return (
     <div className="space-y-6">
-      {/* ── La semaine en cours ─────────────────────────────────────────────── */}
-      <section
-        className="relative overflow-hidden rounded-3xl bg-teal p-6 text-white lg:p-7"
-      >
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-terra/25 blur-3xl"
-        />
-        <div className="relative flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className="text-xs uppercase tracking-[0.2em] text-terra-soft">
-              Semaine {now.week} · {now.year}
-            </p>
-            <h2 className="mt-1.5 font-display text-2xl font-bold lg:text-3xl">
-              {weeks.isPending
-                ? "Lecture de la semaine…"
-                : thisWeek
-                  ? "Menu de la semaine en ligne"
-                  : "Aucun menu pour cette semaine"}
-            </h2>
-            <p className="mt-1 text-sm text-white/65">
-              {weeks.isPending
-                ? " "
-                : thisWeek
-                  ? `${thisWeekMeals.length} plat${thisWeekMeals.length > 1 ? "s" : ""} proposé${thisWeekMeals.length > 1 ? "s" : ""} aux clients.`
-                  : "Les clients ne voient rien tant que la semaine n'est pas composée."}
-            </p>
-          </div>
-          <Link
-            href="/menus/composer"
-            className="btn bg-white text-teal hover:bg-cream"
-          >
-            <Plus className="h-4 w-4" aria-hidden />
-            {thisWeek ? "Composer une semaine" : "Composer la semaine"}
-          </Link>
-        </div>
-        {thisWeekMeals.length > 0 && (
-          <div className="relative mt-5 flex flex-wrap gap-2">
-            {thisWeekMeals.map((m) => (
-              <span
-                key={m.id}
-                className="rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs"
-              >
-                {m.name}
-              </span>
-            ))}
-          </div>
-        )}
-      </section>
-
       {/* ── Onglets ─────────────────────────────────────────────────────────── */}
       <div
         role="tablist"
@@ -228,7 +175,7 @@ export default function MenusPage() {
           count={allMeals.length}
         >
           <div className="space-y-3">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
               <FilterTabs<Filter>
                 value={filter}
                 onChange={(f) => {
@@ -250,9 +197,14 @@ export default function MenusPage() {
                   },
                 ]}
               />
-              <Link href="/menus/nouveau" className="btn btn-primary shrink-0">
-                <Plus className="h-4 w-4" aria-hidden /> Nouveau plat
-              </Link>
+              <div className="flex shrink-0 flex-wrap gap-2">
+                <Link href="/menus/nouveau?import=1" className="btn btn-outline">
+                  <FileUp className="h-4 w-4" aria-hidden /> Importer plusieurs recettes
+                </Link>
+                <Link href="/menus/nouveau" className="btn btn-primary">
+                  <Plus className="h-4 w-4" aria-hidden /> Nouveau plat
+                </Link>
+              </div>
             </div>
             <div className="flex flex-wrap items-center gap-3">
               <SearchField

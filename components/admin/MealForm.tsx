@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import InfoPopover from "@/components/ui/InfoPopover";
-import { liveReadiness, problemText } from "@/lib/readiness";
+import { allergenesCalcules, liveReadiness, problemText } from "@/lib/readiness";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import posthog from "posthog-js";
@@ -1190,8 +1190,8 @@ export default function MealForm({
               )}
               <p className="mt-2 text-[12px] leading-relaxed text-ink-soft">
                 {meal?.allergensVerifiedAt
-                  ? `Allergènes vérifiés le ${new Date(meal.allergensVerifiedAt).toLocaleDateString("fr-FR")}.`
-                  : "Allergènes non vérifiés : le plat ne peut pas être réservé tant que chaque ingrédient n'est pas relié à la liste commune."}{" "}
+                  ? `${allergenesCalcules(meal)}.`
+                  : "Allergènes pas encore calculés : le plat ne peut pas être réservé tant que chaque ingrédient n'est pas relié à la liste commune."}{" "}
                 Mis à jour pendant la saisie.
               </p>
             </section>

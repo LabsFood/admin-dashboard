@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import type { Meal } from "@/lib/api/catalog";
 import type { DraftAllergens } from "@/lib/recipe-fields";
 import { Field } from "./Champs";
+import { allergenesCalcules } from "@/lib/readiness";
 
 /* ── Allergènes ────────────────────────────────────────────────────────────── */
 
@@ -181,13 +182,13 @@ export function AllergenPanel({
 
       <p className="text-[12px] leading-relaxed text-ink-soft">
         {meal?.allergensVerifiedAt
-          ? `Allergènes vérifiés le ${new Date(meal.allergensVerifiedAt).toLocaleDateString("fr-FR")}. `
+          ? `${allergenesCalcules(meal)}. `
           : meal
-            ? "Allergènes non vérifiés. "
+            ? "Allergènes pas encore calculés. "
             : ""}
-        Pour une recette de la maison, votre enregistrement vaut vérification quand chaque ligne
-        est reliée à un ingrédient de la liste commune dont la fiche est complète. Sinon la date
-        reste vide, et le plat ne peut pas être réservé.
+        Le calcul se fait à l&apos;enregistrement, quand chaque ligne est reliée à un ingrédient
+        de la liste commune dont la fiche est complète. Sinon la date reste vide, et le plat ne
+        peut pas être réservé.
       </p>
     </div>
   );

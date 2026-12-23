@@ -93,6 +93,7 @@ function NewMeal({ variant, backHref }: { variant: "menu" | "recette"; backHref:
     origin: { source: string; startedAt: string };
   } | null>(null);
   const [showNote, setShowNote] = useState(true);
+  const ouvrirImport = useSearchParams().get("import") === "1";
   const onDraft = useCallback(
     (draft: ImportDraft, warnings: string[], origin: { source: string; startedAt: string }) => {
       setImported((prev) => ({ n: (prev?.n ?? 0) + 1, draft, warnings, origin }));
@@ -102,7 +103,7 @@ function NewMeal({ variant, backHref }: { variant: "menu" | "recette"; backHref:
   );
   return (
     <div className="space-y-4">
-      <MealImportPanel onDraft={onDraft} />
+      <MealImportPanel onDraft={onDraft} ouvert={ouvrirImport} />
       {imported && showNote && (
         <ImportReviewNote
           draft={imported.draft}
