@@ -15,7 +15,7 @@ import { useApiFetch } from "./client";
    ───────────────────────────────────────────────────────────────────────────── */
 
 export type PayoutView = "payable" | "awaiting" | "paid";
-export type PayoutMethod = "cb" | "cesu" | "avance_immediate";
+export type PayoutMethod = "cb" | "cesu" | "avance_immediate" | "carte_cadeau";
 
 export interface PayoutsSummary {
   payableCents: number;
@@ -129,6 +129,7 @@ export const PAYMENT_METHOD_LABEL: Record<PayoutMethod, string> = {
   cb: "Carte",
   cesu: "CESU",
   avance_immediate: "Avance immédiate",
+  carte_cadeau: "Carte cadeau",
 };
 
 const CLE = ["admin", "versements"] as const;

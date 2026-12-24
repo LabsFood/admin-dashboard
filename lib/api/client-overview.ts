@@ -40,7 +40,7 @@ export interface ClientPayment {
   at: string;
   purpose: "service" | "courses" | "cancellation_fee";
   custom: boolean;
-  method: "cb" | "cesu" | "avance_immediate";
+  method: "cb" | "cesu" | "avance_immediate" | "carte_cadeau";
   status: "pending" | "succeeded" | "paid" | "failed" | "refunded" | "partially_refunded";
   amountTtcCents: number;
   /** `null` pour des courses avancées : leur TVA est celle du magasin. */

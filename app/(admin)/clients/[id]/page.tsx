@@ -7,6 +7,7 @@ import DeleteAccountButton from "@/components/admin/DeleteAccountButton";
 import { ArchiveDates } from "@/components/admin/clients/Archive";
 import { Carte, CarteEnAttente, Vide } from "@/components/admin/clients/Carte";
 import { CarteIdentite, Reperes } from "@/components/admin/clients/Identite";
+import Codes from "@/components/admin/clients/Codes";
 import Impots from "@/components/admin/clients/Impots";
 import Paiements from "@/components/admin/clients/Paiements";
 import ProfilCulinaire from "@/components/admin/clients/ProfilCulinaire";
@@ -156,6 +157,7 @@ function Fiche({ id, client }: { id: string; client: ClientView }) {
           ) : (
             suivi.isPending && <CarteEnAttente titre="À traiter pour ce client" />
           )}
+          <Codes id={id} nom={client.name || client.email} archived={client.archived} />
           <Reservations userId={client.userId} />
           {o ? (
             <>

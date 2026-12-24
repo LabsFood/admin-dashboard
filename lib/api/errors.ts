@@ -110,6 +110,33 @@ const CODE_MESSAGES: Record<string, string> = {
     "Aucun compte ne peut être créé pour l'instant. Prévenez l'équipe technique.",
   INVOICE_NOT_FOUND: "Cette facture n'existe plus. Rechargez la page.",
   CLIENT_NOT_FOUND: "Ce client n'existe plus. Rechargez la page.",
+  // Codes promo, parrainage et cartes cadeaux (23/12).
+  PROMO_CODE_TAKEN: "Ce code existe déjà : choisissez-en un autre.",
+  PROMO_CODE_USED: "Ce code a déjà servi : son nom ne change plus.",
+  PROMO_CODE_FORMAT: "Un code compte 4 à 24 lettres ou chiffres.",
+  PROMO_CODE_DATES: "Le dernier jour est avant le premier.",
+  PROMO_CODE_VALUE: "Cette réduction est trop forte.",
+  PROMO_CODE_AUDIENCE: "Cette réduction ne va pas avec ce public.",
+  PROMO_CODE_NOT_FOUND: "Ce code n'existe plus. Rechargez la page.",
+  REFERRAL_PERIOD_DATES: "Une période se termine avant de commencer.",
+  GIFT_CARD_NOT_FOUND: "Cette carte n'existe plus. Rechargez la page.",
+  GIFT_CARD_NOT_REFUNDABLE:
+    "Seule une carte jamais utilisée et achetée il y a moins de 14 jours se rembourse.",
+  GIFT_CARDS_UNAVAILABLE:
+    "Les cartes cadeaux ne sont pas encore activées. Prévenez l'équipe technique.",
+  SEND_DATE_INVALID: "Choisissez une date d'envoi dans les 12 prochains mois.",
+  CODE_FORMAT: "Ce code n'a pas la bonne forme.",
+  CODE_NOT_VALID: "Ce code n'existe pas, est terminé ou n'a plus d'utilisation.",
+  CODE_IS_YOURS: "C'est le propre code de ce client.",
+  CODE_MIN_ORDER: "Le total n'atteint pas la commande minimum de ce code.",
+  CODE_NEW_CLIENTS_ONLY: "Ce code est réservé aux nouveaux clients.",
+  CODE_NOT_HERE: "Ce code ne vaut pas pour cette ville ou ce batch cooker.",
+  CODE_OWN_CLIENT: "Ce client a été amené par le batch cooker : aucun code ne s'applique.",
+  CODE_NEEDS_BOOKING: "Un code de parrainage s'applique à une réservation, pas au client.",
+  CODE_ATTEMPTS_BLOCKED: "Trop de codes faux : la saisie est bloquée quelques minutes.",
+  BOOKING_PRICE_LOCKED: "Le prix de cette réservation ne change plus : un paiement a commencé.",
+  BOOKING_HAS_CODE: "Cette réservation a déjà un code.",
+  ACCOUNT_ARCHIVED: "Ce compte est archivé : il est en lecture seule.",
   CHEF_NOT_FOUND: "Ce batch cooker n'existe plus. Rechargez la page.",
 };
 
