@@ -3,11 +3,13 @@
 import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton";
 import { Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import FilterTabs from "@/components/ui/FilterTabs";
+import { Tabs } from "@/components/uistacks/tabs";
 import VoletVersements from "@/components/money/VoletVersements";
 import { usePayoutsSummary } from "@/lib/api/payouts";
+import { useSubscriptionInvoices } from "@/lib/api/subscription-invoices";
 import { VoletCesu } from "@/components/money/transactions/VoletCesu";
 import { VoletCommissions } from "@/components/money/transactions/VoletCommissions";
+import { VoletFacturesBatchCookers } from "@/components/money/transactions/VoletFacturesBatchCookers";
 import { VoletFacturesClients } from "@/components/money/transactions/VoletFacturesClients";
 import { VoletUrssaf } from "@/components/money/transactions/VoletUrssaf";
 import { VoletCourses } from "@/components/money/transactions/VoletCourses";
@@ -20,7 +22,7 @@ import { VoletAttestations } from "@/components/money/transactions/VoletAttestat
    douze routes qui existaient depuis le début et que rien n'appelait — ce qui
    veut dire, entre autres, qu'aucune commission n'avait jamais été facturée.
 
-   Cinq circuits, cinq volets, parce qu'ils ne se comparent pas : le CESU
+   Un volet par circuit, parce qu'ils ne se comparent pas : le CESU
    est un argent que la plateforme ne voit jamais, la commission est une
    créance qu'elle prélève, la facture client est un document que le batch
    cooker émet par la plateforme, l'avance immédiate est une avance qu'un tiers
@@ -31,6 +33,7 @@ type Volet =
   | "cesu"
   | "versements"
   | "factures"
+  | "factures-batch-cookers"
   | "urssaf"
   | "courses"
   | "attestations"
@@ -40,6 +43,7 @@ const VOLETS: readonly Volet[] = [
   "cesu",
   "versements",
   "factures",
+  "factures-batch-cookers",
   "urssaf",
   "courses",
   "attestations",
@@ -65,6 +69,7 @@ function Transactions() {
   const chefId = params.get("chef");
   const resume = usePayoutsSummary();
   const aVerser = resume.data?.payableChefs;
+  const aTeleverser = useSubscriptionInvoices().data?.missing;
 
   const allerA = (next: Volet, chef: string | null = null) => {
     const q = new URLSearchParams({ volet: next });
@@ -74,21 +79,26 @@ function Transactions() {
 
   return (
     <div className="space-y-6">
-      <FilterTabs<Volet>
+      <Tabs
+        variant="pill"
+        size="md"
+        className="[&_[role=tab]]:h-9 [&_[role=tab]]:px-3.5"
+        label="Circuits de paiement"
         value={volet}
-        onChange={(v) => allerA(v)}
-        options={[
-          { id: "cesu", label: "CESU" },
+        onValueChange={(v) => allerA(v as Volet)}
+        items={[
+          { value: "cesu", label: "CESU" },
+          { value: "versements", label: "Versements", count: aVerser || undefined },
+          { value: "factures", label: "Factures clients" },
           {
-            id: "versements",
-            label: "Versements aux batch cookers",
-            count: aVerser ? aVerser : undefined,
+            value: "factures-batch-cookers",
+            label: "Factures batch cookers",
+            count: aTeleverser || undefined,
           },
-          { id: "factures", label: "Factures clients" },
-          { id: "urssaf", label: "Avance immédiate" },
-          { id: "courses", label: "Courses" },
-          { id: "attestations", label: "Attestations fiscales" },
-          { id: "commissions", label: "Commissions (carte et ancien circuit)" },
+          { value: "urssaf", label: "Avance immédiate" },
+          { value: "courses", label: "Courses" },
+          { value: "attestations", label: "Attestations" },
+          { value: "commissions", label: "Commissions" },
         ]}
       />
 
@@ -98,6 +108,7 @@ function Transactions() {
       )}
       {volet === "commissions" && <VoletCommissions />}
       {volet === "factures" && <VoletFacturesClients />}
+      {volet === "factures-batch-cookers" && <VoletFacturesBatchCookers />}
       {volet === "urssaf" && <VoletUrssaf />}
       {volet === "courses" && <VoletCourses />}
       {volet === "attestations" && <VoletAttestations />}

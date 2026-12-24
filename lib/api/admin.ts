@@ -21,7 +21,7 @@ import type {
   ClientProfilePatch,
   Paginated,
 } from "./types";
-import type { ChefTier } from "./chefs";
+import type { ChefTier, SubscriptionPlan } from "./chefs";
 
 /* ── Clients (client_profiles) ─────────────────────────────────────────────── */
 
@@ -603,14 +603,16 @@ export function useSetCesuFee() {
 /* ── Les paliers des batch cookers (module Recettes, R34) ──────────────────── */
 
 /**
- * Ce qu'un palier permet et la commission qu'il paie (BLK-26, 10/11) : le palier 1
- * a tout, au taux de la plateforme ; les paliers 2 à 4 ne sont pas décidés
- * (`decided: false`) et ne restreignent rien pour l'instant.
+ * Ce qu'un palier permet et la commission en vigueur : celle de la grille
+ * (`useChefTierGrid`) quand elle est active, sinon celle de la plateforme. Le
+ * palier 4 n'est pas décidé (`decided: false`).
  */
 export interface ChefTierRule {
   decided: boolean;
   /** En points de base : `1500` = 15 %. */
   commissionBps: number;
+  /** Sur un client que le batch cooker a amené. Absent d'une API antérieure à la grille. */
+  ownClientCommissionBps?: number;
   capabilities: { code: string; label: string }[];
 }
 
@@ -618,7 +620,7 @@ export interface ChefTierNames {
   labels: Record<ChefTier, string>;
   /** Absent de la réponse du PUT, qui ne renvoie que les noms. */
   rules?: Record<ChefTier, ChefTierRule>;
-  /** `null` : jamais renommés, les noms neutres s'appliquent (« Palier 1 »…). */
+  /** `null` : jamais renommés, les noms par défaut s'appliquent (« Pilote »…). */
   updatedAt: string | null;
 }
 
@@ -651,24 +653,91 @@ export function useSetChefTierNames() {
       qc.setQueryData<ChefTierNames>(CHEF_TIER_NAMES, (old) => ({ ...old, ...data }));
       // Chaque fiche affiche le nom de son palier.
       qc.invalidateQueries({ queryKey: ["admin", "chefs"] });
+      return qc.invalidateQueries({ queryKey: CHEF_TIER_GRID });
+    },
+  });
+}
+
+/* ── La grille des paliers : commissions et abonnements (22/12) ────────────── */
+
+/** Les paliers que la grille tarifie. Le quatrième n'est pas décidé. */
+export const GRID_TIERS = ["tier_1", "tier_2", "tier_3"] as const;
+export type GridTier = (typeof GRID_TIERS)[number];
+
+export interface TierPrice {
+  /** Commission sur un client de la vitrine, en points de base. */
+  showcaseCommissionBps: number;
+  /** Commission sur un client que le batch cooker a amené. */
+  ownClientCommissionBps: number;
+  /** Par mois, TTC, avec un engagement de 12 mois. */
+  committedMonthlyTtcCents: number;
+  /** Par mois, TTC, sans engagement. */
+  monthlyTtcCents: number;
+}
+
+export interface TierGrid {
+  /** `false` : tous paient la commission de la plateforme. */
+  active: boolean;
+  welcome: { days: number; commissionBps: number };
+  subscriptionVatRateBps: number;
+  tiers: Record<GridTier, TierPrice>;
+}
+
+export interface TierGridSetting extends TierGrid {
+  labels: Record<ChefTier, string>;
+  platformCommissionBps: number;
+  chefCounts: Record<ChefTier, number>;
+  updatedAt: string | null;
+}
+
+const CHEF_TIER_GRID = ["admin", "settings", "chef-tier-grid"] as const;
+
+/** `GET /admin/settings/chef-tier-grid`. */
+export function useChefTierGrid() {
+  const apiFetch = useApiFetch();
+  return useQuery({
+    queryKey: CHEF_TIER_GRID,
+    queryFn: () => apiFetch<TierGridSetting>("/admin/settings/chef-tier-grid"),
+  });
+}
+
+/**
+ * `PUT /admin/settings/chef-tier-grid` — la grille entière à chaque fois, tracée.
+ * Une réservation ou une offre déjà faite garde sa commission.
+ */
+export function useSetChefTierGrid() {
+  const apiFetch = useApiFetch();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: TierGrid) =>
+      apiFetch<TierGridSetting>("/admin/settings/chef-tier-grid", { method: "PUT", body }),
+    onSuccess: (data) => {
+      qc.setQueryData(CHEF_TIER_GRID, data);
+      // Les fiches affichent la commission de leur palier.
+      return qc.invalidateQueries({ queryKey: CHEF_TIER_NAMES });
     },
   });
 }
 
 /**
  * `PATCH /admin/chefs/{id}/tier` — le palier d'un batch cooker, tracé dans le
- * journal d'audit. `{id}` est l'identifiant de la page batch cooker.
+ * journal d'audit, et la formule d'abonnement (`null` : aucune), sans rien
+ * prélever. `{id}` est l'identifiant de la page batch cooker.
  */
 export function useSetChefTier(chefProfileId: string) {
   const apiFetch = useApiFetch();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (tier: ChefTier) =>
+    mutationFn: ({ tier, plan }: { tier: ChefTier; plan: SubscriptionPlan | null }) =>
       apiFetch<unknown>(`/admin/chefs/${chefProfileId}/tier`, {
         method: "PATCH",
-        body: { tier },
+        body: { tier, ...(plan && { plan }) },
       }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "chefs"] }),
+    onSuccess: () => {
+      // La page des paliers compte les batch cookers de chacun.
+      qc.invalidateQueries({ queryKey: CHEF_TIER_GRID });
+      return qc.invalidateQueries({ queryKey: ["admin", "chefs"] });
+    },
   });
 }
 

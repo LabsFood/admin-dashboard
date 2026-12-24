@@ -1,22 +1,19 @@
 "use client";
 
-import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { useState } from "react";
-import { AlertTriangle, Check, Percent, Layers2, Loader2, Save } from "lucide-react";
-import InfoPopover from "@/components/ui/InfoPopover";
-import TierRules from "@/components/admin/TierRules";
+import { AlertTriangle, Check, Percent, Loader2, Save } from "lucide-react";
 import {
   MAX_CESU_FEE_BPS,
   useCesuFeeSetting,
   useChefTierNames,
   useSetCesuFee,
-  useSetChefTierNames,
 } from "@/lib/api/admin";
 import { CHEF_TIERS, type ChefTier } from "@/lib/api/chefs";
 import { adminErrorMessage } from "@/lib/api/errors";
 import { Section } from "./Formulaire";
 
-/** Commission de la plateforme prise pour l'exemple chiffré (palier 1, 15 %). */
+/** Commission de la plateforme prise pour l'exemple chiffré (15 %). */
 const EXEMPLE_COMMISSION_BPS = 1500;
 
 const EXEMPLE_MONTANT_CENTS = 15_000;
@@ -35,6 +32,7 @@ const euros = (cents: number) =>
 export function FraisCesu() {
   const reglage = useCesuFeeSetting();
   const save = useSetCesuFee();
+  const noms = useChefTierNames();
   type Brouillon = { defaut: string } & Record<ChefTier, string>;
   const [brouillon, setBrouillon] = useState<Brouillon | null>(null);
   const d = reglage.data;
@@ -98,7 +96,7 @@ export function FraisCesu() {
           </label>
           {CHEF_TIERS.map((t, i) => (
             <label key={t} className="block">
-              <span className="field-label">Palier {i + 1}</span>
+              <span className="field-label">{noms.data?.labels[t] ?? `Palier ${i + 1}`}</span>
               <input
                 value={valeurs[t]}
                 onChange={(e) => setBrouillon({ ...valeurs, [t]: e.target.value })}
@@ -137,93 +135,6 @@ export function FraisCesu() {
         {save.isSuccess && brouillon === null && (
           <span className="flex items-center gap-1.5 text-[12px] text-success">
             <Check className="h-3.5 w-3.5" aria-hidden /> Frais enregistrés.
-          </span>
-        )}
-        {save.isError && (
-          <span role="alert" className="text-[12px] text-danger">
-            {adminErrorMessage(save.error)}
-          </span>
-        )}
-      </div>
-    </Section>
-  );
-}
-
-/**
- * Le nom des quatre paliers (module Recettes, R34), branché sur l'API :
- * `/admin/settings/chef-tiers`. Le batch cooker voit le nouveau nom dans son
- * espace sans déploiement.
- */
-export function PaliersBatchCookers() {
-  const noms = useChefTierNames();
-  const save = useSetChefTierNames();
-  const [brouillon, setBrouillon] = useState<Record<ChefTier, string> | null>(null);
-  const valeurs = brouillon ?? noms.data?.labels;
-  const incomplet = !valeurs || CHEF_TIERS.some((t) => !valeurs[t].trim());
-
-  return (
-    <Section title="Paliers des batch cookers" eyebrow="Recettes" Icon={Layers2}>
-      <p className="flex items-center gap-1 text-xs text-ink-mid">
-        Le nom de chaque palier, ce qu&apos;il permet et la commission qu&apos;il paie.
-        <InfoPopover label="À quoi servent les paliers ?">
-          Chaque batch cooker reçoit un palier depuis sa fiche (le premier
-          d&apos;office). Renommer un palier ne change le palier de personne. Pour
-          l&apos;instant tous les batch cookers sont au palier 1, qui permet tout au
-          taux de commission de la plateforme ; les paliers 2 à 4 seront définis
-          plus tard.
-        </InfoPopover>
-      </p>
-
-      {noms.isPending ? (
-        <SkeletonGroup>
-          <Skeleton className="h-24 rounded-xl" />
-        </SkeletonGroup>
-      ) : noms.isError || !valeurs ? (
-        <p role="alert" className="flex items-start gap-1.5 text-[12px] text-danger">
-          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-          {adminErrorMessage(noms.error)}
-        </p>
-      ) : (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {CHEF_TIERS.map((tier, i) => (
-            <div key={tier} className="hairline space-y-2 rounded-xl border p-3">
-              <label className="block">
-                <span className="field-label">
-                  Palier {i + 1} <span className="font-mono">({tier})</span>
-                </span>
-                <input
-                  value={valeurs[tier]}
-                  maxLength={40}
-                  onChange={(e) => setBrouillon({ ...valeurs, [tier]: e.target.value })}
-                  aria-invalid={!valeurs[tier].trim()}
-                  className="input-base"
-                />
-              </label>
-              {noms.data?.rules?.[tier] && <TierRules rule={noms.data.rules[tier]} />}
-            </div>
-          ))}
-        </div>
-      )}
-
-      <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          onClick={() =>
-            brouillon && save.mutate(brouillon, { onSuccess: () => setBrouillon(null) })
-          }
-          disabled={!brouillon || incomplet || save.isPending}
-          className="btn btn-primary"
-        >
-          {save.isPending ? (
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-          ) : (
-            <Save className="h-4 w-4" aria-hidden />
-          )}
-          Enregistrer les noms
-        </button>
-        {save.isSuccess && !brouillon && (
-          <span className="flex items-center gap-1.5 text-[12px] text-success">
-            <Check className="h-3.5 w-3.5" aria-hidden /> Noms enregistrés.
           </span>
         )}
         {save.isError && (
