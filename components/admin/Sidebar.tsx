@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/auth";
 import { useMe } from "@/lib/api/me";
 import { Avatar } from "@/components/ui/Avatar";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 /*
  * La barre latérale (07/12) : le menu, puis en pied le compte, les paramètres
@@ -41,14 +42,25 @@ export default function Sidebar() {
         </nav>
 
         <div className="mx-3 flex items-center gap-2 border-t border-white/10 px-2 py-3">
-          <Avatar
-            url={me.data?.avatarUrl}
-            name={me.data?.fullName ?? user?.name}
-            className="h-8 w-8 bg-white/10 text-xs"
-          />
-          <span className="min-w-0 flex-1 truncate text-sm font-semibold text-white/85">
-            {user?.name.split(" ")[0] ?? "Admin"}
-          </span>
+          {me.isPending ? (
+            <>
+              <Skeleton className="h-8 w-8 shrink-0 rounded-full bg-white/10" />
+              <div className="flex-1">
+                <Skeleton className="h-3.5 w-20 bg-white/10" />
+              </div>
+            </>
+          ) : (
+            <>
+              <Avatar
+                url={me.data?.avatarUrl}
+                name={me.data?.fullName ?? user?.name}
+                className="h-8 w-8 bg-white/10 text-xs"
+              />
+              <span className="min-w-0 flex-1 truncate text-sm font-semibold text-white/85">
+                {user?.name.split(" ")[0] ?? "Admin"}
+              </span>
+            </>
+          )}
           <Link
             href={SETTINGS_ITEM.href}
             aria-label={SETTINGS_ITEM.label}

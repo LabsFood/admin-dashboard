@@ -37,8 +37,8 @@ export default function InfoPopover({
         <Info className="h-3.5 w-3.5" aria-hidden />
       </Popover.Trigger>
       <Popover.Portal>
-        {/* Au-dessus des tiroirs en z-50. */}
-        <Popover.Positioner sideOffset={6} collisionPadding={8} className="z-[70]">
+        {/* Au-dessus des tiroirs (z-50) et des fenêtres de confirmation (z-80). */}
+        <Popover.Positioner sideOffset={6} collisionPadding={8} className="z-[90]">
           <Popover.Popup className="max-w-[18rem] rounded-xl border border-[rgba(31,42,55,0.08)] bg-paper px-3.5 py-2.5 text-left text-[12px] font-normal normal-case leading-relaxed tracking-normal text-ink-mid shadow-[0_12px_40px_-12px_rgba(31,42,55,0.35)] outline-none origin-[var(--transform-origin)] transition-[opacity,scale] duration-150 ease-out data-[ending-style]:duration-[120ms] data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0">
             {children}
           </Popover.Popup>

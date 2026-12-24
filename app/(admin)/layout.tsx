@@ -2,7 +2,7 @@
 
 import { useEffect, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { useClerk } from "@clerk/nextjs";
+import { useAuth as useClerkAuth, useClerk } from "@clerk/nextjs";
 import * as Sentry from "@sentry/nextjs";
 import { ArrowUpRight, ShieldAlert, RotateCw, LogOut, Clock } from "lucide-react";
 import { useAuth } from "@/lib/auth";
@@ -11,10 +11,11 @@ import { ApiError } from "@/lib/api/client";
 import Sidebar from "@/components/admin/Sidebar";
 import Topbar from "@/components/admin/Topbar";
 import MobileNav from "@/components/admin/MobileNav";
-import Splash from "@/components/admin/Splash";
 import { useTooLong } from "@/lib/use-too-long";
 import AdminSignals from "@/components/admin/AdminSignals";
 import { useAdminMessagingSocket } from "@/lib/api/messaging";
+import { estAdminConnu, retenirAdmin } from "@/lib/admin-connu";
+import Loading from "./loading";
 
 /**
  * Le site de batch cooking et ses deux espaces connectés — à ne pas confondre
@@ -82,11 +83,12 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tropLong]);
 
-  if (attente && !tropLong) {
-    return <Splash label="Chargement de la console…" />;
-  }
+  const { userId } = useClerkAuth();
+  useEffect(() => {
+    if (userId && role) retenirAdmin(userId, role === "admin");
+  }, [userId, role]);
 
-  if (attente && tropLong) {
+  if (tropLong) {
     return (
       <FullscreenState
         Icon={Clock}
@@ -161,7 +163,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
    * On lui dit où aller, et on ne touche à rien. Changer de compte reste
    * possible, mais c'est son geste, pas le nôtre.
    */
-  if (!isAdmin) {
+  if (!attente && !isAdmin) {
     return (
       <FullscreenState
         Icon={ShieldAlert}
@@ -187,9 +189,17 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     );
   }
 
+  /*
+   * Le cadre (menu, titre) s'affiche tout de suite, avant Clerk et `/me` : il ne
+   * montre aucune donnée, et `proxy.ts` a déjà exigé une session. Le contenu
+   * attend la vérification du rôle, sauf pour un compte déjà vérifié sur ce
+   * navigateur : ses écrans se chargent en même temps que `/me`.
+   */
+  const contenuVisible = isAdmin || (isReady && isAuthenticated && estAdminConnu(userId));
+
   return (
     <AdminSignals>
-      <MessagingRealtime />
+      {isAdmin && <MessagingRealtime />}
       <div className="flex min-h-screen bg-cream">
         <Sidebar />
         <div className="flex min-w-0 flex-1 flex-col">
@@ -198,7 +208,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
               élargissait toute la page : Safari sur iPhone dézoomait alors, et
               le contenu ne tenait plus que la moitié de l'écran. On le coupe. */}
           <main className="flex-1 [overflow-wrap:anywhere] px-4 py-5 pb-28 sm:px-6 lg:px-8 lg:pb-10">
-            {children}
+            {contenuVisible ? children : <Loading />}
           </main>
         </div>
         <MobileNav />
@@ -213,7 +223,7 @@ function MessagingRealtime() {
   return null;
 }
 
-/** État terminal d'erreur (accès non vérifiable) — le chargement passe par `Splash`. */
+/** État terminal d'erreur (accès non vérifiable) — le chargement, lui, garde le cadre. */
 function FullscreenState({
   Icon = ShieldAlert,
   label,

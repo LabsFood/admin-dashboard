@@ -83,11 +83,12 @@ export function useContactMessages(status: ContactStatus | "all") {
 }
 
 /** Le nombre de messages par statut : les onglets, et la pastille du menu. */
-export function useContactCounts() {
+export function useContactCounts({ enabled = true }: { enabled?: boolean } = {}) {
   const apiFetch = useApiFetch();
   return useQuery({
     queryKey: KEYS.counts,
     queryFn: () => apiFetch<ContactCounts>("/admin/contact-messages/counts"),
+    enabled,
     refetchInterval: REFRESH_MS,
   });
 }

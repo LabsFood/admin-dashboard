@@ -3,6 +3,7 @@
 import { useState } from "react";
 import posthog from "posthog-js";
 import { CalendarClock } from "lucide-react";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import InfoPopover from "@/components/ui/InfoPopover";
 import { useToast } from "@/components/ui/Toaster";
 import { adminErrorMessage } from "@/lib/api/errors";
@@ -38,6 +39,8 @@ export default function DeplacerPrestation({ booking: b }: { booking: Booking })
   );
   const [raison, setRaison] = useState<RescheduleReason>("other");
   const [precision, setPrecision] = useState("");
+  /** `passee` : lue au clic, pas au rendu. `null` : rien à confirmer. */
+  const [aConfirmer, setAConfirmer] = useState<{ passee: boolean } | null>(null);
 
   if (b.status !== "pending" && b.status !== "confirmed") return null;
 
@@ -64,9 +67,13 @@ export default function DeplacerPrestation({ booking: b }: { booking: Booking })
       {
         onSuccess: () => {
           posthog.capture("booking_moved_by_admin", { reason: raison });
+          setAConfirmer(null);
           toast.success("Prestation déplacée", "Le client et le batch cooker sont prévenus.");
         },
-        onError: (e) => toast.error("La prestation n'a pas été déplacée", adminErrorMessage(e)),
+        onError: (e) => {
+          setAConfirmer(null);
+          toast.error("La prestation n'a pas été déplacée", adminErrorMessage(e));
+        },
       },
     );
   };
@@ -140,12 +147,34 @@ export default function DeplacerPrestation({ booking: b }: { booking: Booking })
       )}
       <button
         type="button"
-        onClick={deplacer}
+        onClick={() => debut && setAConfirmer({ passee: debut.getTime() <= Date.now() })}
         disabled={!pret || update.isPending}
         className="btn btn-primary btn-sm mt-3 disabled:opacity-55"
       >
-        Déplacer maintenant
+        Déplacer
       </button>
+      {debut && aConfirmer && (
+        <ConfirmDialog
+          open
+          onClose={() => setAConfirmer(null)}
+          onConfirm={deplacer}
+          pending={update.isPending}
+          tone={aConfirmer.passee ? "danger" : "primary"}
+          title={aConfirmer.passee ? "Cette date est déjà passée" : "Déplacer cette prestation ?"}
+          lead={`Nouvelle date : ${debut.toLocaleDateString("fr-FR", {
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+            year: "numeric",
+          })} à ${debut.getHours()} h.`}
+          detail={
+            aConfirmer.passee
+              ? "Ne continuez que pour corriger la date d'une prestation qui a déjà eu lieu. Le client et le batch cooker seront prévenus."
+              : "Le changement s'applique tout de suite. Le client et le batch cooker seront prévenus."
+          }
+          confirmLabel={aConfirmer.passee ? "Déplacer quand même" : "Déplacer maintenant"}
+        />
+      )}
     </section>
   );
 }

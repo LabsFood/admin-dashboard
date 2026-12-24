@@ -45,7 +45,10 @@ export interface BookingIssue {
 const ISSUES = ["admin", "bookings", "issues"] as const;
 
 /** `GET /admin/bookings/issues` — ouverts par défaut, les plus récents d'abord. */
-export function useBookingIssues(state: IssueState = "open") {
+export function useBookingIssues(
+  state: IssueState = "open",
+  { enabled = true }: { enabled?: boolean } = {},
+) {
   const apiFetch = useApiFetch();
   return useQuery({
     queryKey: [...ISSUES, state],
@@ -53,6 +56,7 @@ export function useBookingIssues(state: IssueState = "open") {
       apiFetch<{ data: BookingIssue[]; counts: { open: number } }>(
         `/admin/bookings/issues?state=${state}`,
       ),
+    enabled,
     staleTime: 30_000,
   });
 }

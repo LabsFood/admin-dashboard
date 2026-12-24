@@ -21,7 +21,7 @@ import FilterSelect from "@/components/ui/FilterSelect";
 import InfoPopover from "@/components/ui/InfoPopover";
 import Pagination from "@/components/admin/formules/Pagination";
 import EmptyState from "@/components/ui/EmptyState";
-import { euros, formatDate } from "@/lib/utils";
+import { formatDate } from "@/lib/utils";
 import {
   BOOKING_STATUSES,
   bookingMealNames,
@@ -173,7 +173,7 @@ export default function ReservationsPage() {
         />
         <MiniStat
           label="Montant de la page"
-          value={query.isPending ? "…" : euros(Math.round(sommePage / 100))}
+          value={query.isPending ? "…" : (money(sommePage) ?? "—")}
         />
       </div>
 
@@ -415,7 +415,7 @@ function BookingRow({ booking: b }: { booking: Booking }) {
 
         {b.amountTtc != null && (
           <span className="font-display text-sm font-bold text-navy tabular-nums">
-            {euros(Math.round(b.amountTtc / 100))}
+            {money(b.amountTtc)}
           </span>
         )}
 

@@ -26,7 +26,7 @@ import {
 import Badge from "@/components/ui/Badge";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { useToast } from "@/components/ui/Toaster";
-import { cn, euros, formatDateLong } from "@/lib/utils";
+import { cn, formatDateLong } from "@/lib/utils";
 import { aisleLabel, displayQuantity } from "@/lib/recipe-fields";
 import { useAisles, useAllergens } from "@/lib/api/referentials";
 import {
@@ -209,11 +209,11 @@ export default function ReservationDetailPage({
           {b.amountTtc != null && (
             <div className="flex flex-col items-start lg:items-end">
               <p className="font-display text-3xl font-bold text-terra-soft tabular-nums">
-                {euros(Math.round(b.amountTtc / 100))}
+                {money(b.amountTtc)}
               </p>
               <p className="text-xs text-white/60">
-                payés par le client
-                {paye && b.paidCents !== b.amountTtc ? ` · ${paye} encaissés` : ""}
+                Prix TTC
+                {paye && (b.paidCents === b.amountTtc ? " · encaissé" : ` · ${paye} encaissés`)}
               </p>
             </div>
           )}
@@ -458,7 +458,7 @@ export default function ReservationDetailPage({
                         : "Courses pas encore validées"}
                     </span>
                     {b.groceriesAmountCents != null &&
-                      ` · ticket de ${euros(b.groceriesAmountCents / 100)}`}
+                      ` · ticket de ${money(b.groceriesAmountCents)}`}
                     <InfoPopover label="Que veut dire « courses validées » ?">
                       Le batch cooker confirme que les courses sont faites, avec le total
                       du ticket s’il le souhaite. Ce montant est une information : aucun

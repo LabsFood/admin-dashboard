@@ -1,5 +1,6 @@
 import InfoPopover from "@/components/ui/InfoPopover";
-import { euros, formatDateLong } from "@/lib/utils";
+import { formatDateLong } from "@/lib/utils";
+import { centimes } from "@/lib/api/money";
 import type { BookingRequest } from "@/lib/api/bookings";
 import type {
   BookingContract,
@@ -28,11 +29,11 @@ export function WithdrawalPanel({ withdrawal }: { withdrawal?: BookingWithdrawal
         <div>Envoyée le {formatDateLong(withdrawal.submittedAt)}</div>
         <div>
           Reste dû par le client :{" "}
-          {withdrawal.amountDueCents == null ? "à fixer" : euros(withdrawal.amountDueCents)}
+          {withdrawal.amountDueCents == null ? "à fixer" : centimes(withdrawal.amountDueCents)}
         </div>
         <div className="font-semibold text-navy tabular-nums">
           À rembourser :{" "}
-          {withdrawal.refundCents == null ? "à fixer" : euros(withdrawal.refundCents)} avant le{" "}
+          {withdrawal.refundCents == null ? "à fixer" : centimes(withdrawal.refundCents)} avant le{" "}
           {formatDateLong(deadline)}
         </div>
       </dl>

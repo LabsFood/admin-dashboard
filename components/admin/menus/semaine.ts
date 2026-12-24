@@ -1,4 +1,4 @@
-import type { Meal, MenuWeek } from "@/lib/api/catalog";
+import type { MealRow, MenuWeek } from "@/lib/api/catalog";
 import { ApiError } from "@/lib/api/client";
 import { adminErrorMessage } from "@/lib/api/errors";
 
@@ -12,13 +12,13 @@ export interface WeekDish {
 
 export function weekMeals(
   week: MenuWeek | undefined | null,
-  library: Meal[],
+  library: MealRow[],
 ): WeekDish[] {
   if (!week) return [];
   if (week.meals && week.meals.length > 0) return week.meals;
   return (week.mealIds ?? [])
     .map((id) => library.find((m) => m.id === id))
-    .filter((m): m is Meal => m !== undefined)
+    .filter((m): m is MealRow => m !== undefined)
     .map(({ id, name, imageUrl, country }) => ({
       id,
       name,

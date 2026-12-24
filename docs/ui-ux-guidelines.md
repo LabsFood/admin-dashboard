@@ -108,6 +108,9 @@ Tout écran qui lit des données a ses trois états. Aucun n'est un spinner seul
   `aria-busy`, avec un « Chargement » réservé aux lecteurs d'écran
   (`SkeletonGroup`). Statique en `prefers-reduced-motion`.
 - Au-delà de 12 s, on propose une issue (`lib/use-too-long.ts`).
+- **Ouverture de la console** : le cadre (menu, titre) s'affiche tout de suite, le contenu en
+  squelette, jamais un écran de chargement plein écran. Un appel fait depuis le cadre attend
+  que `/me` ait confirmé le rôle admin (`enabled`).
 - **Routes** : `loading.tsx` et `error.tsx` dans `app/(admin)/`. Un `Suspense`
   n'a jamais `fallback={null}`.
 - **Vide** : [EmptyState.tsx](../components/ui/EmptyState.tsx), avec une
