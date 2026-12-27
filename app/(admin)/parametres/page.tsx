@@ -11,6 +11,7 @@ import {
   RayonsCourses,
 } from "@/components/admin/parametres/ListeReglable";
 import { AlerteConservation, MontantsCourses } from "@/components/admin/parametres/MontantsCourses";
+import { SessionsRegulieres } from "@/components/admin/parametres/SessionsRegulieres";
 
 export default function ParametresPage() {
   const { user } = useAuth();
@@ -183,6 +184,8 @@ export default function ParametresPage() {
       <AlerteConservation />
 
       <MontantsCourses />
+
+      <SessionsRegulieres />
     </div>
   );
 }

@@ -161,6 +161,8 @@ export interface Booking {
    * `null` pour une réservation de l'ancien modèle (« le paiement confirme »).
    */
   request?: BookingRequest | null;
+  /** La série dont fait partie cette session (`weekday` 0 : lundi) ; `null` pour une ponctuelle. */
+  series?: { id: string; everyWeeks: number; weekday: number } | null;
 }
 
 /** Pourquoi on déplace (17/12). */
@@ -274,6 +276,8 @@ export interface BookingsQuery {
   reschedule?: "pending" | "late";
   /** Par date de début ; les plus lointaines d'abord sans rien préciser. */
   order?: "asc" | "desc";
+  /** Les sessions d’une série, ou les ponctuelles (27/12). */
+  series?: "regular" | "single";
   enabled?: boolean;
 }
 
@@ -316,6 +320,7 @@ export function useBookings({ enabled, ...q }: BookingsQuery = {}) {
   if (q.chefId) p.set("chefId", q.chefId);
   if (q.reschedule) p.set("reschedule", q.reschedule);
   if (q.order) p.set("order", q.order);
+  if (q.series) p.set("series", q.series);
   const qs = p.toString();
 
   return useQuery({

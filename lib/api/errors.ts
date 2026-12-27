@@ -138,6 +138,8 @@ const CODE_MESSAGES: Record<string, string> = {
   CODE_ATTEMPTS_BLOCKED: "Trop de codes faux : la saisie est bloquée quelques minutes.",
   BOOKING_PRICE_LOCKED: "Le prix de cette réservation ne change plus : un paiement a commencé.",
   BOOKING_HAS_CODE: "Cette réservation a déjà un code.",
+  SERIES_NOT_FOUND: "Ces sessions régulières sont déjà arrêtées. Rechargez la page.",
+  SERIES_PAUSE_INVALID: "Choisissez une date de reprise à venir, dans les six mois.",
   ACCOUNT_ARCHIVED: "Ce compte est archivé : il est en lecture seule.",
   CHEF_NOT_FOUND: "Ce batch cooker n'existe plus. Rechargez la page.",
 };

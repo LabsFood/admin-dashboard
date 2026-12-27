@@ -12,6 +12,7 @@ import Impots from "@/components/admin/clients/Impots";
 import Paiements from "@/components/admin/clients/Paiements";
 import ProfilCulinaire from "@/components/admin/clients/ProfilCulinaire";
 import Reservations from "@/components/admin/clients/Reservations";
+import SessionsRegulieres from "@/components/admin/clients/SessionsRegulieres";
 import {
   ATraiter,
   AvisLaisses,
@@ -158,6 +159,7 @@ function Fiche({ id, client }: { id: string; client: ClientView }) {
             suivi.isPending && <CarteEnAttente titre="À traiter pour ce client" />
           )}
           <Codes id={id} nom={client.name || client.email} archived={client.archived} />
+          <SessionsRegulieres userId={client.userId} archived={client.archived} />
           <Reservations userId={client.userId} />
           {o ? (
             <>
