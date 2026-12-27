@@ -27,7 +27,7 @@ La console est **branchee sur l'API reelle** (`LF-BackEnd`, NestJS + Clerk + Pos
   qu'une facade d'affichage au-dessus de Clerk + `/me`. Contrat :
   `LF-BackEnd/docs/auth/clerk-integration-contract.md`.
 - **Donnees** : `lib/api/` — `client.ts` (`apiFetch`, Bearer token Clerk, timeout 15 s,
-  `ApiError`), un fichier de hooks TanStack Query par domaine (`bookings`, `quotes`,
+  `ApiError` ; ses phrases sont dans `error-text.ts`, jamais le message anglais de l'API), un fichier de hooks TanStack Query par domaine (`bookings`, `quotes`,
   `messaging`, `catalog`, `admin`, ...), `adapt.ts` pour les vues. Les types de
   `lib/api/types.ts` sont **ecrits a la main** d'apres le Swagger de l'API (pas encore
   de client genere depuis `/openapi.json`).
@@ -36,14 +36,8 @@ La console est **branchee sur l'API reelle** (`LF-BackEnd`, NestJS + Clerk + Pos
   passe pas par ce proxy : via `/lf-api`, la messagerie retombe sur un rafraichissement
   periodique.
 
-**Reste mocke** (`lib/mock/`) :
-
-- `/kossam` et `/kossam/[id]` — retires de la nav, routes encore presentes sur mock.
-- `lib/mock/types.ts` fournit encore quelques types d'affichage (ex. `ClientStatus`)
-  importes par des pages branchees sur l'API.
-
-Pistes restantes : supprimer les pages Kossam et le reste de
-`lib/mock/`, generer les types depuis `/openapi.json` plutot que les maintenir a la main.
+Plus rien n'est mocke. Piste restante : generer les types depuis `/openapi.json` plutot que
+les maintenir a la main.
 
 ## Stack
 

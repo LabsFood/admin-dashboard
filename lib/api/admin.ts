@@ -52,7 +52,7 @@ export function useClients({ activity, search, page, limit, enabled }: ClientsQu
 
   const params = new URLSearchParams();
   if (activity) params.set("activity", activity);
-  const q = search?.trim();
+  const q = search?.trim().slice(0, 80);
   if (q) params.set("search", q);
   if (page != null) params.set("page", String(page));
   if (limit != null) params.set("limit", String(limit));
@@ -131,20 +131,44 @@ export interface ClientInvitation {
   expiresAt: string | null;
 }
 
+export interface UsersQuery {
+  /** Nom ou e-mail. */
+  search?: string;
+  role?: AdminUserRow["role"];
+  /** Sans tri, les plus récents d'abord. */
+  sort?: "name" | "email" | "role";
+  order?: "asc" | "desc";
+  page?: number;
+  limit?: number;
+}
+
 /**
  * `GET /admin/users` — tous les comptes, admins compris, les plus récents
  * d'abord. Seule liste où figurent les admins, qui n'ont ni profil client ni
  * profil batch cooker.
  *
- * ponytail: une seule page de 100 (le maximum de l'API), triée et filtrée côté
- * console ; passer à la pagination serveur quand `meta.hasNextPage` devient vrai.
+ * Recherche, rôle et tri sont faits par l'API sur tous les comptes, pas sur la page.
  */
-export function useUsers() {
+export function useUsers({ search, role, sort, order, page, limit }: UsersQuery = {}) {
   const apiFetch = useApiFetch();
 
+  const params = new URLSearchParams();
+  const q = search?.trim().slice(0, 80);
+  if (q) params.set("search", q);
+  if (role) params.set("role", role);
+  if (sort) {
+    params.set("sort", sort);
+    params.set("order", order ?? "asc");
+  }
+  if (page != null) params.set("page", String(page));
+  if (limit != null) params.set("limit", String(limit));
+  const qs = params.toString();
+
   return useQuery({
-    queryKey: ["users"],
-    queryFn: () => apiFetch<Paginated<AdminUserRow>>("/admin/users?limit=100"),
+    queryKey: ["users", qs],
+    queryFn: () => apiFetch<Paginated<AdminUserRow>>(`/admin/users${qs ? `?${qs}` : ""}`),
+    // Changer de page ou de filtre garde la liste affichée jusqu'à la suivante.
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -458,13 +482,13 @@ export function useSetChefVerification(chefProfileId: string | undefined) {
 
 /** Le refus de l'API, dit à l'admin qui vient de cliquer. */
 export function verificationMessage(error: unknown): string {
-  const e = error as { status?: number; message?: string; body?: unknown } | null;
-  const code = ((e?.body ?? {}) as { code?: string }).code ?? "";
+  const e = error as { status?: number; body?: unknown } | null;
+  const { code = "", message = "" } = (e?.body ?? {}) as { code?: string; message?: string };
   if (e?.status === 409) {
-    if (code === "CHEF_NOT_VERIFIED" || /NOT_VERIFIED/.test(e?.message ?? "")) {
+    if (code === "CHEF_NOT_VERIFIED" || /NOT_VERIFIED/.test(message)) {
       return "Ce batch cooker n'est pas vérifié : approuvez d'abord sa candidature.";
     }
-    if (code === "APPLICATION_NOT_APPROVED" || /NOT_APPROVED/.test(e?.message ?? "")) {
+    if (code === "APPLICATION_NOT_APPROVED" || /NOT_APPROVED/.test(message)) {
       return "La candidature n'est pas approuvée : la vitrine ne peut pas être mise en ligne.";
     }
   }

@@ -46,6 +46,7 @@ import { useToast } from "@/components/ui/Toaster";
 import { adminErrorMessage } from "@/lib/api/errors";
 import { seriesRhythm } from "@/lib/api/series";
 import { useBookingIssues } from "@/lib/api/signalements";
+import { useDebounced } from "@/lib/use-debounced";
 import { Signalements } from "@/components/admin/reservations/Signalements";
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -96,15 +97,6 @@ function useCartesVisibles(ref: React.RefObject<HTMLElement | null>): number {
     return () => obs.disconnect();
   }, [ref]);
   return n;
-}
-
-function useDebounced<T>(value: T, delay: number): T {
-  const [debounced, setDebounced] = useState(value);
-  useEffect(() => {
-    const id = setTimeout(() => setDebounced(value), delay);
-    return () => clearTimeout(id);
-  }, [value, delay]);
-  return debounced;
 }
 
 export default function ReservationsPage() {

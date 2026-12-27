@@ -44,6 +44,7 @@ import {
   type PayoutPeriod,
   type PayoutView,
 } from "@/lib/api/payouts";
+import { useDebounced } from "@/lib/use-debounced";
 import { cn } from "@/lib/utils";
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -174,15 +175,6 @@ export default function VoletVersements({
 }
 
 /* ── La recherche ──────────────────────────────────────────────────────────── */
-
-function useDebounced<T>(value: T, delay: number): T {
-  const [debounced, setDebounced] = useState(value);
-  useEffect(() => {
-    const id = setTimeout(() => setDebounced(value), delay);
-    return () => clearTimeout(id);
-  }, [value, delay]);
-  return debounced;
-}
 
 function ChefSearch({ onPick }: { onPick: (id: string) => void }) {
   const [q, setQ] = useState("");

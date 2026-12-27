@@ -409,7 +409,7 @@ export function messagingErrorText(error: unknown): string {
     case "FILE_TOO_LARGE":
       return "Fichier trop lourd : 10 Mo maximum.";
     case "ATTACHMENTS_UNAVAILABLE":
-      return "Le stockage des pièces jointes n'est pas configuré sur l'API.";
+      return "Les pièces jointes ne sont pas disponibles pour l'instant.";
     case "UPLOAD_NOT_CONFIRMED":
       return "Le fichier n'a pas été reçu. Joignez-le à nouveau.";
     default:
