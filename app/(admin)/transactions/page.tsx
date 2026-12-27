@@ -6,12 +6,14 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Tabs } from "@/components/uistacks/tabs";
 import VoletVersements from "@/components/money/VoletVersements";
 import { usePayoutsSummary } from "@/lib/api/payouts";
+import { usePaymentIncidents } from "@/lib/api/payment-incidents";
 import { useSubscriptionInvoices } from "@/lib/api/subscription-invoices";
 import { VoletCesu } from "@/components/money/transactions/VoletCesu";
 import { VoletCommissions } from "@/components/money/transactions/VoletCommissions";
 import { VoletFacturesBatchCookers } from "@/components/money/transactions/VoletFacturesBatchCookers";
 import { VoletFacturesClients } from "@/components/money/transactions/VoletFacturesClients";
 import { VoletUrssaf } from "@/components/money/transactions/VoletUrssaf";
+import { VoletRemboursements } from "@/components/money/transactions/VoletRemboursements";
 import { VoletCourses } from "@/components/money/transactions/VoletCourses";
 import { VoletAttestations } from "@/components/money/transactions/VoletAttestations";
 
@@ -32,6 +34,7 @@ import { VoletAttestations } from "@/components/money/transactions/VoletAttestat
 type Volet =
   | "cesu"
   | "versements"
+  | "remboursements"
   | "factures"
   | "factures-batch-cookers"
   | "urssaf"
@@ -42,6 +45,7 @@ type Volet =
 const VOLETS: readonly Volet[] = [
   "cesu",
   "versements",
+  "remboursements",
   "factures",
   "factures-batch-cookers",
   "urssaf",
@@ -69,6 +73,7 @@ function Transactions() {
   const chefId = params.get("chef");
   const resume = usePayoutsSummary();
   const aVerser = resume.data?.payableChefs;
+  const aRegulariser = usePaymentIncidents("open").data?.openCount;
   const aTeleverser = useSubscriptionInvoices().data?.missing;
 
   const allerA = (next: Volet, chef: string | null = null) => {
@@ -89,6 +94,7 @@ function Transactions() {
         items={[
           { value: "cesu", label: "CESU" },
           { value: "versements", label: "Versements", count: aVerser || undefined },
+          { value: "remboursements", label: "Remboursements", count: aRegulariser || undefined },
           { value: "factures", label: "Factures clients" },
           {
             value: "factures-batch-cookers",
@@ -106,6 +112,7 @@ function Transactions() {
       {volet === "versements" && (
         <VoletVersements chefId={chefId} onChefChange={(id) => allerA("versements", id)} />
       )}
+      {volet === "remboursements" && <VoletRemboursements />}
       {volet === "commissions" && <VoletCommissions />}
       {volet === "factures" && <VoletFacturesClients />}
       {volet === "factures-batch-cookers" && <VoletFacturesBatchCookers />}

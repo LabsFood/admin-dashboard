@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -14,16 +15,22 @@ import {
 } from "lucide-react";
 import StatCard from "@/components/ui/StatCard";
 import Badge from "@/components/ui/Badge";
+import InfoPopover from "@/components/ui/InfoPopover";
 import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton";
 import { useAuth } from "@/lib/auth";
 import { cn, formatDate, formatDateLong, shownEmail } from "@/lib/utils";
-import { centimes } from "@/lib/api/money";
+import { bps, centimes } from "@/lib/api/money";
 import {
-  BOOKING_ACTIVE,
   bookingStatusText,
   useAdminDashboard,
 } from "@/lib/api/dashboard";
-import { bookingPortions, useBookings } from "@/lib/api/bookings";
+import {
+  bookingPortions,
+  isBookingOpen,
+  openBookings,
+  useBookingCounts,
+  useBookings,
+} from "@/lib/api/bookings";
 import {
   needsChef,
   quoteStatusLabel,
@@ -56,7 +63,14 @@ export default function OverviewPage() {
   const { user } = useAuth();
 
   const figures = useAdminDashboard();
-  const bookings = useBookings();
+  // Depuis ce matin, la plus proche d'abord : assez pour trouver la suivante.
+  const [depuis] = useState(() => {
+    const matin = new Date();
+    matin.setHours(0, 0, 0, 0);
+    return matin.toISOString();
+  });
+  const bookings = useBookings({ from: depuis, order: "asc", limit: 20 });
+  const enCours = openBookings(useBookingCounts().data);
   const quotes = useQuotes();
   const meals = useMeals();
   const candidatures = useChefApplications({ status: "submitted", limit: 1 });
@@ -65,16 +79,12 @@ export default function OverviewPage() {
   const f = figures.data;
 
   /*
-   * Les prestations en cours, la plus proche d'abord.
-   *
-   * On ne compare pas à l'heure courante : un `Date.now()` pendant le rendu
-   * donnerait une réponse qui change d'un rendu à l'autre. Les statuts suffisent
-   * — `pending` à `delivered` veut dire « pas encore de l'histoire ».
+   * La prochaine prestation. L'API trie : la première encore en cours suffit.
+   * Le nombre « en cours » vient des compteurs, pas de cette page de liste.
    */
-  const aVenir = (bookings.data?.data ?? [])
-    .filter((b) => BOOKING_ACTIVE.includes(b.status))
-    .sort((a, b) => (a.startsAt ?? "").localeCompare(b.startsAt ?? ""));
-  const prochaine = aVenir.find((b) => b.startsAt);
+  const prochaine = (bookings.data?.data ?? []).find(
+    (b) => b.startsAt && isBookingOpen(b),
+  );
 
   // Ce que l'équipe doit faire : confier la demande à un batch cooker.
   const aAttribuer = (quotes.data ?? []).filter(needsChef);
@@ -193,9 +203,7 @@ export default function OverviewPage() {
               </>
             ) : (
               <p className="mt-2 text-sm leading-relaxed text-white/60 tabular-nums">
-                {aVenir.length > 0
-                  ? "Des prestations sont en cours, sans date fixée pour l'instant."
-                  : "Aucune prestation à venir dans la base."}
+                Aucune prestation à venir.
               </p>
             )}
           </div>
@@ -203,7 +211,7 @@ export default function OverviewPage() {
       </section>
 
       {/* ── Les totaux ──────────────────────────────────────────────────── */}
-      {figures.isError ? (
+      {figures.isLoadingError ? (
         <section className="card p-6">
           <p className="flex items-start gap-2 text-sm text-danger">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
@@ -225,7 +233,12 @@ export default function OverviewPage() {
           <section className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
             <StatCard
               Icon={Wallet}
-              label="Chiffre d'affaires"
+              label="Encaissé TTC"
+              hint={
+                <InfoPopover label="Que compte ce montant ?">
+                  Argent réellement reçu des clients, remboursements déduits.
+                </InfoPopover>
+              }
               loading={figures.isPending}
               value={
                 f?.revenueTtcCents != null
@@ -233,8 +246,11 @@ export default function OverviewPage() {
                   : "—"
               }
               sub={
-                f?.revenueAfterTaxCents != null
-                  ? `${centimes(f.revenueAfterTaxCents)} après crédit d'impôt`
+                f?.revenueHtCents != null
+                  ? [
+                      `${centimes(f.revenueHtCents)} HT`,
+                      ...f.revenueVat.map((v) => `TVA ${bps(v.rateBps)} ${centimes(v.amountCents)}`),
+                    ].join(" + ")
                   : undefined
               }
               tone="terra"
@@ -244,7 +260,7 @@ export default function OverviewPage() {
               label="Réservations"
               loading={figures.isPending}
               value={f?.sessionsTotal ?? 0}
-              sub={`${aVenir.length} encore en cours`}
+              sub={`${enCours} encore en cours`}
               tone="navy"
             />
             <StatCard

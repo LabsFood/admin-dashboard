@@ -120,7 +120,7 @@ function Demandes() {
       return (b.createdAt ?? "").localeCompare(a.createdAt ?? "");
     });
 
-  if (quotes.isError) {
+  if (quotes.isLoadingError) {
     return (
       <section className="card p-6">
         <p className="flex items-start gap-2 text-sm text-danger">

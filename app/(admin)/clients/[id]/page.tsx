@@ -38,7 +38,7 @@ const COLONNES = "grid grid-cols-1 items-start gap-6 lg:grid-cols-[320px_minmax(
 
 export default function ClientDetailPage() {
   const params = useParams<{ id: string }>();
-  const { data, isPending, isError, error, refetch } = useClient(params.id);
+  const { data, isPending, isLoadingError, error, refetch } = useClient(params.id);
 
   if (isPending) {
     return (
@@ -56,7 +56,7 @@ export default function ClientDetailPage() {
     );
   }
 
-  if (isError || !data) {
+  if (isLoadingError || !data) {
     const notFound = error instanceof ApiError && error.status === 404;
     return (
       <div className="mx-auto max-w-md py-20 text-center">

@@ -79,7 +79,7 @@ export default function Parrainage() {
       >
         {!t ? (
           <div className="px-5 pb-5">
-            {taux.isError ? (
+            {taux.isLoadingError ? (
               <div role="alert" className="space-y-3">
                 <p className="text-[13px] text-danger">{adminErrorMessage(taux.error)}</p>
                 <Button variant="outline" size="sm" onClick={() => taux.refetch()}>

@@ -82,6 +82,8 @@ const CODE_MESSAGES: Record<string, string> = {
     "La plateforme a émis cette facture : elle ne se remplace pas.",
   SUBSCRIPTION_CHARGE_NOT_FOUND:
     "Ce paiement d'abonnement n'existe plus. Rechargez la liste.",
+  NOTHING_TO_RECOVER: "Cette part n'est plus à récupérer. Rechargez la liste.",
+  NO_CREDIT_NOTE_EXPECTED: "Une contestation bancaire ne demande pas d'avoir.",
   INVOICE_NUMBER_TAKEN: "Une autre facture porte déjà ce numéro.",
   UPLOAD_NOT_CONFIRMED: "Le PDF n'est pas arrivé au stockage. Recommencez le dépôt.",
   UNSUPPORTED_MEDIA_TYPE: "Une facture se dépose en PDF.",

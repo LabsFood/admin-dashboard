@@ -108,9 +108,13 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     );
   }
 
+  // Une relecture de `/me` en arrière-plan qui échoue (réseau, 503) ne remplace pas
+  // l'écran : le rôle est connu, et la saisie en cours serait perdue.
+  const sessionPerdue = me.error instanceof ApiError && me.error.status === 401;
+
   // ── Erreur API (401 token rejeté, 503, réseau…) : état terminal, pas de
   //    redirection — sinon boucle avec la page de login. Sortie = se déconnecter.
-  if (me.isError) {
+  if (me.isLoadingError || sessionPerdue) {
     const code = me.error instanceof ApiError ? me.error.status : null;
     const expiree = code === 401;
     const injoignable = code === 0;

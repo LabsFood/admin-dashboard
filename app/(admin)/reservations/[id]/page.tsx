@@ -117,7 +117,7 @@ export default function ReservationDetailPage({
     );
   }
 
-  if (query.isError || !query.data) {
+  if (query.isLoadingError || !query.data) {
     return (
       <section className="card mx-auto max-w-lg p-6 text-center">
         <h2 className="font-display text-lg font-bold text-navy">
@@ -356,7 +356,7 @@ export default function ReservationDetailPage({
               </h3>
               {conservation.isPending ? (
                 <Skeleton className="h-16 rounded-xl" />
-              ) : conservation.isError || !conservation.data ? (
+              ) : conservation.isLoadingError || !conservation.data ? (
                 <p className="text-sm text-ink-soft">Les dates n’ont pas pu être lues.</p>
               ) : (
                 <>

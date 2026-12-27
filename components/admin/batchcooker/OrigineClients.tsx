@@ -53,7 +53,7 @@ export default function OrigineClients({
 
       {clients.isPending ? (
         <Skeleton className="mt-3 h-24 rounded-[10px]" />
-      ) : clients.isError ? (
+      ) : clients.isLoadingError ? (
         <p role="alert" className="mt-3 text-[13px] text-danger">
           {adminErrorMessage(clients.error)}
         </p>

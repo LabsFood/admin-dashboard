@@ -20,7 +20,7 @@ import {
   CommandPaletteProvider,
   type PaletteItem,
 } from "@/components/ui/CommandPalette";
-import { cn, initials } from "@/lib/utils";
+import { cn, formatDateLong, initials } from "@/lib/utils";
 import { NAV_ITEMS } from "@/lib/nav";
 import { countryLabel } from "@/lib/countries";
 import { useMe } from "@/lib/api/me";
@@ -34,6 +34,8 @@ import { useLabsFoodMenus, useMeals } from "@/lib/api/catalog";
 import { useReviewQueue } from "@/lib/api/moderation";
 import { rowToClientView } from "@/lib/api/adapt";
 import { centimes } from "@/lib/api/money";
+import { usePaymentIncidents } from "@/lib/api/payment-incidents";
+import { useDueCancellationCharges } from "@/lib/api/bookings";
 import { usePayoutsSummary } from "@/lib/api/payouts";
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -194,8 +196,8 @@ const TONES: Record<Tone, { Icon: typeof Info; texte: string; fond: string; bord
 };
 
 /**
- * Deux files, et elles suffisent : ce qui attend une décision et ce qui attend
- * une relecture. Le reste de la console se consulte, il ne s'accumule pas.
+ * Ce qui attend une décision ou une relecture, et l'argent qui a une échéance.
+ * Le reste de la console se consulte, il ne s'accumule pas.
  */
 function useAdminAlerts() {
   // `limit: 1` : on ne veut que `meta.total`, pas les lignes.
@@ -205,9 +207,45 @@ function useAdminAlerts() {
   const aRelire = useReviewQueue({ review: "pending", limit: 1 });
   // Les versements dus : la cloche se relit toutes les 5 minutes, sans recharger la page.
   const versements = usePayoutsSummary({ refetchInterval: 5 * 60_000 });
+  // Frais d'annulation suspendus par un motif grave : sans réponse, la carte est débitée.
+  const fraisDus = useDueCancellationCharges({ refetchInterval: 5 * 60_000 });
+  const remboursements = usePaymentIncidents("open", { refetchInterval: 5 * 60_000 });
 
   const alerts = useMemo(() => {
     const out: Alerte[] = [];
+
+    const motifs = (fraisDus.data ?? [])
+      .filter((c) => c.holdUntil)
+      .sort((a, b) => a.holdUntil!.localeCompare(b.holdUntil!));
+    const [premier] = motifs;
+    if (premier) {
+      out.push({
+        id: "fees:held",
+        tone: "urgent",
+        title:
+          motifs.length === 1
+            ? `Motif grave à vérifier · ${premier.booking.reference ?? "réservation"}`
+            : `${motifs.length} motifs graves à vérifier`,
+        detail: `Frais d’annulation suspendus : sans dispense, la carte est débitée le ${formatDateLong(premier.holdUntil!)}${motifs.length > 1 ? " pour le premier" : ""}.`,
+        href: `/reservations/${premier.booking.id}`,
+        cta: "Lire le motif",
+      });
+    }
+
+    const nRembourses = remboursements.data?.openCount ?? 0;
+    if (nRembourses > 0) {
+      out.push({
+        id: "incidents:open",
+        tone: "urgent",
+        title:
+          nRembourses === 1
+            ? "1 remboursement ou contestation à régulariser"
+            : `${nRembourses} remboursements ou contestations à régulariser`,
+        detail: "Une réponse à la banque, un avoir à émettre ou une part de batch cooker à récupérer.",
+        href: "/transactions?volet=remboursements",
+        cta: "Régulariser",
+      });
+    }
 
     const v = versements.data;
     if (v && v.lateChefs > 0) {
@@ -275,7 +313,14 @@ function useAdminAlerts() {
     }
 
     return out;
-  }, [aDecider.data, aCompleter.data, aRelire.data, versements.data]);
+  }, [
+    aDecider.data,
+    aCompleter.data,
+    aRelire.data,
+    versements.data,
+    fraisDus.data,
+    remboursements.data,
+  ]);
 
   return {
     alerts,

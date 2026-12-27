@@ -84,7 +84,7 @@ export default function ChefNetwork() {
     setPage(1);
   };
 
-  if (liste.isError) {
+  if (liste.isLoadingError) {
     return (
       <section className="card p-6">
         <p className="flex items-start gap-2 text-sm text-danger">

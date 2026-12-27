@@ -121,7 +121,7 @@ function ContactInbox() {
         >
           {messages.isPending ? (
             <InboxRowsSkeleton />
-          ) : messages.isError ? (
+          ) : messages.isLoadingError ? (
             <div role="alert" className="p-6 text-center text-sm text-ink-soft">
               Les messages n&apos;ont pas pu être chargés.
               <button

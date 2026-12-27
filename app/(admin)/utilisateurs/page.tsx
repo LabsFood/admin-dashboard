@@ -119,7 +119,7 @@ const ROLE_FILTERS: { id: "all" | Role; label: string }[] = [
 ];
 
 export default function UtilisateursPage() {
-  const { data, isPending, isError, error, refetch } = useUsers();
+  const { data, isPending, isLoadingError, error, refetch } = useUsers();
 
   const [query, setQuery] = useState("");
   const [role, setRole] = useState<"all" | Role>("all");
@@ -265,7 +265,7 @@ export default function UtilisateursPage() {
 
         {isPending ? (
           <SkeletonRows count={4} />
-        ) : isError ? (
+        ) : isLoadingError ? (
           <div className="bg-paper py-10">
             <EmptyState
               Icon={Users}

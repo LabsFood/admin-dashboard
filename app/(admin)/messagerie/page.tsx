@@ -195,7 +195,7 @@ function Messagerie() {
 
           {conversations.isPending ? (
             <InboxRowsSkeleton />
-          ) : conversations.isError ? (
+          ) : conversations.isLoadingError ? (
             <div className="flex flex-1 items-center p-4">
               <EmptyState
                 size="sm"

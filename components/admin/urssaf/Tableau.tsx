@@ -12,7 +12,7 @@ export default function Tableau({
   children,
 }: {
   colonnes: string[];
-  query: { isPending: boolean; isError: boolean; error: unknown; refetch: () => void };
+  query: { isPending: boolean; isLoadingError: boolean; error: unknown; refetch: () => void };
   vide: boolean;
   children: ReactNode;
 }) {
@@ -44,7 +44,7 @@ export default function Tableau({
                   ))}
                 </tr>
               ))
-            : query.isError
+            : query.isLoadingError
               ? plein(
                   <>
                     <p>{adminErrorMessage(query.error)}</p>

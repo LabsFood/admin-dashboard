@@ -109,7 +109,7 @@ function Avis() {
           <Skeleton className="h-44" />
           <Skeleton className="h-44" />
         </SkeletonGroup>
-      ) : reviews.isError ? (
+      ) : reviews.isLoadingError ? (
         <EmptyState
           Icon={MessageSquareQuote}
           title="Les avis n’ont pas pu être chargés"

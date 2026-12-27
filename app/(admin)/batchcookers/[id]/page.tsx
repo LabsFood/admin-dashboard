@@ -76,7 +76,7 @@ export default function BatchCookerPage({
     );
   }
 
-  if (chef.isError || !chef.data) {
+  if (chef.isLoadingError || !chef.data) {
     return (
       <section className="card mx-auto max-w-lg p-6 text-center">
         <p className="font-display text-lg font-bold text-navy">Fiche introuvable</p>

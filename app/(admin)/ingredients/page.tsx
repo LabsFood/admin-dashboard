@@ -232,7 +232,7 @@ export default function IngredientsPage() {
           <SkeletonGroup>
             <Skeleton className="h-40 rounded-xl" />
           </SkeletonGroup>
-        ) : liste.isError ? (
+        ) : liste.isLoadingError ? (
           <p role="alert" className="flex items-start gap-1.5 text-[13px] text-danger">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
             {adminErrorMessage(liste.error)}

@@ -38,7 +38,7 @@ export default function Codes({
   const c = codes.data;
 
   if (!c)
-    return codes.isError ? (
+    return codes.isLoadingError ? (
       // Un compte archivé ne prend plus de code : rien à montrer.
       archived ? null : (
         <Carte titre={TITRE}>

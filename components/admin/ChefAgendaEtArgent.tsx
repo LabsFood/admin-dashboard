@@ -132,7 +132,7 @@ export default function ChefAgendaEtArgent({
             Aucune formule active : sans elle, aucun créneau ne peut être
             proposé — et personne ne peut le réserver en ligne.
           </p>
-        ) : creneaux.isError ? (
+        ) : creneaux.isLoadingError ? (
           <p className="mt-3 text-[13px] text-ink-mid">
             Ses créneaux n&apos;ont pas pu être chargés.
           </p>

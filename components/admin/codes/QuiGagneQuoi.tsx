@@ -43,7 +43,7 @@ export default function QuiGagneQuoi({
       </h3>
       {value === null ? (
         <p className="text-[13px] text-ink-mid">Indiquez la réduction pour voir l’estimation.</p>
-      ) : gains.isError && !g ? (
+      ) : gains.isLoadingError && !g ? (
         <p role="alert" className="text-[13px] text-danger">
           {adminErrorMessage(gains.error)}
         </p>

@@ -146,7 +146,7 @@ export default function ReservationsPage() {
     .filter(Boolean)
     .join(" · ") || "Réservations";
 
-  if (query.isError) {
+  if (query.isLoadingError) {
     return (
       <section className="card p-6">
         <p className="flex items-start gap-2 text-sm text-danger">
@@ -481,7 +481,7 @@ function SupplementsCard() {
             <p className="text-sm font-semibold text-navy">
               Suppléments de réservation
             </p>
-            {reglages.isError ? (
+            {reglages.isLoadingError ? (
               <p className="text-[12px] text-danger">
                 {adminErrorMessage(reglages.error)}
               </p>

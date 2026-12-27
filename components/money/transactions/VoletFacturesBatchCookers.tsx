@@ -44,7 +44,7 @@ export function VoletFacturesBatchCookers() {
   const [etat, setEtat] = useState<Etat>("toutes");
   const [recherche, setRecherche] = useState("");
   const [aDeposer, setADeposer] = useState<SubscriptionInvoiceItem | null>(null);
-  const { data, isPending, isError, error, refetch } = useSubscriptionInvoices(demande);
+  const { data, isPending, isLoadingError, error, refetch } = useSubscriptionInvoices(demande);
   const { mutate: ouvrir, isPending: ouverture, variables: ouverte } = useOpenSubscriptionInvoice();
 
   const items = data?.items ?? AUCUNE;
@@ -253,7 +253,7 @@ export function VoletFacturesBatchCookers() {
           loading={isPending}
           rowCount={4}
           error={
-            isError
+            isLoadingError
               ? { message: adminErrorMessage(error), onRetry: () => void refetch() }
               : undefined
           }

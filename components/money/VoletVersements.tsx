@@ -268,7 +268,7 @@ function ChefSearch({ onPick }: { onPick: (id: string) => void }) {
                 <Skeleton key={i} className="h-10 rounded-sm" />
               ))}
             </SkeletonGroup>
-          ) : hits.isError ? (
+          ) : hits.isLoadingError ? (
             <p className="px-3 py-3 text-sm text-danger">{adminErrorMessage(hits.error)}</p>
           ) : list.length === 0 ? (
             <p className="px-3 py-3 text-sm text-ink-soft">
@@ -431,7 +431,7 @@ function FicheVersements({
           <Skeleton className="h-4 w-80" />
           <Skeleton className="h-40 w-full" />
         </SkeletonGroup>
-      ) : fiche.isError ? (
+      ) : fiche.isLoadingError ? (
         <div className="py-8 text-center">
           <p className="font-display text-base font-bold text-navy">Fiche indisponible</p>
           <p className="mt-1 text-sm text-ink-soft">{adminErrorMessage(fiche.error)}</p>

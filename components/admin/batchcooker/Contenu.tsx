@@ -36,7 +36,7 @@ export function Contenu({
   const items: ReviewItem[] = q.data ?? [];
   const mot = genre === "dish" ? "plat" : "menu";
 
-  if (q.isError) {
+  if (q.isLoadingError) {
     return (
       <section className="card p-6">
         <p className="flex items-start gap-2 text-sm text-danger">
@@ -149,7 +149,7 @@ export function Vitrine({ chefProfileId }: { chefProfileId: string }) {
     );
   }
 
-  if (q.isError) {
+  if (q.isLoadingError) {
     return (
       <section className="card p-5">
         <p className="text-sm leading-relaxed text-ink-mid">
@@ -231,7 +231,7 @@ export function Prestations({ chefProfileId }: { chefProfileId: string }) {
     );
   }
 
-  if (q.isError) {
+  if (q.isLoadingError) {
     return (
       <section className="card p-5">
         <p className="flex items-start gap-2 text-sm text-danger">

@@ -88,7 +88,7 @@ export default function ChefFormules({
             </div>
           ))}
         </SkeletonGroup>
-      ) : query.isError ? (
+      ) : query.isLoadingError ? (
         <div className="card p-5">
           <p className="flex items-start gap-2 text-sm text-danger">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />

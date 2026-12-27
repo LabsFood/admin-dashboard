@@ -77,7 +77,7 @@ export function FraisCesu() {
 
       {reglage.isPending ? (
         <Skeleton className="h-16 rounded-xl" />
-      ) : reglage.isError ? (
+      ) : reglage.isLoadingError ? (
         <p role="alert" className="flex items-start gap-1.5 text-[12px] text-danger">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
           {adminErrorMessage(reglage.error)}
