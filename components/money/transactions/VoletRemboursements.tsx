@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { ReceiptText } from "lucide-react";
 import Badge, { type BadgeTone } from "@/components/ui/Badge";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import InfoPopover from "@/components/ui/InfoPopover";
 import { useToast } from "@/components/ui/Toaster";
 import { Pages, usePages } from "@/components/admin/clients/Carte";
@@ -11,6 +12,7 @@ import { adminErrorMessage } from "@/lib/api/errors";
 import { centimes } from "@/lib/api/money";
 import {
   aRegulariser,
+  useNameFault,
   usePaymentIncidents,
   useUpdatePaymentIncident,
   type PaymentIncident,
@@ -30,9 +32,11 @@ const NATURE: Record<PaymentIncident["kind"], string> = {
 function etat(i: PaymentIncident): { label: string; tone: BadgeTone } {
   if (i.kind === "dispute") {
     if (i.status === "open") return { label: "Contestée", tone: "danger" };
-    return i.status === "won"
-      ? { label: "Gagnée", tone: "success" }
-      : { label: "Perdue", tone: "neutral" };
+    if (i.status === "won") return { label: "Gagnée", tone: "success" };
+    if (i.faultDue) return { label: "À trancher", tone: "warning" };
+    // Un abonnement : personne d'autre que Lab’s Food ne peut la supporter.
+    if (!i.fault) return { label: "Perdue", tone: "neutral" };
+    if (!aRegulariser(i)) return { label: "Tranchée", tone: "success" };
   }
   return aRegulariser(i)
     ? { label: "À régulariser", tone: "warning" }
@@ -41,11 +45,16 @@ function etat(i: PaymentIncident): { label: string; tone: BadgeTone } {
 
 /** Ce que devient la part du batch cooker, en une phrase. */
 function part(i: PaymentIncident): string {
-  if (i.kind === "dispute") {
-    return i.status === "open"
-      ? "Répondez dans Stripe avant la date limite. Rien n’est retiré au batch cooker."
-      : "Rien n’a été retiré au batch cooker.";
+  if (i.kind === "dispute" && i.fault !== "chef") {
+    if (i.status === "open")
+      return "Répondez dans Stripe avant la date limite. Rien n’est retiré au batch cooker.";
+    if (i.faultDue) return "Lab’s Food a avancé la somme. Qui la supporte ?";
+    return `${i.fault ? "Supportée par Lab’s Food. " : ""}Rien n’a été retiré au batch cooker.`;
   }
+  return `${i.fault ? "Supportée par le batch cooker. " : ""}${reprise(i)}`;
+}
+
+function reprise(i: PaymentIncident): string {
   if (i.chefShareCents === 0) return "Aucune part du batch cooker à reprendre.";
   const montant = `Part du batch cooker : ${centimes(i.chefShareCents)}`;
   if (i.recoveryStatus === "pending") return `${montant}, à récupérer (déjà versée).`;
@@ -67,7 +76,7 @@ export function VoletRemboursements() {
       <p className="flex items-center gap-1 text-xs text-ink-mid">
         Un remboursement réduit la part du batch cooker dans la même proportion.
         <InfoPopover label="Que faut-il régulariser ?">
-          Un avoir à émettre pour le client, ou une part déjà versée au batch cooker que Stripe n’a
+          Une contestation perdue à trancher, un avoir à émettre pour le client, ou une part déjà versée au batch cooker que Stripe n’a
           pas pu reprendre.
         </InfoPopover>
       </p>
@@ -145,6 +154,7 @@ function LigneRemboursement({ incident: i }: { incident: PaymentIncident }) {
           <p className="mt-0.5 text-xs text-ink-soft">
             {NATURE[i.kind]} du {dateMoyenne(i.createdAt)}
             {i.status === "open" && " · en cours chez la banque"}
+            {i.kind === "dispute" && i.status === "lost" && " · perdue"}
             {i.creditNoteNumber && ` · avoir ${i.creditNoteNumber}`}
           </p>
           <p className="mt-1 text-xs text-ink-mid">{part(i)}</p>
@@ -206,7 +216,8 @@ function LigneRemboursement({ incident: i }: { incident: PaymentIncident }) {
           )}
         </form>
       ) : (
-        <div className="mt-3 flex flex-wrap gap-2 empty:hidden">
+        <div className="mt-3 flex flex-wrap items-center gap-2 empty:hidden">
+          {i.faultDue && <QuiSupporte incident={i} />}
           {i.creditNoteDue && (
             <button
               type="button"
@@ -233,5 +244,73 @@ function LigneRemboursement({ incident: i }: { incident: PaymentIncident }) {
         </div>
       )}
     </li>
+  );
+}
+
+/** Une contestation perdue : l'équipe dit qui la supporte, une seule fois. */
+function QuiSupporte({ incident: i }: { incident: PaymentIncident }) {
+  const toast = useToast();
+  const trancher = useNameFault();
+  const [confirme, setConfirme] = useState(false);
+  const nom = i.chef.name ?? "ce batch cooker";
+  const erreur = trancher.error ? adminErrorMessage(trancher.error) : null;
+
+  const choisir = (fault: "chef" | "platform") =>
+    trancher.mutate(
+      { id: i.id, fault },
+      {
+        onSuccess: (tranche) => {
+          setConfirme(false);
+          toast.success(
+            fault === "platform"
+              ? "Lab’s Food supporte cette contestation."
+              : tranche.recoveryStatus === "pending"
+                ? "C’est noté. Sa part reste à récupérer."
+                : "Sa part est reprise.",
+          );
+        },
+      },
+    );
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => choisir("platform")}
+        disabled={trancher.isPending}
+        className="btn btn-navy btn-sm min-h-10"
+      >
+        Lab’s Food
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          trancher.reset();
+          setConfirme(true);
+        }}
+        disabled={trancher.isPending}
+        className="btn btn-outline btn-sm min-h-10"
+      >
+        Le batch cooker
+      </button>
+      <InfoPopover label="Qui doit la supporter ?">
+        Le batch cooker seulement s’il est en faute : sa part de la somme lui est alors reprise.
+      </InfoPopover>
+      {erreur && !confirme && (
+        <p role="alert" className="w-full text-xs text-danger">
+          {erreur}
+        </p>
+      )}
+      <ConfirmDialog
+        open={confirme}
+        onClose={() => setConfirme(false)}
+        onConfirm={() => choisir("chef")}
+        title={`Reprendre la part de ${nom} ?`}
+        lead="Sa part de cette session est retirée de son versement, ou reprise s’il a déjà été payé. Il est prévenu. Ce choix ne se change plus."
+        confirmLabel="Reprendre sa part"
+        pending={trancher.isPending}
+        error={erreur}
+      />
+    </>
   );
 }

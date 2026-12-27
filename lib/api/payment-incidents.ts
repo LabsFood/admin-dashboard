@@ -25,6 +25,10 @@ export interface PaymentIncident {
   amountVatCents: number | null;
   /** Une contestation : `open`, `won` ou `lost`. Le reste est `closed`. */
   status: "open" | "won" | "lost" | "closed";
+  /** Qui supporte une contestation perdue. `null` : pas encore tranché. */
+  fault: "chef" | "platform" | null;
+  /** Une contestation perdue que l'équipe doit trancher. */
+  faultDue: boolean;
   chefShareCents: number;
   recoveryStatus: "none" | "recovered" | "pending";
   recoveryReference: string | null;
@@ -41,9 +45,9 @@ export interface PaymentIncidents {
   items: PaymentIncident[];
 }
 
-/** Ce qui attend encore l'équipe : une réponse, un avoir ou une part à récupérer. */
+/** Ce qui attend encore l'équipe : une réponse, un choix, un avoir ou une part à récupérer. */
 export const aRegulariser = (i: PaymentIncident) =>
-  i.status === "open" || i.creditNoteDue || i.recoveryStatus === "pending";
+  i.status === "open" || i.faultDue || i.creditNoteDue || i.recoveryStatus === "pending";
 
 /** `GET /admin/payment-incidents` — les 200 plus récents. */
 export function usePaymentIncidents(
@@ -71,6 +75,20 @@ export function useUpdatePaymentIncident() {
       creditNoteNumber?: string;
       recoveryReference?: string;
     }) => apiFetch<PaymentIncident>(`/admin/payment-incidents/${id}`, { method: "PATCH", body }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: CLE }),
+  });
+}
+
+/** `POST /admin/payment-incidents/{id}/fault` — qui supporte une contestation perdue. */
+export function useNameFault() {
+  const apiFetch = useApiFetch();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, fault }: { id: string; fault: "chef" | "platform" }) =>
+      apiFetch<PaymentIncident>(`/admin/payment-incidents/${id}/fault`, {
+        method: "POST",
+        body: { fault },
+      }),
     onSuccess: () => qc.invalidateQueries({ queryKey: CLE }),
   });
 }
