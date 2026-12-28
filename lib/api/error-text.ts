@@ -175,6 +175,18 @@ const CODE_MESSAGES: Record<string, string> = {
   URSSAF_UNAVAILABLE: "L'URSSAF ne répond pas pour l'instant. Réessayez plus tard.",
   URSSAF_UNREACHABLE: "L'URSSAF ne répond pas pour l'instant. Réessayez plus tard.",
   URSSAF_API_OFF: "La connexion à l'URSSAF est désactivée sur ce serveur.",
+  ADDRESS_CITY_MISMATCH: "La commune ne correspond pas au code postal.",
+  ADDRESS_OUTSIDE_FRANCE: "L'avance immédiate demande une adresse en France.",
+  URSSAF_NOT_REGISTERED: "Ce client n'est pas encore inscrit à l'URSSAF.",
+  URSSAF_ALREADY_REGISTERED:
+    "L'URSSAF a déjà reçu ce formulaire : le client doit la contacter pour le changer.",
+  URSSAF_REGISTRATION_REFUSED:
+    "L'URSSAF a refusé l'inscription. Le motif est dans la liste des clients.",
+  URSSAF_DOSSIER_CHANGED:
+    "Le formulaire a changé depuis son ouverture. Fermez-le puis rouvrez-le.",
+  URSSAF_AGREEMENT_REQUIRED: "Cette modification demande l'accord du client.",
+  URSSAF_ALREADY_ASKED: "Ce client a déjà été relancé il y a moins d'une heure.",
+  URSSAF_NOTHING_TO_ASK: "Le client n'a rien à faire pour l'instant. Rechargez la liste.",
   URSSAF_REQUEST_NOT_FOUND: "Cette demande n'existe plus. Rechargez la page.",
   URSSAF_NOT_SETTLED: "L'URSSAF n'a pas encore payé cette demande.",
   URSSAF_DOSSIER_INVALID: "Le dossier URSSAF du client contient une erreur : demandez-lui de le corriger.",

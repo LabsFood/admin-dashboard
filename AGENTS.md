@@ -78,6 +78,7 @@ composants. Les morceaux d'un ecran vivent dans un dossier a son nom :
 | Codes promo, parrainage et cartes cadeaux (`/codes`) | `components/admin/codes/` ; carte de la fiche client : `components/admin/clients/Codes.tsx` ; `lib/api/codes.ts`, rien n'est calcule a l'ecran |
 | Sessions régulières | `components/admin/clients/SessionsRegulieres.tsx`, `components/admin/parametres/SessionsRegulieres.tsx` ; `lib/api/series.ts` |
 | Transactions | `components/money/transactions/` ; factures d'abonnement des batch cookers : `VoletFacturesBatchCookers.tsx`, `lib/api/subscription-invoices.ts` ; remboursements et contestations : `VoletRemboursements.tsx`, `lib/api/payment-incidents.ts` |
+| URSSAF (clients et leurs actions, demandes, journal) | `components/admin/urssaf/` ; `lib/api/urssaf.ts` ; correction du formulaire : `CorrectionFormulaire.tsx`, règles dans `correction.ts`, l'API a le dernier mot |
 | Messagerie | `components/admin/messagerie/` |
 | Fiche réservation (plats) | `components/admin/reservations/` |
 | Protection (mode attaque, comptes bloqués) | `components/admin/protection/` ; le bandeau est dans `app/(admin)/layout.tsx` |

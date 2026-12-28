@@ -391,6 +391,23 @@ export interface components {
             earlyExecution?: boolean;
             version: string;
         };
+        CorrectUrssafDossierDto: {
+            address: components["schemas"]["UrssafDossierAddressDto"];
+            basedOn: string;
+            birthCommuneCode?: unknown;
+            birthCommuneName?: unknown;
+            birthCountryCode: string;
+            birthDate: string;
+            birthDepartmentCode?: unknown;
+            birthName: string;
+            /** @enum {string} */
+            civility: "M" | "F";
+            clientAgreed?: boolean;
+            email: string;
+            firstNames: string;
+            mobilePhone: string;
+            usageName?: unknown;
+        };
         CreateAttachmentUploadDto: {
             /** @enum {string} */
             mimeType: "application/pdf" | "image/jpeg" | "image/png" | "image/webp";
@@ -3075,11 +3092,13 @@ export interface components {
                         active: number;
                         all: number;
                         blocked: number;
+                        form_missing: number;
                         pending: number;
                         registration_failed: number;
                         to_register: number;
                     };
                     items: {
+                        askedAt: unknown;
                         dossierFilledAt: string;
                         lastCall: {
                             at: string;
@@ -3106,6 +3125,7 @@ export interface components {
                             registered: boolean;
                             registeredAt: unknown;
                         };
+                        registrationRequestedAt: unknown;
                         state: string;
                         transmission: unknown;
                         userId: string;
@@ -3113,6 +3133,24 @@ export interface components {
                     page: number;
                     pageSize: number;
                     total: number;
+                };
+            };
+            "GET /admin/urssaf/clients/{userId}/check": {
+                reponse: {
+                    corrections: {
+                        at: string;
+                        by: string;
+                        clientAgreed: boolean;
+                        fields: string[];
+                    }[];
+                    filled: boolean;
+                    filledAt: string;
+                    ibanLast4: string;
+                    problems: {
+                        code: string;
+                        field: string;
+                    }[];
+                    registered: boolean;
                 };
             };
             "GET /admin/urssaf/clients/{userId}/dossier": {
@@ -5544,6 +5582,22 @@ export interface components {
                     transmittedAt: string;
                 };
             };
+            "POST /admin/urssaf/clients/{userId}/ask": {
+                reponse: {
+                    emailed: boolean;
+                    what: string;
+                };
+            };
+            "POST /admin/urssaf/clients/{userId}/refresh": {
+                reponse: {
+                    state: string;
+                };
+            };
+            "POST /admin/urssaf/clients/{userId}/register": {
+                reponse: {
+                    state: string;
+                };
+            };
             "POST /admin/urssaf/refresh": {
                 reponse: {
                     links: {
@@ -6000,6 +6054,13 @@ export interface components {
                     replaced: boolean;
                 };
             };
+            "PUT /admin/urssaf/clients/{userId}/dossier": {
+                corps: components["schemas"]["CorrectUrssafDossierDto"];
+                reponse: {
+                    fields: string[];
+                    formOnly: boolean;
+                };
+            };
             "PUT /chef-missions/{id}/dishes/{dishId}/eat-before": {
                 corps: components["schemas"]["PutEatBeforeDto"];
             };
@@ -6292,6 +6353,13 @@ export interface components {
             priceCents?: number;
             shoppingFeeCents?: number;
             shoppingIncluded?: boolean;
+        };
+        UrssafDossierAddressDto: {
+            city: string;
+            countryCode: string;
+            line1: string;
+            line2?: unknown;
+            postalCode: string;
         };
         UrssafRepriseDto: {
             reason: string;

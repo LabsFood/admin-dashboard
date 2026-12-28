@@ -4,12 +4,37 @@ import { jourParis } from "@/lib/time";
 
 /* Libellés et formats de la page URSSAF. Les codes viennent de l'API. */
 
-export const ETAT_CLIENT: Record<EtatClient, { label: string; tone: BadgeTone }> = {
-  to_register: { label: "À inscrire", tone: "neutral" },
-  registration_failed: { label: "Échec d'inscription", tone: "danger" },
-  pending: { label: "Acceptation attendue", tone: "warning" },
-  active: { label: "Autorisé", tone: "success" },
-  blocked: { label: "Bloqué", tone: "danger" },
+export const ETAT_CLIENT: Record<EtatClient, { label: string; tone: BadgeTone; info: string }> = {
+  form_missing: {
+    label: "Formulaire à remplir",
+    tone: "neutral",
+    info: "Le client n'a pas encore rempli son formulaire : l'inscription est impossible sans lui.",
+  },
+  to_register: {
+    label: "À inscrire",
+    tone: "info",
+    info: "Son formulaire est rempli : vous pouvez lancer son inscription.",
+  },
+  registration_failed: {
+    label: "Échec d'inscription",
+    tone: "danger",
+    info: "L'URSSAF a refusé ou n'a pas répondu : le motif est affiché dessous.",
+  },
+  pending: {
+    label: "Acceptation attendue",
+    tone: "warning",
+    info: "Le client doit valider l'e-mail que l'URSSAF lui a envoyé.",
+  },
+  active: {
+    label: "Inscrit",
+    tone: "success",
+    info: "Le client a accepté : ses sessions peuvent se régler en avance immédiate.",
+  },
+  blocked: {
+    label: "Bloqué",
+    tone: "danger",
+    info: "L'URSSAF n'accepte plus de demande pour ce client.",
+  },
 };
 
 export const ETAT_DEMANDE: Record<EtatDemande, { label: string; tone: BadgeTone }> = {

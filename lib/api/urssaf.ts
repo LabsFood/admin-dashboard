@@ -2,14 +2,15 @@
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useApiFetch } from "./client";
+import type { UrssafDossier } from "./money";
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Suivi URSSAF (`/admin/urssaf/*`, LF-BackEnd).
 
-   Lecture seule : où en est chaque client (inscription 010, autorisation 020),
-   chaque demande de paiement (envoi 050, suivi 070) et chaque appel fait à
-   l'URSSAF. Les corrections restent dans Transactions › Avance immédiate.
-   Aucun corps de requête ni champ du dossier n'arrive jusqu'ici.
+   Où en est chaque client (inscription 010, autorisation 020), chaque demande de
+   paiement (envoi 050, suivi 070) et chaque appel fait à l'URSSAF. Les actions
+   sur un client (inscrire, relire, relancer, corriger son formulaire) sont ici ;
+   celles sur une demande restent dans Transactions › Avance immédiate.
    ───────────────────────────────────────────────────────────────────────────── */
 
 const CLE = ["admin", "urssaf"] as const;
@@ -41,13 +42,20 @@ export interface UrssafOverview {
   failedCallsLast24h: number;
 }
 
-export type EtatClient = "to_register" | "registration_failed" | "pending" | "active" | "blocked";
+export type EtatClient =
+  | "form_missing"
+  | "to_register"
+  | "registration_failed"
+  | "pending"
+  | "active"
+  | "blocked";
 
 export interface UrssafClient {
   userId: string;
   name: string | null;
   state: EtatClient;
-  dossierFilledAt: string;
+  /** Nul tant que le client n'a pas rempli son formulaire. */
+  dossierFilledAt: string | null;
   registration: {
     registered: boolean;
     registeredAt: string | null;
@@ -57,6 +65,10 @@ export interface UrssafClient {
   transmission: { state: string | null; code: string | null; checkedAt: string } | null;
   links: { active: number; pending: number; refused: number };
   lastCall: DernierAppel | null;
+  /** La dernière relance envoyée par l'équipe. */
+  askedAt: string | null;
+  /** Une inscription lancée ici, que l'URSSAF n'a pas encore reçue. */
+  registrationRequestedAt: string | null;
 }
 
 export type EtatDemande =
@@ -148,7 +160,7 @@ export function useUrssafClients(p: { state?: EtatClient; q?: string; page: numb
     queryKey: [...CLE, "clients", p],
     queryFn: () =>
       apiFetch<Page<UrssafClient, Record<EtatClient | "all", number>>>(
-        `/admin/urssaf/clients${query(p)}`,
+        `/admin/urssaf/clients${query({ ...p, withMissing: "true" })}`,
       ),
     placeholderData: keepPreviousData,
   });
@@ -205,3 +217,85 @@ export function useRelireUrssaf() {
     onSettled: () => qc.invalidateQueries({ queryKey: CLE }),
   });
 }
+
+/* ── Les actions sur un client ─────────────────────────────────────────────── */
+
+export interface Correction {
+  at: string;
+  by: string | null;
+  fields: string[];
+  clientAgreed: boolean;
+}
+
+export interface Verification {
+  filled: boolean;
+  filledAt: string | null;
+  ibanLast4: string | null;
+  registered: boolean;
+  problems: { field: string; code: string }[];
+  corrections: Correction[];
+}
+
+const client = (userId: string) => `/admin/urssaf/clients/${userId}`;
+
+/** Le formulaire passerait-il à l'URSSAF ? Relu à chaque ouverture. */
+export function useVerification(userId: string | null) {
+  const apiFetch = useApiFetch();
+  return useQuery({
+    queryKey: [...CLE, "verification", userId],
+    queryFn: () => apiFetch<Verification>(`${client(userId!)}/check`),
+    enabled: !!userId,
+    staleTime: 0,
+    gcTime: 0,
+    retry: false,
+  });
+}
+
+/** Les listes et le journal changent après chaque action, même refusée. */
+function useAction<V, R>(envoi: (apiFetch: ReturnType<typeof useApiFetch>, v: V) => Promise<R>) {
+  const apiFetch = useApiFetch();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: V) => envoi(apiFetch, v),
+    onSettled: () => qc.invalidateQueries({ queryKey: CLE }),
+  });
+}
+
+export const useInscrireClient = () =>
+  useAction((apiFetch, userId: string) =>
+    apiFetch<{ state: EtatClient }>(`${client(userId)}/register`, {
+      method: "POST",
+      timeoutMs: 60_000,
+    }),
+  );
+
+export const useRelireClient = () =>
+  useAction((apiFetch, userId: string) =>
+    apiFetch<{ state: EtatClient }>(`${client(userId)}/refresh`, {
+      method: "POST",
+      timeoutMs: 60_000,
+    }),
+  );
+
+export const useRelancerClient = () =>
+  useAction((apiFetch, userId: string) =>
+    apiFetch<{ what: "form" | "correction" | "acceptance"; emailed: boolean }>(
+      `${client(userId)}/ask`,
+      { method: "POST" },
+    ),
+  );
+
+/** Le formulaire sans le compte bancaire, que seul le client change. */
+export type FormulaireCorrigeable = Omit<UrssafDossier, "iban" | "bic" | "accountHolder">;
+
+export const useCorrigerFormulaire = () =>
+  useAction(
+    (
+      apiFetch,
+      v: { userId: string; form: FormulaireCorrigeable; clientAgreed: boolean; basedOn: string },
+    ) =>
+      apiFetch<{ fields: string[]; formOnly: boolean }>(`${client(v.userId)}/dossier`, {
+        method: "PUT",
+        body: { ...v.form, clientAgreed: v.clientAgreed, basedOn: v.basedOn },
+      }),
+  );

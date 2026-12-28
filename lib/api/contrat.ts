@@ -181,6 +181,7 @@ export type Contrat = Verifies<{
   DernierAppel: Lus<urssaf.DernierAppel, Reponse<"GET /admin/urssaf/clients">["items"][number]["lastCall"]>;
   UrssafOverview: Lus<urssaf.UrssafOverview, Reponse<"GET /admin/urssaf/overview">>;
   UrssafClient: Lus<urssaf.UrssafClient, Reponse<"GET /admin/urssaf/clients">["items"][number]>;
+  Verification: Lus<urssaf.Verification, Reponse<"GET /admin/urssaf/clients/{userId}/check">>;
   UrssafDemande: Lus<urssaf.UrssafDemande, Reponse<"GET /admin/urssaf/requests">["items"][number]>;
   UrssafAppel: Lus<urssaf.UrssafAppel, Reponse<"GET /admin/urssaf/requests/{paymentId}">["calls"][number]>;
   Evenement: Lus<urssaf.Evenement, Reponse<"GET /admin/urssaf/requests/{paymentId}">["history"][number]>;

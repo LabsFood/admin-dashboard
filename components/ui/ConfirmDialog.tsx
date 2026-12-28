@@ -37,6 +37,7 @@ export default function ConfirmDialog({
   children,
   size = "md",
   confirmDisabled = false,
+  secondaire,
 }: {
   open: boolean;
   onClose: () => void;
@@ -59,6 +60,8 @@ export default function ConfirmDialog({
   size?: "md" | "lg";
   /** Tant que ce qui est saisi n'est pas valable. */
   confirmDisabled?: boolean;
+  /** Une autre issue que confirmer ou annuler : un bouton entre les deux. */
+  secondaire?: ReactNode;
 }) {
   const suppression = points !== undefined;
   const action = useRef<HTMLButtonElement>(null);
@@ -154,6 +157,7 @@ export default function ConfirmDialog({
             {pending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
             {confirmLabel}
           </button>
+          {secondaire}
           <button
             ref={annuler}
             type="button"
