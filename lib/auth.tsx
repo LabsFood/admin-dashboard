@@ -2,6 +2,8 @@
 
 import { useUser, useClerk } from "@clerk/nextjs";
 import { useMe } from "./api/me";
+import { useApiFetch } from "@/lib/api/client";
+import { retirerCetAppareil } from "@/lib/notifications/appareil";
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Identité admin adossée à Clerk.
@@ -49,6 +51,7 @@ export function useAuth(): AuthState {
   const { isLoaded, isSignedIn, user } = useUser();
   const clerk = useClerk();
   const me = useMe();
+  const apiFetch = useApiFetch();
 
   const email = user?.primaryEmailAddress?.emailAddress ?? "";
 
@@ -64,7 +67,13 @@ export function useAuth(): AuthState {
     user: mapped,
     isAuthenticated: !!isSignedIn,
     isReady: isLoaded,
-    signOut: () => clerk.signOut({ redirectUrl: "/login" }),
+    signOut: () => {
+      // Avant la déconnexion, tant que l'API nous reconnaît ; deux secondes au plus.
+      void Promise.race([
+        retirerCetAppareil(apiFetch).catch(() => undefined),
+        new Promise((fin) => setTimeout(fin, 2000)),
+      ]).then(() => clerk.signOut({ redirectUrl: "/login" }));
+    },
     hardSignOut: () => {
       void sortieDeSecours(() => clerk.signOut());
     },

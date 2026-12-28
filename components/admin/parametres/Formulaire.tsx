@@ -74,19 +74,29 @@ export function SaveButton({
 export function Toggle({
   on,
   onChange,
+  label,
+  disabled,
 }: {
   on: boolean;
   onChange: (v: boolean) => void;
+  /** Ce que l'interrupteur règle, pour les lecteurs d'écran. */
+  label: string;
+  disabled?: boolean;
 }) {
   return (
     <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
+      disabled={disabled}
       onClick={() => onChange(!on)}
-      className={`hit relative h-6 w-11 shrink-0 rounded-full transition-colors ${
-        on ? "bg-terra" : "bg-cream-deep"
+      className={`hit relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-50 ${
+        on ? "bg-terra" : "bg-ink-soft/40"
       }`}
     >
       <span
-        className={`absolute top-1 h-4 w-4 rounded-full bg-white transition-transform ${
+        className={`absolute left-0 top-1 h-4 w-4 rounded-full bg-white transition-transform ${
           on ? "translate-x-6" : "translate-x-1"
         }`}
       />
