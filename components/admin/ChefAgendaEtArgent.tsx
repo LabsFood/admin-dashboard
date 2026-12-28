@@ -44,10 +44,10 @@ interface Creneaux {
 }
 
 const jour = (iso: string) =>
-  new Date(iso).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  new Date(iso).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Paris" });
 
 const heure = (iso: string) =>
-  new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
 
 /** `GET /chefs/{id}/availability` — publique, donc lisible par un admin. */
 function useCreneaux(chefProfileId: string, enLigne: boolean) {
@@ -236,7 +236,7 @@ export default function ChefAgendaEtArgent({
                   </Badge>
                   <span>{centimes(f.amountTtcCents)}</span>
                   <span className="text-ink-soft tabular-nums">
-                    {new Date(f.issuedAt).toLocaleDateString("fr-FR")}
+                    {new Date(f.issuedAt).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })}
                   </span>
                 </li>
               ))}

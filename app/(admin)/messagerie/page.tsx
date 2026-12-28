@@ -14,6 +14,7 @@ import { EmptyState } from "@/components/uistacks/empty-state";
 import { SearchInput } from "@/components/uistacks/search-input";
 import { Tabs } from "@/components/uistacks/tabs";
 import { useToast } from "@/components/ui/Toaster";
+import { useDebounced } from "@/lib/use-debounced";
 import { cn } from "@/lib/utils";
 import {
   messagingErrorText,
@@ -108,7 +109,10 @@ function Messagerie() {
   const [query, setQuery] = useState("");
   const collapsed = useSyncExternalStore(detailStore.subscribe, detailStore.get, () => false);
 
-  const conversations = useAdminConversations(filter);
+  // Trouvé tout de suite dans la liste affichée, puis par l'API parmi toutes les conversations.
+  const needle = query.trim().toLowerCase();
+  const searched = useDebounced(needle, 250);
+  const conversations = useAdminConversations(filter, searched);
   const counts = useAdminConversationCounts();
   const markRead = useAdminMarkRead();
   const markUnread = useAdminMarkUnread();
@@ -149,8 +153,8 @@ function Messagerie() {
       onError: (error) => toast.error("Conversation non marquée", messagingErrorText(error)),
     });
 
-  const needle = query.trim().toLowerCase();
-  const filtered = needle ? list.filter((c) => haystack(c).includes(needle)) : list;
+  const answered = searched === needle && !conversations.isPlaceholderData;
+  const filtered = answered ? list : list.filter((c) => haystack(c).includes(needle));
 
   return (
     <div className="space-y-4">
@@ -193,7 +197,7 @@ function Messagerie() {
             />
           </div>
 
-          {conversations.isPending ? (
+          {conversations.isPending || (!answered && filtered.length === 0) ? (
             <InboxRowsSkeleton />
           ) : conversations.isLoadingError ? (
             <div className="flex flex-1 items-center p-4">
@@ -217,7 +221,6 @@ function Messagerie() {
                   size="sm"
                   variant="no-results"
                   headingAs="h3"
-                  meta={`0 sur ${list.length}`}
                   title="Aucune conversation trouvée"
                   description="Essayez un autre nom, une adresse e-mail ou une référence."
                   primaryAction={{ label: "Effacer la recherche", onClick: () => setQuery("") }}

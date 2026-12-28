@@ -4,6 +4,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { useApiFetch } from "./client";
 import type { ChefTier } from "./chefs";
 import type { Paginated } from "./types";
+import type { Schemas } from "./schema.gen";
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Codes promo, parrainage et cartes cadeaux (MajorD, 23/12/2026).
@@ -45,18 +46,7 @@ export interface PromoCode {
   costTtcCents: number | null;
 }
 
-export interface PromoCodePatch {
-  code?: string;
-  value?: number;
-  minOrderCents?: number | null;
-  startsOn?: string;
-  endsOn?: string;
-  maxUses?: number;
-  maxPerPerson?: number | null;
-  audience?: PromoAudience;
-  city?: string | null;
-  chefProfileId?: string | null;
-}
+export type PromoCodePatch = Schemas["UpdatePromoCodeDto"];
 
 export interface NewPromoCode extends PromoCodePatch {
   code: string;
@@ -97,17 +87,9 @@ export interface PromoGains {
 
 export type ReferralTarget = "clientReferee" | "clientSponsor" | "chefReferee" | "chefSponsor";
 
-export interface ReferralPeriod {
-  target: ReferralTarget;
-  bps: number;
-  from: string;
-  to: string;
-}
+export type ReferralPeriod = Schemas["ReferralPeriodDto"];
 
-export interface ReferralRates {
-  usual: Record<ReferralTarget, number>;
-  periods: ReferralPeriod[];
-}
+export type ReferralRates = Schemas["ReferralRatesDto"];
 
 export interface ReferralRatesView extends ReferralRates {
   current: Record<ReferralTarget, ReferralPeriod | null>;
@@ -152,13 +134,7 @@ export interface GiftCard {
   createdAt: string;
 }
 
-export interface NewGiftCard {
-  amountCents: number;
-  recipientName: string;
-  recipientEmail: string;
-  message?: string;
-  sendOn?: string;
-}
+export type NewGiftCard = Schemas["IssueGiftCardDto"];
 
 export interface GiftCardStats {
   sold: { count: number; amountTtcCents: number };
@@ -314,10 +290,7 @@ export interface CodePreview {
   afterTaxCreditCents?: number;
 }
 
-export interface CodeToApply {
-  code: string;
-  bookingId?: string;
-}
+export type CodeToApply = Schemas["ApplyCodeDto"];
 
 /** `id` est celui de la fiche client, pas du compte. */
 export function useClientCodes(id: string) {

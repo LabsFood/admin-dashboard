@@ -393,7 +393,7 @@ function RappelSaison({ review }: { review: IngredientSeasonReview }) {
     review.reason === "empty"
       ? `La liste commune est vide. Construisez-la pour ${saison} : sans elle, aucun plat n’affiche ses régimes ni ses saisons.`
       : review.reason === "new_season"
-        ? `C’est ${saison} depuis le ${new Date(review.seasonStartsAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}. Relisez les mois de saison et les régimes, puis confirmez.`
+        ? `C’est ${saison} depuis le ${new Date(review.seasonStartsAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" })}. Relisez les mois de saison et les régimes, puis confirmez.`
         : `La liste n’a encore jamais été relue. Vérifiez qu’elle convient à ${saison}, puis confirmez.`;
 
   return (

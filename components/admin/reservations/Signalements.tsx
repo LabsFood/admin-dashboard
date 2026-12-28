@@ -36,6 +36,7 @@ const jourEtHeures = (b: BookingIssue["booking"]) =>
     weekday: "short",
     day: "numeric",
     month: "short",
+    timeZone: "Europe/Paris",
   })}, ${formatTime(b.startsAt)}–${formatTime(b.endsAt)}`;
 
 const quand = (iso: string) => `${formatDate(iso)} à ${formatTime(iso)}`;

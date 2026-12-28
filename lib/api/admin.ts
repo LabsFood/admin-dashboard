@@ -22,6 +22,7 @@ import type {
   Paginated,
 } from "./types";
 import type { ChefTier, SubscriptionPlan } from "./chefs";
+import type { Schemas } from "./schema.gen";
 
 /* ── Clients (client_profiles) ─────────────────────────────────────────────── */
 
@@ -221,7 +222,8 @@ export function useChefApplications({
   hasPendingDocuments,
   q,
   enabled,
-}: ChefApplicationsQuery & { enabled?: boolean } = {}) {
+  staleTime = 30_000,
+}: ChefApplicationsQuery & { enabled?: boolean; staleTime?: number } = {}) {
   const apiFetch = useApiFetch();
 
   const params = new URLSearchParams();
@@ -242,19 +244,19 @@ export function useChefApplications({
         `/admin/chef-applications${qs ? `?${qs}` : ""}`,
       ),
     // Une file d'attente vieillit : la dernière connexion n'a de sens que fraîche.
-    staleTime: 30_000,
+    staleTime,
     enabled: enabled ?? true,
   });
 }
 
 /** `GET /admin/chef-applications/counts` — les nombres du filtre de la file. */
-export function useChefApplicationCounts() {
+export function useChefApplicationCounts({ staleTime = 30_000 }: { staleTime?: number } = {}) {
   const apiFetch = useApiFetch();
   return useQuery({
     // Sous la clé des candidatures : chaque décision qui la rafraîchit les recompte.
     queryKey: ["chef-applications", "counts"],
     queryFn: () => apiFetch<ChefApplicationCounts>("/admin/chef-applications/counts"),
-    staleTime: 30_000,
+    staleTime,
   });
 }
 
@@ -823,18 +825,9 @@ export function blockingBookings(error: unknown): DeleteRefused["bookings"] {
 
 /* ── Les zones d'un batch cooker ───────────────────────────────────────────── */
 
-export interface InterventionCity {
-  name: string;
-  dept: string;
-  insee: string;
-}
+export type InterventionCity = Schemas["InterventionCityDto"];
 
-export interface InterventionZoneInput {
-  regionCode: string;
-  regionLabel: string;
-  scope: "region" | "cities";
-  cities: InterventionCity[];
-}
+export type InterventionZoneInput = Schemas["InterventionZoneDto"];
 
 /**
  * `PATCH /admin/chefs/{id}/zones` — arrivée le 24/10.

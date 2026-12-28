@@ -1,16 +1,10 @@
 /* Types partagés reflétant les payloads de l'API Lab’s Food (Swagger v1.2.0). */
+import type { Schemas } from "./schema.gen";
 
 export type Role = "client" | "chef" | "admin";
 
 /** Métadonnées de pagination accompagnant les endpoints de liste. */
-export interface PageMeta {
-  page: number;
-  limit: number;
-  total: number;
-  totalPages: number;
-  hasNextPage: boolean;
-  hasPreviousPage: boolean;
-}
+export type PageMeta = Schemas["PaginationMetaDto"];
 
 /**
  * Enveloppe renvoyée par les endpoints de liste (`GET /admin/clients`, …).
@@ -147,14 +141,7 @@ export interface MeProfile {
 }
 
 /** Corps de `PATCH /me/profile` et `PATCH /admin/clients/{id}` (partiel). */
-export interface ClientProfilePatch {
-  dietaryPreferences?: string[];
-  dislikes?: string[];
-  favorites?: string[];
-  spiceLevel?: number;
-  kitchenNotes?: string;
-  status?: ClientStatus;
-}
+export type ClientProfilePatch = Schemas["UpdateAdminClientDto"];
 
 /* ── Candidatures batch cooker ─────────────────────────────────────────────── */
 

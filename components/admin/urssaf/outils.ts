@@ -1,5 +1,6 @@
 import type { BadgeTone } from "@/components/ui/Badge";
 import type { DernierAppel, EtatClient, EtatDemande, Montant } from "@/lib/api/urssaf";
+import { jourParis } from "@/lib/time";
 
 /* Libellés et formats de la page URSSAF. Les codes viennent de l'API. */
 
@@ -47,21 +48,21 @@ export const montantDetail = (m: Montant) =>
   `${centimes(m.htCents)} HT · TVA ${taux(m.vatRateBps)}`;
 
 export const heure = (iso: string) =>
-  new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
 
 /** « 15:00 » aujourd'hui, « 12/12 09:30 » avant. */
 export const quand = (iso: string | null | undefined) => {
   if (!iso) return "—";
   const d = new Date(iso);
-  const today = new Date().toDateString() === d.toDateString();
+  const today = jourParis() === jourParis(d);
   return today
     ? heure(iso)
-    : `${d.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" })} ${heure(iso)}`;
+    : `${d.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", timeZone: "Europe/Paris" })} ${heure(iso)}`;
 };
 
 export const quandSecondes = (iso: string) => {
   const d = new Date(iso);
-  return `${d.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" })} ${d.toLocaleTimeString("fr-FR")}`;
+  return `${d.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", timeZone: "Europe/Paris" })} ${d.toLocaleTimeString("fr-FR", { timeZone: "Europe/Paris" })}`;
 };
 
 export const duree = (ms: number) => (ms >= 1000 ? `${Math.round(ms / 100) / 10} s` : `${ms} ms`);

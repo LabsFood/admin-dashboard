@@ -29,7 +29,13 @@ function useNavBadges(): Record<string, number> {
   const messaging = useAdminConversationCounts({ enabled }).data;
   // Les demandes sur-mesure que personne ne peut encore traiter.
   const aAttribuer = (useQuotes({ enabled }).data ?? []).filter(needsChef);
-  const candidatures = useChefApplications({ status: "submitted", limit: 1, enabled });
+  // Même fraîcheur que la cloche : le menu est sur chaque page.
+  const candidatures = useChefApplications({
+    status: "submitted",
+    limit: 1,
+    enabled,
+    staleTime: 5 * 60_000,
+  });
   // Cache partagé avec la vue d'ensemble et l'écran des réservations.
   const reservations = useBookingCounts({ enabled });
   // Cache partagé avec l'écran des signalements.

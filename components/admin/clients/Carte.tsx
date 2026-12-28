@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import Badge, { type BadgeTone } from "@/components/ui/Badge";
 import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton";
+import { aParis } from "@/lib/time";
 
 /* Les pièces communes des cartes de la fiche client. */
 
@@ -60,7 +61,7 @@ export function Ligne({
   date?: string;
   badge?: { label: string; tone: BadgeTone };
 }) {
-  const jour = date ? new Date(date) : null;
+  const jour = date ? aParis(date) : null;
   return (
     <li>
       <Link

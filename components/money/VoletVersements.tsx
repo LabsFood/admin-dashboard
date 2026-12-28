@@ -46,6 +46,7 @@ import {
 } from "@/lib/api/payouts";
 import { useDebounced } from "@/lib/use-debounced";
 import { cn } from "@/lib/utils";
+import { aParis } from "@/lib/time";
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Versements aux batch cookers (« prix net », 25/11/2026).
@@ -62,7 +63,7 @@ const VIEWS: { id: PayoutView; label: string }[] = [
 ];
 
 /** « Tout », puis le mois en cours et les cinq précédents. */
-function periodOptions(now = new Date()) {
+function periodOptions(now = aParis()) {
   const out: { id: string; label: string; period: PayoutPeriod }[] = [
     { id: "all", label: "Toute période", period: {} },
   ];
@@ -81,10 +82,10 @@ function periodOptions(now = new Date()) {
 }
 
 const heure = (iso: string) =>
-  new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
 
 const dateCourte = (iso?: string | null) =>
-  iso ? new Date(iso).toLocaleDateString("fr-FR") : "—";
+  iso ? new Date(iso).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" }) : "—";
 
 export default function VoletVersements({
   chefId,

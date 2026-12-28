@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useApiFetch } from "./client";
+import type { Schemas } from "./schema.gen";
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Les sessions régulières (MajorD, 27/12) : un client garde le même créneau
@@ -87,13 +88,7 @@ export function useManageSeries() {
   });
 }
 
-export interface SeriesSetting {
-  enabled: boolean;
-  horizonWeeks: number;
-  confirmDays: number;
-  remindDays: number;
-  releaseDays: number;
-}
+export type SeriesSetting = Schemas["BookingSeriesSettingsDto"];
 
 const REGLAGE = ["admin", "settings", "booking-series"] as const;
 

@@ -278,7 +278,7 @@ function Accordeon({
             {c.status === "verified" && (
               <p className="mt-2 text-xs text-ink-soft">
                 Validé
-                {c.decidedAt ? ` le ${new Date(c.decidedAt).toLocaleDateString("fr-FR")}` : ""}.
+                {c.decidedAt ? ` le ${new Date(c.decidedAt).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })}` : ""}.
                 Chaque lecture de l&apos;IBAN est tracée.
               </p>
             )}

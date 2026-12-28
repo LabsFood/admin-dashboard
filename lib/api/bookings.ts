@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useApiFetch } from "./client";
 import { centimes } from "./money";
+import type { Schemas } from "./schema.gen";
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Les réservations — `GET /admin/bookings`.
@@ -249,14 +250,7 @@ export interface BookingRequest {
   chargedAt: string | null;
 }
 
-export interface PageMeta {
-  page: number;
-  limit: number;
-  total: number;
-  totalPages?: number;
-  hasNextPage?: boolean;
-  hasPreviousPage?: boolean;
-}
+export type PageMeta = Schemas["PaginationMetaDto"];
 
 export interface BookingsQuery {
   page?: number;

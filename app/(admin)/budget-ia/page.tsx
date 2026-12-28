@@ -177,7 +177,7 @@ function DailyChart() {
         </h2>
         <p className="text-xs tabular-nums text-ink-soft">
           {shown
-            ? `${new Date(shown.date).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })} : ${euros(shown.totalCents)}, ${shown.calls} appel${shown.calls > 1 ? "s" : ""}`
+            ? `${new Date(shown.date).toLocaleDateString("fr-FR", { day: "numeric", month: "short", timeZone: "Europe/Paris" })} : ${euros(shown.totalCents)}, ${shown.calls} appel${shown.calls > 1 ? "s" : ""}`
             : `Total ${euros(total)}`}
         </p>
       </div>
@@ -244,6 +244,7 @@ function DailyChart() {
                 {new Date(days[i].date).toLocaleDateString("fr-FR", {
                   day: "numeric",
                   month: "short",
+                  timeZone: "Europe/Paris",
                 })}
               </text>
             ))}

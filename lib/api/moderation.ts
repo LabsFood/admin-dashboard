@@ -212,6 +212,7 @@ export interface ReviewQueueQuery {
   chefId?: string;
   /** `false` garde la requête en sommeil sans changer sa clé de cache. */
   enabled?: boolean;
+  staleTime?: number;
 }
 
 const QUEUE = ["admin", "review-queue"] as const;
@@ -228,6 +229,7 @@ export function useReviewQueue({
   type,
   chefId,
   enabled,
+  staleTime,
 }: ReviewQueueQuery = {}) {
   const apiFetch = useApiFetch();
 
@@ -254,6 +256,7 @@ export function useReviewQueue({
       };
     },
     enabled: enabled ?? true,
+    staleTime,
   });
 }
 

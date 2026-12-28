@@ -9,6 +9,7 @@ import { bookingStatusText, useBookings } from "@/lib/api/bookings";
 import type { AdminConversation } from "@/lib/api/messaging";
 import { formatDateLong, formatTime } from "@/lib/utils";
 import { peopleOf, type Person } from "./ConversationPeople";
+import { anneeParis, minuitParis } from "@/lib/time";
 
 const B = "border-[rgba(0,35,75,0.07)]";
 
@@ -28,7 +29,8 @@ function dayMonth(iso: string): string {
   return d.toLocaleDateString("fr-FR", {
     day: "numeric",
     month: "long",
-    ...(d.getFullYear() !== new Date().getFullYear() ? { year: "numeric" } : {}),
+    ...(anneeParis(d) !== anneeParis() ? { year: "numeric" } : {}),
+    timeZone: "Europe/Paris",
   });
 }
 
@@ -108,7 +110,7 @@ function NextBooking({ conversation }: { conversation: AdminConversation }) {
   const bookings = useBookings({
     clientId: !isChef ? u?.userId : undefined,
     chefId: isChef ? (u?.chefProfileId ?? undefined) : undefined,
-    from: new Date(new Date().setHours(0, 0, 0, 0)).toISOString(),
+    from: minuitParis(),
     limit: 20,
     enabled: !!u && (!isChef || !!u.chefProfileId),
   });

@@ -41,6 +41,7 @@ import { useMeals } from "@/lib/api/catalog";
 import { useChefApplications } from "@/lib/api/admin";
 import { useReviewQueue } from "@/lib/api/moderation";
 import { adminErrorMessage } from "@/lib/api/errors";
+import { minuitParis } from "@/lib/time";
 
 /* ─────────────────────────────────────────────────────────────────────────────
    La vue d'ensemble.
@@ -64,11 +65,7 @@ export default function OverviewPage() {
 
   const figures = useAdminDashboard();
   // Depuis ce matin, la plus proche d'abord : assez pour trouver la suivante.
-  const [depuis] = useState(() => {
-    const matin = new Date();
-    matin.setHours(0, 0, 0, 0);
-    return matin.toISOString();
-  });
+  const [depuis] = useState(minuitParis);
   const bookings = useBookings({ from: depuis, order: "asc", limit: 20 });
   const enCours = openBookings(useBookingCounts().data);
   const quotes = useQuotes();

@@ -118,4 +118,5 @@ export const dateComplete = (iso: string) =>
     day: "numeric",
     month: "short",
     year: "numeric",
+    timeZone: "Europe/Paris",
   });

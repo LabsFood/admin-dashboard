@@ -24,6 +24,9 @@ import { usePayoutsSummary } from "@/lib/api/payouts";
 
 /** La cloche se relit toutes les 5 minutes, sans recharger la page. */
 const RELECTURE = { refetchInterval: 5 * 60_000 };
+// Montée sur chaque page : sans délai, chaque retour sur l'onglet recomptait ces files.
+// Une décision prise dans la console les recompte tout de suite, sans attendre.
+const FRAIS = { staleTime: 5 * 60_000 };
 /** Cinq lignes au plus d'un coup, les plus urgentes d'abord. */
 const VISIBLES = 5;
 
@@ -61,10 +64,10 @@ const pluriel = (n: number, un: string, plusieurs: string) => (n === 1 ? un : `$
  */
 function useAdminAlerts() {
   // `limit: 1` : on ne veut que `meta.total`, pas les lignes.
-  const aDecider = useChefApplications({ status: "submitted", limit: 1 });
+  const aDecider = useChefApplications({ status: "submitted", limit: 1, ...FRAIS });
   // La file et les batch cookers déjà approuvés (un renouvellement), qui n'y sont plus.
-  const aCompleter = useChefApplicationCounts();
-  const aRelire = useReviewQueue({ review: "pending", limit: 1 });
+  const aCompleter = useChefApplicationCounts(FRAIS);
+  const aRelire = useReviewQueue({ review: "pending", limit: 1, ...FRAIS });
   const versements = usePayoutsSummary(RELECTURE);
   // Frais d'annulation suspendus par un motif grave : sans réponse, la carte est débitée.
   const fraisDus = useDueCancellationCharges(RELECTURE);

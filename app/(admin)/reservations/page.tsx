@@ -48,6 +48,7 @@ import { seriesRhythm } from "@/lib/api/series";
 import { useBookingIssues } from "@/lib/api/signalements";
 import { useDebounced } from "@/lib/use-debounced";
 import { Signalements } from "@/components/admin/reservations/Signalements";
+import { aParis } from "@/lib/time";
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Les réservations — `GET /admin/bookings`.
@@ -362,10 +363,10 @@ function BookingRow({ booking: b }: { booking: Booking }) {
           {b.startsAt ? (
             <>
               <span className="font-display text-sm font-bold text-navy">
-                {new Date(b.startsAt).getDate()}
+                {aParis(b.startsAt).getDate()}
               </span>
               <span className="text-xs uppercase text-ink-soft tabular-nums">
-                {new Date(b.startsAt).toLocaleDateString("fr-FR", { month: "short" })}
+                {new Date(b.startsAt).toLocaleDateString("fr-FR", { month: "short", timeZone: "Europe/Paris" })}
               </span>
             </>
           ) : (

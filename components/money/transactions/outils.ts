@@ -1,5 +1,5 @@
 export const dateCourte = (iso?: string | null) =>
-  iso ? new Date(iso).toLocaleDateString("fr-FR") : "—";
+  iso ? new Date(iso).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" }) : "—";
 
 export const dateHeure = (iso?: string | null) =>
   iso
@@ -8,6 +8,7 @@ export const dateHeure = (iso?: string | null) =>
         month: "short",
         hour: "2-digit",
         minute: "2-digit",
+        timeZone: "Europe/Paris",
       })
     : "—";
 

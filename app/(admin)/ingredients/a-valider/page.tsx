@@ -241,7 +241,7 @@ function PendingCard({
             <UserRound className="h-3.5 w-3.5" aria-hidden />
             Créé par{" "}
             <strong className="text-navy">{item.chef?.displayName ?? "un batch cooker inconnu"}</strong>
-            {item.createdAt && <>, le {new Date(item.createdAt).toLocaleDateString("fr-FR")}</>}
+            {item.createdAt && <>, le {new Date(item.createdAt).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })}</>}
           </p>
           <p className="mt-2 flex flex-wrap gap-1.5">
             <span className="chip-muted">{item.aisle ? refLabel(aisles.data, item.aisle) : "Sans rayon"}</span>

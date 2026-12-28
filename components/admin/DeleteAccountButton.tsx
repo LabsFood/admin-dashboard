@@ -83,6 +83,7 @@ export default function DeleteAccountButton({
                   ? ` · ${new Date(b.startsAt).toLocaleDateString("fr-FR", {
                       day: "numeric",
                       month: "long",
+                      timeZone: "Europe/Paris",
                     })}`
                   : ""}
                 {b.status ? ` · ${b.status}` : ""}
