@@ -207,7 +207,7 @@ const CODE_MESSAGES: Record<string, string> = {
   OFFER_NOT_ACTIVE: "Cette offre n'est plus en cours. Rechargez la page.",
   OFFER_EXPIRED: "Cette offre a expiré.",
   PRICE_GIVEN_TWICE: "Indiquez un seul prix : celui du client, ou le net du batch cooker.",
-  NET_TOO_LOW: "Ce prix est trop bas.",
+  NET_TOO_LOW: "Ce prix est trop bas : le batch cooker toucherait moins de 10 € net.",
   CHEF_NOT_ASSIGNABLE: "Ce batch cooker ne peut pas être affecté : il n'est pas vérifié.",
   CHEF_OUT_OF_AREA: "Ce batch cooker ne se déplace pas dans cette ville.",
   CLOSE_OR_ASSIGN: "Clôturez la demande ou affectez un batch cooker, pas les deux à la fois.",

@@ -152,6 +152,7 @@ export type Contrat = Verifies<{
   Quote: Lus<quotes.Quote, Reponse<"GET /admin/quotes">[number]>;
   QuotePatch: Lus<quotes.QuotePatch, Schemas["UpdateQuoteAdminDto"]>;
   OfferInput: Lus<quotes.OfferInput, Schemas["CreateQuoteOfferDto"]>;
+  PricingRules: Lus<quotes.PricingRules, Reponse<"GET /pricing-rules">>;
   Commission: Lus<quotes.Commission, Reponse<"GET /admin/settings/commission">>;
   QuoteOffer: Lus<quotes.QuoteOffer, Reponse<"GET /admin/quotes/{id}">["offers"][number], "allergy" | "dishes" | "htCents" | "vatCents" | "vatRateBps">;
   /* series.ts */

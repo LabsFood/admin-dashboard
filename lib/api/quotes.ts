@@ -155,14 +155,15 @@ export interface QuotePatch {
 }
 
 export interface OfferInput {
-  /** Ce que touche le batch cooker, en centimes. */
-  netCents: number;
+  /** Ce que paie le client, TTC, en centimes : l'API en tire le net du batch cooker. */
+  clientPriceCents: number;
   validityDays?: number;
   conditions?: string;
 }
 
 const QUOTES = ["admin", "quotes"] as const;
 const COMMISSION = ["admin", "settings", "commission"] as const;
+const PRICING_RULES = ["pricing-rules"] as const;
 
 /** Une réponse nue ou enveloppée. */
 function unwrap(res: unknown): Quote[] {
@@ -238,7 +239,10 @@ export function useSetCommission() {
         method: "PATCH",
         body: { commissionBps },
       }),
-    onSuccess: (data) => qc.setQueryData(COMMISSION, data),
+    onSuccess: (data) => {
+      qc.setQueryData(COMMISSION, data);
+      return qc.invalidateQueries({ queryKey: PRICING_RULES });
+    },
   });
 }
 
@@ -248,17 +252,36 @@ export const MAX_COMMISSION_BPS = 5000;
 /** Le crédit d'impôt services à la personne : la moitié du prix client. */
 export const TAX_CREDIT_BPS = 5000;
 
+/** Les taux pour chiffrer, en points de base (1000 = 10 %). */
+export interface PricingRules {
+  commissionBps: number;
+  taxCreditBps: number;
+  saleVatRateBps: number;
+}
+
+export function usePricingRules() {
+  const apiFetch = useApiFetch();
+  return useQuery({
+    queryKey: PRICING_RULES,
+    queryFn: () => apiFetch<PricingRules>("/pricing-rules"),
+  });
+}
+
 /**
- * Du net au prix client — le calcul de l'API (`priceOffer`) : la commission est
- * prise sur le prix client. Un aperçu ; ce qui fait foi est l'offre renvoyée.
+ * Du prix client au net, comme l'API (`priceFromClient`) : la TVA sort du TTC, puis la
+ * commission du HT. Un aperçu ; ce qui fait foi est l'offre renvoyée.
  */
-export function previewOffer(netCents: number, commissionBps: number) {
-  const clientPriceCents = Math.round((netCents * 10_000) / (10_000 - commissionBps));
+export function previewOffer(clientPriceCents: number, rules: PricingRules) {
+  const htCents = Math.round((clientPriceCents * 10_000) / (10_000 + rules.saleVatRateBps));
+  const commissionCents = Math.round((htCents * rules.commissionBps) / 10_000);
   return {
     clientPriceCents,
-    commissionCents: clientPriceCents - netCents,
+    htCents,
+    vatCents: clientPriceCents - htCents,
+    commissionCents,
+    netCents: htCents - commissionCents,
     afterTaxCreditCents: Math.round(
-      (clientPriceCents * (10_000 - TAX_CREDIT_BPS)) / 10_000,
+      (clientPriceCents * (10_000 - rules.taxCreditBps)) / 10_000,
     ),
   };
 }
