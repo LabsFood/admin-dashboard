@@ -11,10 +11,7 @@ import { useApiFetch } from "./client";
    injoignable ne doit jamais empêcher d'écrire un plat.
    ───────────────────────────────────────────────────────────────────────────── */
 
-export interface RefItem {
-  code: string;
-  label: string;
-}
+export type RefItem = Schemas["ListItemDto"];
 
 /** Les 14 allergènes à déclaration obligatoire (règlement INCO 1169/2011). */
 const ALLERGENS: RefItem[] = [
@@ -115,6 +112,7 @@ export function useDishCategories() {
 }
 
 import { REHEAT_MODES } from "@/lib/recipe-fields";
+import type { Schemas } from "./schema.gen";
 
 const STEP_TYPES: RefItem[] = [
   { code: "preparation", label: "Préparation" },

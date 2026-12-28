@@ -1,26 +1,42 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronRight, FileText } from "lucide-react";
-import Badge from "@/components/ui/Badge";
+import { useRouter } from "next/navigation";
 import FilterSelect from "@/components/ui/FilterSelect";
-import InfoPopover from "@/components/ui/InfoPopover";
 import SearchField from "@/components/ui/SearchField";
+import { useToast } from "@/components/ui/Toaster";
 import UrssafDossierDrawer from "@/components/money/UrssafDossierDrawer";
-import { useUrssafClients, type EtatClient, type UrssafClient } from "@/lib/api/urssaf";
-import { dateCourte } from "@/components/money/transactions/outils";
+import { adminErrorMessage } from "@/lib/api/errors";
+import { useOpenSupportConversation } from "@/lib/api/messaging";
+import {
+  useRelancerClient,
+  useRelireClient,
+  useUrssafClients,
+  type EtatClient,
+  type UrssafClient,
+} from "@/lib/api/urssaf";
+import CorrectionFormulaire from "./CorrectionFormulaire";
+import InscrireClient from "./InscrireClient";
+import LigneClient, { type Geste } from "./LigneClient";
 import Pager from "./Pager";
-import Tableau, { Deux } from "./Tableau";
-import { ETAT_CLIENT, duree, quand, resultat } from "./outils";
+import Tableau from "./Tableau";
+import { ETAT_CLIENT } from "./outils";
 
 type Filtre = EtatClient | "all";
 
-/** Où en est chaque client avec l'URSSAF : inscription (010), autorisation (020). */
+/** Où en est chaque client avec l'URSSAF, et le bouton qui le fait avancer. */
 export default function VueClients({ voirJournal }: { voirJournal: (q: string) => void }) {
   const [etat, setEtat] = useState<Filtre>("all");
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
-  const [dossier, setDossier] = useState<UrssafClient | null>(null);
+  const [ouvert, setOuvert] = useState<{ quoi: Geste; client: UrssafClient } | null>(null);
+  const router = useRouter();
+  const toast = useToast();
+  const relancer = useRelancerClient();
+  const relire = useRelireClient();
+  const ecrire = useOpenSupportConversation();
+  const fermer = () => setOuvert(null);
+  const pour = (quoi: Geste) => (ouvert?.quoi === quoi ? ouvert.client : null);
   const clients = useUrssafClients({
     state: etat === "all" ? undefined : etat,
     q: q.trim() || undefined,
@@ -28,6 +44,35 @@ export default function VueClients({ voirJournal }: { voirJournal: (q: string) =
   });
   const n = clients.data?.counts;
   const items = clients.data?.items ?? [];
+
+  const relance = (c: UrssafClient) =>
+    relancer.mutate(c.userId, {
+      onSuccess: ({ emailed }) =>
+        toast.success(
+          `${c.name ?? "Le client"} est relancé`,
+          emailed ? "Par e-mail et par notification." : "Par notification : l'e-mail n'est pas parti.",
+        ),
+      onError: (e) => toast.error("Relance non envoyée", adminErrorMessage(e)),
+    });
+
+  const faire = (geste: Geste, c: UrssafClient) => {
+    if (geste === "relancer") relance(c);
+    else if (geste === "relire")
+      relire.mutate(c.userId, {
+        onSuccess: ({ state }) =>
+          toast.success("Statut relu", `${c.name ?? "Client"} : ${ETAT_CLIENT[state].label}.`),
+        onError: (e) => toast.error("Relecture impossible", adminErrorMessage(e)),
+      });
+    else if (geste === "ecrire")
+      ecrire.mutate(c.userId, {
+        onSuccess: (conversation) => router.push(`/messagerie?c=${conversation.id}`),
+        onError: (e) => toast.error("Conversation non ouverte", adminErrorMessage(e)),
+      });
+    else if (geste === "appels") voirJournal(c.name ?? "");
+    else setOuvert({ quoi: geste, client: c });
+  };
+  const occupe = (id: string) =>
+    [relancer, relire, ecrire].some((m) => m.isPending && m.variables === id);
 
   return (
     <div className="space-y-4">
@@ -62,124 +107,31 @@ export default function VueClients({ voirJournal }: { voirJournal: (q: string) =
       </div>
 
       <Tableau
-        colonnes={["Client", "Inscription (010)", "Autorisation de transmettre (020)", "Rattachements", "Dernier appel", ""]}
+        colonnes={["Client", "Statut URSSAF", "Formulaire", "Dernier appel", "Action"]}
         query={clients}
         vide={items.length === 0}
       >
         {items.map((c) => (
-          <Ligne key={c.userId} c={c} voirJournal={voirJournal} voirDossier={setDossier} />
+          <LigneClient key={c.userId} c={c} occupe={occupe(c.userId)} faire={faire} />
         ))}
       </Tableau>
       {clients.data && (
         <Pager page={page} pageSize={clients.data.pageSize} total={clients.data.total} onPage={setPage} />
       )}
 
+      <InscrireClient
+        client={pour("inscrire")}
+        onClose={() => setOuvert((o) => (o?.quoi === "inscrire" ? null : o))}
+        onCorriger={(client) => setOuvert({ quoi: "corriger", client })}
+        onRelancer={relance}
+      />
+      <CorrectionFormulaire client={pour("corriger")} onClose={fermer} />
       <UrssafDossierDrawer
         linkId={null}
-        clientId={dossier?.userId ?? null}
-        clientName={dossier?.name ?? undefined}
-        onClose={() => setDossier(null)}
+        clientId={pour("formulaire")?.userId ?? null}
+        clientName={pour("formulaire")?.name ?? undefined}
+        onClose={fermer}
       />
     </div>
-  );
-}
-
-function Ligne({
-  c,
-  voirJournal,
-  voirDossier,
-}: {
-  c: UrssafClient;
-  voirJournal: (q: string) => void;
-  voirDossier: (c: UrssafClient) => void;
-}) {
-  const r = c.registration;
-  const echec = c.state === "registration_failed";
-  const nom = c.name ?? "Client sans nom";
-  const liens = [
-    c.links.active && `${c.links.active} actif${c.links.active > 1 ? "s" : ""}`,
-    c.links.pending && `${c.links.pending} en attente`,
-    c.links.refused && `${c.links.refused} refusé${c.links.refused > 1 ? "s" : ""}`,
-  ].filter(Boolean);
-  return (
-    <tr>
-      <td className="font-semibold text-navy">{nom}</td>
-      <td>
-        {r.registered ? (
-          <Deux haut={<Badge tone="success">Inscrit</Badge>} bas={`le ${dateCourte(r.registeredAt)}`} />
-        ) : echec ? (
-          <Deux
-            haut={<Badge tone="danger">Échec d&apos;inscription</Badge>}
-            bas={`${r.failedAttempts} essai${r.failedAttempts > 1 ? "s" : ""} · ${r.lastError?.code ?? ""}`}
-            basClass="text-danger"
-          />
-        ) : (
-          <Deux haut={<Badge>À inscrire</Badge>} bas={`dossier rempli le ${dateCourte(c.dossierFilledAt)}`} />
-        )}
-      </td>
-      <td>
-        {c.transmission ? (
-          <Deux
-            haut={
-              <span className="inline-flex items-center gap-1">
-                <Badge tone={ETAT_CLIENT[c.state].tone}>{ETAT_CLIENT[c.state].label}</Badge>
-                {c.state === "pending" && (
-                  <InfoPopover label="Pourquoi l'acceptation est attendue ?">
-                    L&apos;URSSAF a envoyé un mail au client : tant qu&apos;il ne l&apos;a pas
-                    validé, aucune demande ne peut partir pour lui. La plateforme relit sa
-                    réponse toutes les 30 minutes.
-                  </InfoPopover>
-                )}
-              </span>
-            }
-            bas={
-              <>
-                <span className="font-mono">{c.transmission.code}</span> · relu {quand(c.transmission.checkedAt)}
-              </>
-            }
-          />
-        ) : (
-          <Deux haut={<span className="text-ink-soft">—</span>} bas={r.registered ? "pas encore relue" : "pas encore inscrit"} />
-        )}
-      </td>
-      <td className="text-sm text-ink-mid">{liens.length ? liens.join(" · ") : "—"}</td>
-      <td className="text-sm">
-        {c.lastCall ? (
-          <Deux
-            haut={
-              <span className={c.lastCall.outcome === "failed" ? "text-danger" : ""}>
-                {quand(c.lastCall.at)} · {c.lastCall.operation}
-              </span>
-            }
-            bas={
-              c.lastCall.outcome === "failed" && c.lastCall.errorMessage
-                ? `${resultat(c.lastCall)} · « ${c.lastCall.errorMessage} »`
-                : `${resultat(c.lastCall)} · ${duree(c.lastCall.durationMs)}`
-            }
-            basClass={c.lastCall.outcome === "failed" ? "text-danger" : "text-ink-soft"}
-          />
-        ) : (
-          <span className="text-ink-soft">aucun appel</span>
-        )}
-      </td>
-      <td className="text-right">
-        <span className="inline-flex items-center gap-3">
-          {/* Le dossier, IBAN compris, même sans rattachement : lecture tracée. */}
-          <button type="button" onClick={() => voirDossier(c)} className="btn btn-sm btn-outline">
-            <FileText className="h-3 w-3" /> Dossier
-          </button>
-          {c.name && (
-            <button
-              type="button"
-              aria-label={`Voir les appels de ${nom}`}
-              className="text-ink-soft hover:text-terra-ink"
-              onClick={() => voirJournal(nom)}
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
-          )}
-        </span>
-      </td>
-    </tr>
   );
 }

@@ -164,7 +164,7 @@ export interface CommissionInvoice {
   amountTtcCents: number;
   rateBps: number;
   vatRateBps: number;
-  paymentMethod: "cb" | "avance_immediate" | "cesu";
+  paymentMethod: "cb" | "avance_immediate" | "cesu" | "carte_cadeau";
   collectionMethod: "stripe_application_fee" | "sepa_direct_debit";
   status: InvoiceStatus;
   periodStart?: string | null;
@@ -198,6 +198,7 @@ export const PAYMENT_METHOD: Record<string, string> = {
   cb: "Carte",
   avance_immediate: "Avance immédiate",
   cesu: "CESU",
+  carte_cadeau: "Carte cadeau",
 };
 
 export const COLLECTION_METHOD: Record<string, string> = {

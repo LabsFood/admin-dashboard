@@ -13,6 +13,9 @@ import { cn } from "@/lib/utils";
    des vitrines qui le montraient. Le dialogue n'existe que pour nommer ces
    conséquences avant, pas pour ralentir après.
 
+   `points` (MajorD, 22/12), pour supprimer un compte : pastille d'alerte rouge,
+   conséquences en puces courtes, et le focus part sur « Annuler » : Entrée ne supprime jamais rien.
+
    Fermeture par Échap et par le fond, focus sur l'action, défilement bloqué :
    un dialogue qu'on ne peut pas fermer est le bug qu'on a déjà corrigé une
    fois dans cette console.
@@ -25,6 +28,7 @@ export default function ConfirmDialog({
   title,
   lead,
   detail,
+  points,
   confirmLabel,
   cancelLabel = "Annuler",
   tone = "primary",
@@ -33,15 +37,18 @@ export default function ConfirmDialog({
   children,
   size = "md",
   confirmDisabled = false,
+  secondaire,
 }: {
   open: boolean;
   onClose: () => void;
   onConfirm: () => void;
   title: string;
   /** Ce que le geste fait, en une phrase. */
-  lead: string;
+  lead?: string;
   /** Ce qu'il entraîne ailleurs, s'il y a lieu. */
   detail?: string;
+  /** Les conséquences d'une suppression, une par puce. */
+  points?: string[];
   confirmLabel: string;
   cancelLabel?: string;
   tone?: "primary" | "danger";
@@ -53,12 +60,16 @@ export default function ConfirmDialog({
   size?: "md" | "lg";
   /** Tant que ce qui est saisi n'est pas valable. */
   confirmDisabled?: boolean;
+  /** Une autre issue que confirmer ou annuler : un bouton entre les deux. */
+  secondaire?: ReactNode;
 }) {
+  const suppression = points !== undefined;
   const action = useRef<HTMLButtonElement>(null);
+  const annuler = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!open) return;
-    action.current?.focus();
+    (suppression ? annuler : action).current?.focus();
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !pending) onClose();
@@ -72,7 +83,7 @@ export default function ConfirmDialog({
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = overflow;
     };
-  }, [open, pending, onClose]);
+  }, [open, pending, onClose, suppression]);
 
   if (!open) return null;
 
@@ -91,8 +102,29 @@ export default function ConfirmDialog({
           size === "lg" ? "max-w-xl" : "max-w-md",
         )}
       >
+        {suppression && (
+          <span className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-danger-soft text-danger">
+            <AlertTriangle className="h-5 w-5" aria-hidden />
+          </span>
+        )}
         <h2 className="font-display text-lg font-bold leading-snug text-navy">{title}</h2>
-        <p className="mt-2 text-sm leading-relaxed text-ink-mid">{lead}</p>
+        {lead && <p className="mt-2 text-sm leading-relaxed text-ink-mid">{lead}</p>}
+        {points && (
+          <ul className="mt-3 space-y-2">
+            {points.map((point) => (
+              <li
+                key={point}
+                className="flex gap-2.5 text-[13px] leading-relaxed text-ink-mid"
+              >
+                <span
+                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-danger"
+                  aria-hidden
+                />
+                {point}
+              </li>
+            ))}
+          </ul>
+        )}
         {detail && (
           <p className="mt-2 text-[13px] leading-relaxed text-ink-soft">{detail}</p>
         )}
@@ -125,11 +157,13 @@ export default function ConfirmDialog({
             {pending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
             {confirmLabel}
           </button>
+          {secondaire}
           <button
+            ref={annuler}
             type="button"
             onClick={onClose}
             disabled={pending}
-            className="btn btn-ghost"
+            className={cn("btn", suppression ? "btn-outline" : "btn-ghost")}
           >
             {cancelLabel}
           </button>

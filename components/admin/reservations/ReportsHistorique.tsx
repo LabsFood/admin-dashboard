@@ -21,13 +21,14 @@ const PAR: Record<Reschedule["proposedBy"], string> = {
 };
 
 const jourCourt = (iso: string) =>
-  new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+  new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short", timeZone: "Europe/Paris" });
 const quand = (iso: string) =>
   new Date(iso).toLocaleString("fr-FR", {
     day: "numeric",
     month: "short",
     hour: "numeric",
     minute: "2-digit",
+    timeZone: "Europe/Paris",
   });
 
 function issue(r: Reschedule): { label: string; tone: BadgeTone } {

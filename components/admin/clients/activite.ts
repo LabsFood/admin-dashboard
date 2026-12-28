@@ -4,6 +4,8 @@
  * date de plus de trois mois.
  */
 
+import { anneeParis, jourParis } from "@/lib/time";
+
 /** Même seuil que l'API (`DORMANT_AFTER_DAYS` côté backend). */
 export const DORMANT_AFTER_DAYS = 90;
 
@@ -15,7 +17,8 @@ export function shortDate(iso: string, now = new Date()): string {
   return d.toLocaleDateString("fr-FR", {
     day: "numeric",
     month: "short",
-    ...(d.getFullYear() !== now.getFullYear() ? { year: "numeric" } : {}),
+    ...(anneeParis(d) !== anneeParis(now) ? { year: "numeric" } : {}),
+    timeZone: "Europe/Paris",
   });
 }
 
@@ -68,4 +71,16 @@ export function activityLine(
   const upcoming = new Date(c.lastSessionAt).getTime() > now.getTime();
   const label = upcoming ? "prochaine le" : n > 1 ? "dernière le" : "le";
   return { text: `${count} · ${label} ${when}`, relance: false };
+}
+
+/** Le jour d'avant, à Paris (midi : un changement d'heure ne fait pas sauter de jour). */
+const veille = (now: Date) => jourParis(Date.parse(`${jourParis(now)}T12:00:00Z`) - DAY);
+
+/** « aujourd’hui à 18:42 », « hier à 18:42 », puis « le 20 déc. ». */
+export function moment(iso: string, now = new Date()): string {
+  const d = new Date(iso);
+  const heure = d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
+  if (jourParis(d) === jourParis(now)) return `aujourd’hui à ${heure}`;
+  if (jourParis(d) === veille(now)) return `hier à ${heure}`;
+  return `le ${shortDate(iso, now)}`;
 }

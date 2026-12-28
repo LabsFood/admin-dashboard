@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { BadgeCheck, EyeOff, Flag, MessageSquareQuote, Star } from "lucide-react";
 import Badge from "@/components/ui/Badge";
 import EmptyState from "@/components/ui/EmptyState";
@@ -29,7 +30,22 @@ import { formatDate } from "@/lib/utils";
  * batch cooker reçoivent la décision par e-mail.
  */
 export default function AvisPage() {
-  const [filter, setFilter] = useState<ReviewFilter>("reported");
+  // `useSearchParams` impose une frontière Suspense au rendu statique.
+  return (
+    <Suspense fallback={<SkeletonGroup label="Chargement des avis"><Skeleton className="h-44" /></SkeletonGroup>}>
+      <Avis />
+    </Suspense>
+  );
+}
+
+const FILTRES: ReviewFilter[] = ["reported", "published", "hidden", "all"];
+
+function Avis() {
+  // `?etat=published` : ce que la fiche d'un client ouvre directement.
+  const etat = useSearchParams().get("etat") as ReviewFilter | null;
+  const [filter, setFilter] = useState<ReviewFilter>(
+    etat && FILTRES.includes(etat) ? etat : "reported",
+  );
   const [page, setPage] = useState(1);
   const reviews = useAdminReviews(filter, page);
   const stats = reviews.data?.stats;
@@ -93,7 +109,7 @@ export default function AvisPage() {
           <Skeleton className="h-44" />
           <Skeleton className="h-44" />
         </SkeletonGroup>
-      ) : reviews.isError ? (
+      ) : reviews.isLoadingError ? (
         <EmptyState
           Icon={MessageSquareQuote}
           title="Les avis n’ont pas pu être chargés"

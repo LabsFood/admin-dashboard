@@ -19,11 +19,10 @@ import type {
   ClientCounts,
   ClientProfile,
   ClientProfilePatch,
-  Me,
   Paginated,
-  Role,
 } from "./types";
-import type { ChefTier } from "./chefs";
+import type { ChefTier, SubscriptionPlan } from "./chefs";
+import type { Schemas } from "./schema.gen";
 
 /* ── Clients (client_profiles) ─────────────────────────────────────────────── */
 
@@ -54,7 +53,7 @@ export function useClients({ activity, search, page, limit, enabled }: ClientsQu
 
   const params = new URLSearchParams();
   if (activity) params.set("activity", activity);
-  const q = search?.trim();
+  const q = search?.trim().slice(0, 80);
   if (q) params.set("search", q);
   if (page != null) params.set("page", String(page));
   if (limit != null) params.set("limit", String(limit));
@@ -122,19 +121,26 @@ export function useUpdateClient(id: string) {
   });
 }
 
-/* ── Users (provisioning / rôles) ──────────────────────────────────────────── */
+/* ── Comptes ───────────────────────────────────────────────────────────────── */
 
-/**
- * Corps de `POST /admin/users` (`CreateAdminUserDto`).
- * Seul `email` est requis ; omettre `password` crée un compte *passwordless*
- * (l'utilisateur finalise sa connexion via le lien magique Clerk).
- */
-export interface ProvisionUserInput {
-  email: string;
-  password?: string;
-  firstName?: string;
-  lastName?: string;
-  role?: Role;
+/** La réponse d'une préinscription. Le lien lui-même n'est jamais rendu : il ouvre le compte. */
+export interface ClientInvitation {
+  userId: string;
+  sentTo: string;
+  /** `false` : le compte existe, l'email n'est pas parti. */
+  delivered: boolean;
+  expiresAt: string | null;
+}
+
+export interface UsersQuery {
+  /** Nom ou e-mail. */
+  search?: string;
+  role?: AdminUserRow["role"];
+  /** Sans tri, les plus récents d'abord. */
+  sort?: "name" | "email" | "role";
+  order?: "asc" | "desc";
+  page?: number;
+  limit?: number;
 }
 
 /**
@@ -142,33 +148,48 @@ export interface ProvisionUserInput {
  * d'abord. Seule liste où figurent les admins, qui n'ont ni profil client ni
  * profil batch cooker.
  *
- * ponytail: une seule page de 100 (le maximum de l'API), triée et filtrée côté
- * console ; passer à la pagination serveur quand `meta.hasNextPage` devient vrai.
+ * Recherche, rôle et tri sont faits par l'API sur tous les comptes, pas sur la page.
  */
-export function useUsers() {
+export function useUsers({ search, role, sort, order, page, limit }: UsersQuery = {}) {
   const apiFetch = useApiFetch();
+
+  const params = new URLSearchParams();
+  const q = search?.trim().slice(0, 80);
+  if (q) params.set("search", q);
+  if (role) params.set("role", role);
+  if (sort) {
+    params.set("sort", sort);
+    params.set("order", order ?? "asc");
+  }
+  if (page != null) params.set("page", String(page));
+  if (limit != null) params.set("limit", String(limit));
+  const qs = params.toString();
 
   return useQuery({
-    queryKey: ["users"],
-    queryFn: () => apiFetch<Paginated<AdminUserRow>>("/admin/users?limit=100"),
+    queryKey: ["users", qs],
+    queryFn: () => apiFetch<Paginated<AdminUserRow>>(`/admin/users${qs ? `?${qs}` : ""}`),
+    // Changer de page ou de filtre garde la liste affichée jusqu'à la suivante.
+    placeholderData: keepPreviousData,
   });
 }
 
 /**
- * `POST /admin/users` — crée le compte Clerk (Backend API) **et** la ligne
- * Postgres `users` avec le rôle demandé.
+ * `POST /admin/users` — préinscrit un **client** : le compte est créé sans mot de
+ * passe et la personne reçoit son lien de connexion par email (7 jours).
+ *
+ * Aucune route ne choisit ni ne change un rôle (MajorD 22/12) : un batch cooker
+ * passe par sa candidature, un admin se crée en base.
  *
  * Aucun `client_profiles` n'est créé au passage : le compte apparaît dans
- * `GET /admin/users`, pas dans `GET /admin/clients` tant que la personne n'a
- * pas enregistré son profil de goûts depuis l'espace client.
+ * `GET /admin/users`, et sa fiche quand la personne a enregistré son profil.
  */
-export function useProvisionUser() {
+export function usePreRegisterClient() {
   const apiFetch = useApiFetch();
   const qc = useQueryClient();
 
   return useMutation({
-    mutationFn: (input: ProvisionUserInput) =>
-      apiFetch<Me>("/admin/users", { method: "POST", body: input }),
+    mutationFn: (input: { email: string; firstName: string; lastName: string }) =>
+      apiFetch<ClientInvitation>("/admin/users", { method: "POST", body: input }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["users"] });
       qc.invalidateQueries({ queryKey: ["clients"] });
@@ -176,27 +197,12 @@ export function useProvisionUser() {
   });
 }
 
-/**
- * `PATCH /admin/users/{id}/role` — change le rôle applicatif (source de vérité
- * RBAC côté Postgres). `id` est l'uuid `users.id` — **pas** l'id Clerk ni l'id
- * du profil client.
- */
-export function useSetUserRole() {
+/** `POST /admin/users/{id}/sign-in-link` — envoie un nouveau lien à un client. */
+export function useSendClientSignInLink() {
   const apiFetch = useApiFetch();
-  const qc = useQueryClient();
-
   return useMutation({
-    mutationFn: ({ id, role }: { id: string; role: Role }) =>
-      apiFetch<Me>(`/admin/users/${id}/role`, {
-        method: "PATCH",
-        body: { role },
-      }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["users"] });
-      qc.invalidateQueries({ queryKey: ["clients"] });
-      // Le rôle de l'admin courant peut avoir changé (auto-rétrogradation).
-      qc.invalidateQueries({ queryKey: ["me"] });
-    },
+    mutationFn: (userId: string) =>
+      apiFetch<ClientInvitation>(`/admin/users/${userId}/sign-in-link`, { method: "POST" }),
   });
 }
 
@@ -216,7 +222,8 @@ export function useChefApplications({
   hasPendingDocuments,
   q,
   enabled,
-}: ChefApplicationsQuery & { enabled?: boolean } = {}) {
+  staleTime = 30_000,
+}: ChefApplicationsQuery & { enabled?: boolean; staleTime?: number } = {}) {
   const apiFetch = useApiFetch();
 
   const params = new URLSearchParams();
@@ -237,19 +244,19 @@ export function useChefApplications({
         `/admin/chef-applications${qs ? `?${qs}` : ""}`,
       ),
     // Une file d'attente vieillit : la dernière connexion n'a de sens que fraîche.
-    staleTime: 30_000,
+    staleTime,
     enabled: enabled ?? true,
   });
 }
 
 /** `GET /admin/chef-applications/counts` — les nombres du filtre de la file. */
-export function useChefApplicationCounts() {
+export function useChefApplicationCounts({ staleTime = 30_000 }: { staleTime?: number } = {}) {
   const apiFetch = useApiFetch();
   return useQuery({
     // Sous la clé des candidatures : chaque décision qui la rafraîchit les recompte.
     queryKey: ["chef-applications", "counts"],
     queryFn: () => apiFetch<ChefApplicationCounts>("/admin/chef-applications/counts"),
-    staleTime: 30_000,
+    staleTime,
   });
 }
 
@@ -477,13 +484,13 @@ export function useSetChefVerification(chefProfileId: string | undefined) {
 
 /** Le refus de l'API, dit à l'admin qui vient de cliquer. */
 export function verificationMessage(error: unknown): string {
-  const e = error as { status?: number; message?: string; body?: unknown } | null;
-  const code = ((e?.body ?? {}) as { code?: string }).code ?? "";
+  const e = error as { status?: number; body?: unknown } | null;
+  const { code = "", message = "" } = (e?.body ?? {}) as { code?: string; message?: string };
   if (e?.status === 409) {
-    if (code === "CHEF_NOT_VERIFIED" || /NOT_VERIFIED/.test(e?.message ?? "")) {
+    if (code === "CHEF_NOT_VERIFIED" || /NOT_VERIFIED/.test(message)) {
       return "Ce batch cooker n'est pas vérifié : approuvez d'abord sa candidature.";
     }
-    if (code === "APPLICATION_NOT_APPROVED" || /NOT_APPROVED/.test(e?.message ?? "")) {
+    if (code === "APPLICATION_NOT_APPROVED" || /NOT_APPROVED/.test(message)) {
       return "La candidature n'est pas approuvée : la vitrine ne peut pas être mise en ligne.";
     }
   }
@@ -622,14 +629,16 @@ export function useSetCesuFee() {
 /* ── Les paliers des batch cookers (module Recettes, R34) ──────────────────── */
 
 /**
- * Ce qu'un palier permet et la commission qu'il paie (BLK-26, 10/11) : le palier 1
- * a tout, au taux de la plateforme ; les paliers 2 à 4 ne sont pas décidés
- * (`decided: false`) et ne restreignent rien pour l'instant.
+ * Ce qu'un palier permet et la commission en vigueur : celle de la grille
+ * (`useChefTierGrid`) quand elle est active, sinon celle de la plateforme. Le
+ * palier 4 n'est pas décidé (`decided: false`).
  */
 export interface ChefTierRule {
   decided: boolean;
   /** En points de base : `1500` = 15 %. */
   commissionBps: number;
+  /** Sur un client que le batch cooker a amené. Absent d'une API antérieure à la grille. */
+  ownClientCommissionBps?: number;
   capabilities: { code: string; label: string }[];
 }
 
@@ -637,7 +646,7 @@ export interface ChefTierNames {
   labels: Record<ChefTier, string>;
   /** Absent de la réponse du PUT, qui ne renvoie que les noms. */
   rules?: Record<ChefTier, ChefTierRule>;
-  /** `null` : jamais renommés, les noms neutres s'appliquent (« Palier 1 »…). */
+  /** `null` : jamais renommés, les noms par défaut s'appliquent (« Pilote »…). */
   updatedAt: string | null;
 }
 
@@ -670,24 +679,91 @@ export function useSetChefTierNames() {
       qc.setQueryData<ChefTierNames>(CHEF_TIER_NAMES, (old) => ({ ...old, ...data }));
       // Chaque fiche affiche le nom de son palier.
       qc.invalidateQueries({ queryKey: ["admin", "chefs"] });
+      return qc.invalidateQueries({ queryKey: CHEF_TIER_GRID });
+    },
+  });
+}
+
+/* ── La grille des paliers : commissions et abonnements (22/12) ────────────── */
+
+/** Les paliers que la grille tarifie. Le quatrième n'est pas décidé. */
+export const GRID_TIERS = ["tier_1", "tier_2", "tier_3"] as const;
+export type GridTier = (typeof GRID_TIERS)[number];
+
+export interface TierPrice {
+  /** Commission sur un client de la vitrine, en points de base. */
+  showcaseCommissionBps: number;
+  /** Commission sur un client que le batch cooker a amené. */
+  ownClientCommissionBps: number;
+  /** Par mois, TTC, avec un engagement de 12 mois. */
+  committedMonthlyTtcCents: number;
+  /** Par mois, TTC, sans engagement. */
+  monthlyTtcCents: number;
+}
+
+export interface TierGrid {
+  /** `false` : tous paient la commission de la plateforme. */
+  active: boolean;
+  welcome: { days: number; commissionBps: number };
+  subscriptionVatRateBps: number;
+  tiers: Record<GridTier, TierPrice>;
+}
+
+export interface TierGridSetting extends TierGrid {
+  labels: Record<ChefTier, string>;
+  platformCommissionBps: number;
+  chefCounts: Record<ChefTier, number>;
+  updatedAt: string | null;
+}
+
+const CHEF_TIER_GRID = ["admin", "settings", "chef-tier-grid"] as const;
+
+/** `GET /admin/settings/chef-tier-grid`. */
+export function useChefTierGrid() {
+  const apiFetch = useApiFetch();
+  return useQuery({
+    queryKey: CHEF_TIER_GRID,
+    queryFn: () => apiFetch<TierGridSetting>("/admin/settings/chef-tier-grid"),
+  });
+}
+
+/**
+ * `PUT /admin/settings/chef-tier-grid` — la grille entière à chaque fois, tracée.
+ * Une réservation ou une offre déjà faite garde sa commission.
+ */
+export function useSetChefTierGrid() {
+  const apiFetch = useApiFetch();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: TierGrid) =>
+      apiFetch<TierGridSetting>("/admin/settings/chef-tier-grid", { method: "PUT", body }),
+    onSuccess: (data) => {
+      qc.setQueryData(CHEF_TIER_GRID, data);
+      // Les fiches affichent la commission de leur palier.
+      return qc.invalidateQueries({ queryKey: CHEF_TIER_NAMES });
     },
   });
 }
 
 /**
  * `PATCH /admin/chefs/{id}/tier` — le palier d'un batch cooker, tracé dans le
- * journal d'audit. `{id}` est l'identifiant de la page batch cooker.
+ * journal d'audit, et la formule d'abonnement (`null` : aucune), sans rien
+ * prélever. `{id}` est l'identifiant de la page batch cooker.
  */
 export function useSetChefTier(chefProfileId: string) {
   const apiFetch = useApiFetch();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (tier: ChefTier) =>
+    mutationFn: ({ tier, plan }: { tier: ChefTier; plan: SubscriptionPlan | null }) =>
       apiFetch<unknown>(`/admin/chefs/${chefProfileId}/tier`, {
         method: "PATCH",
-        body: { tier },
+        body: { tier, ...(plan && { plan }) },
       }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "chefs"] }),
+    onSuccess: () => {
+      // La page des paliers compte les batch cookers de chacun.
+      qc.invalidateQueries({ queryKey: CHEF_TIER_GRID });
+      return qc.invalidateQueries({ queryKey: ["admin", "chefs"] });
+    },
   });
 }
 
@@ -749,18 +825,9 @@ export function blockingBookings(error: unknown): DeleteRefused["bookings"] {
 
 /* ── Les zones d'un batch cooker ───────────────────────────────────────────── */
 
-export interface InterventionCity {
-  name: string;
-  dept: string;
-  insee: string;
-}
+export type InterventionCity = Schemas["InterventionCityDto"];
 
-export interface InterventionZoneInput {
-  regionCode: string;
-  regionLabel: string;
-  scope: "region" | "cities";
-  cities: InterventionCity[];
-}
+export type InterventionZoneInput = Schemas["InterventionZoneDto"];
 
 /**
  * `PATCH /admin/chefs/{id}/zones` — arrivée le 24/10.

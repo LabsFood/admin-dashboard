@@ -41,7 +41,7 @@ export default function GroceriesPanel({ bookingId }: { bookingId: string }) {
   const g = query.data;
 
   if (query.isPending) return <Skeleton className="h-32 rounded-2xl" />;
-  if (query.isError) {
+  if (query.isLoadingError) {
     return (
       <p role="alert" className="text-[12px] text-danger">
         {adminErrorMessage(query.error)}

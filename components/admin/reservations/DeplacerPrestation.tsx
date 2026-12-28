@@ -3,6 +3,7 @@
 import { useState } from "react";
 import posthog from "posthog-js";
 import { CalendarClock } from "lucide-react";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import InfoPopover from "@/components/ui/InfoPopover";
 import { useToast } from "@/components/ui/Toaster";
 import { adminErrorMessage } from "@/lib/api/errors";
@@ -12,6 +13,7 @@ import {
   type Booking,
   type RescheduleReason,
 } from "@/lib/api/bookings";
+import { aParis, depuisParis, jourParis } from "@/lib/time";
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Déplacer une prestation au nom de l'équipe (MajorD 17/12, maquette 7) :
@@ -24,20 +26,17 @@ import {
 const HEURES = Array.from({ length: 13 }, (_, i) => 8 + i);
 const RAISONS = Object.keys(rescheduleReasonLabel) as RescheduleReason[];
 
-const jourLocal = (iso: string) => {
-  const d = new Date(iso);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-};
-
 export default function DeplacerPrestation({ booking: b }: { booking: Booking }) {
   const toast = useToast();
   const update = useUpdateBooking();
-  const [jour, setJour] = useState(() => (b.startsAt ? jourLocal(b.startsAt) : ""));
+  const [jour, setJour] = useState(() => (b.startsAt ? jourParis(b.startsAt) : ""));
   const [heure, setHeure] = useState(() =>
-    b.startsAt ? String(new Date(b.startsAt).getHours()) : "9",
+    b.startsAt ? String(aParis(b.startsAt).getHours()) : "9",
   );
   const [raison, setRaison] = useState<RescheduleReason>("other");
   const [precision, setPrecision] = useState("");
+  /** `passee` : lue au clic, pas au rendu. `null` : rien à confirmer. */
+  const [aConfirmer, setAConfirmer] = useState<{ passee: boolean } | null>(null);
 
   if (b.status !== "pending" && b.status !== "confirmed") return null;
 
@@ -45,7 +44,7 @@ export default function DeplacerPrestation({ booking: b }: { booking: Booking })
     b.startsAt && b.endsAt
       ? new Date(b.endsAt).getTime() - new Date(b.startsAt).getTime()
       : 3 * 3_600_000;
-  const debut = jour ? new Date(`${jour}T${heure.padStart(2, "0")}:00:00`) : null;
+  const debut = jour ? depuisParis(new Date(`${jour}T${heure.padStart(2, "0")}:00:00`)) : null;
   const fin = debut ? new Date(debut.getTime() + duree) : null;
   const inchange = !!debut && !!b.startsAt && debut.getTime() === new Date(b.startsAt).getTime();
   const pret = !!debut && !inchange && (raison !== "other" || precision.trim().length >= 3);
@@ -64,9 +63,13 @@ export default function DeplacerPrestation({ booking: b }: { booking: Booking })
       {
         onSuccess: () => {
           posthog.capture("booking_moved_by_admin", { reason: raison });
+          setAConfirmer(null);
           toast.success("Prestation déplacée", "Le client et le batch cooker sont prévenus.");
         },
-        onError: (e) => toast.error("La prestation n'a pas été déplacée", adminErrorMessage(e)),
+        onError: (e) => {
+          setAConfirmer(null);
+          toast.error("La prestation n'a pas été déplacée", adminErrorMessage(e));
+        },
       },
     );
   };
@@ -133,19 +136,42 @@ export default function DeplacerPrestation({ booking: b }: { booking: Booking })
       {debut && fin && (
         <p className="mt-2.5 text-[12.5px] leading-relaxed text-ink-mid">
           Séance de {Math.round(duree / 3_600_000)} h :{" "}
-          {debut.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })},{" "}
-          {debut.getHours()} h – {fin.getHours()} h. Seule une autre prestation du batch cooker à
+          {debut.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Paris" })},{" "}
+          {aParis(debut).getHours()} h – {aParis(fin).getHours()} h. Seule une autre prestation du batch cooker à
           cette heure bloque.
         </p>
       )}
       <button
         type="button"
-        onClick={deplacer}
+        onClick={() => debut && setAConfirmer({ passee: debut.getTime() <= Date.now() })}
         disabled={!pret || update.isPending}
         className="btn btn-primary btn-sm mt-3 disabled:opacity-55"
       >
-        Déplacer maintenant
+        Déplacer
       </button>
+      {debut && aConfirmer && (
+        <ConfirmDialog
+          open
+          onClose={() => setAConfirmer(null)}
+          onConfirm={deplacer}
+          pending={update.isPending}
+          tone={aConfirmer.passee ? "danger" : "primary"}
+          title={aConfirmer.passee ? "Cette date est déjà passée" : "Déplacer cette prestation ?"}
+          lead={`Nouvelle date : ${debut.toLocaleDateString("fr-FR", {
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+            year: "numeric",
+            timeZone: "Europe/Paris",
+          })} à ${aParis(debut).getHours()} h.`}
+          detail={
+            aConfirmer.passee
+              ? "Ne continuez que pour corriger la date d'une prestation qui a déjà eu lieu. Le client et le batch cooker seront prévenus."
+              : "Le changement s'applique tout de suite. Le client et le batch cooker seront prévenus."
+          }
+          confirmLabel={aConfirmer.passee ? "Déplacer quand même" : "Déplacer maintenant"}
+        />
+      )}
     </section>
   );
 }

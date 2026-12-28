@@ -7,10 +7,30 @@ import { withSentryConfig } from "@sentry/nextjs/config";
 const API_PROXY_TARGET =
   process.env.API_PROXY_TARGET ?? "https://lf-api.labsfood.fr";
 
+// Sur toutes les réponses. Pas de CSP sur les scripts : Clerk et PostHog en chargent
+// d'autres domaines, il faudrait d'abord la passer en « report-only ».
+const SECURITY_HEADERS = [
+  // La console ne s'affiche dans le cadre d'aucun site (détournement de clic).
+  { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  // Ce domaine seulement : les autres sous-domaines de labsfood.fr n'en dépendent pas.
+  { key: "Strict-Transport-Security", value: "max-age=31536000" },
+];
+
 const nextConfig: NextConfig = {
   output: "standalone",
+  poweredByHeader: false,
   // Les chemins de l'API PostHog finissent par « / » : pas de redirection.
   skipTrailingSlashRedirect: true,
+  async headers() {
+    return [
+      { source: "/:path*", headers: SECURITY_HEADERS },
+      // Ni le navigateur ni Cloudflare ne gardent le service worker.
+      { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-store" }] },
+    ];
+  },
   /*
    * « Équipe & chefs » a été retirée : les batch cookers ont leur propre
    * section, les comptes et les rôles vivent dans Utilisateurs, et les zones
@@ -26,9 +46,7 @@ const nextConfig: NextConfig = {
 
   async rewrites() {
     return [
-      // PostHog (UE) relayé same-origin : les bloqueurs de pub laissent passer.
-      // Tout passe par eu.i.posthog.com : eu-assets est derrière Cloudflare (erreur 1000 depuis un site Cloudflare).
-      { source: "/ingest/:path*", destination: "https://eu.i.posthog.com/:path*" },
+      // Le relais PostHog (/ingest) est dans proxy.ts, qui en retire les cookies.
       {
         source: "/lf-api/:path*",
         destination: `${API_PROXY_TARGET}/:path*`,

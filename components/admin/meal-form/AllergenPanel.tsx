@@ -181,7 +181,7 @@ export function AllergenPanel({
 
       <p className="text-[12px] leading-relaxed text-ink-soft">
         {meal?.allergensVerifiedAt
-          ? `Allergènes vérifiés le ${new Date(meal.allergensVerifiedAt).toLocaleDateString("fr-FR")}. `
+          ? `Allergènes vérifiés le ${new Date(meal.allergensVerifiedAt).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })}. `
           : meal
             ? "Allergènes non vérifiés. "
             : ""}

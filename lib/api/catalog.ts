@@ -1,10 +1,12 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { ApiError, useApiFetch } from "./client";
 import { enLot } from "@/lib/lot";
 import type { PageMeta } from "./types";
 import { displayQuantity } from "@/lib/recipe-fields";
+import { aParis } from "@/lib/time";
+import type { Schemas } from "./schema.gen";
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Le catalogue Lab's Food, côté console.
@@ -275,6 +277,33 @@ export interface Meal {
   updatedAt: string;
 }
 
+/** Une ligne de `GET /admin/meals?view=list` : le plat sans sa recette, trop lourde pour une liste. */
+export type MealRow = Pick<
+  Meal,
+  | "id"
+  | "offeredToChefProfileId"
+  | "name"
+  | "description"
+  | "imageUrl"
+  | "continent"
+  | "country"
+  | "portions"
+  | "prepTime"
+  | "cookTime"
+  | "dietaryTags"
+  | "customDiets"
+  | "allergens"
+  | "allergensNone"
+  | "customAllergens"
+  | "category"
+  | "calories"
+  | "difficulty"
+  | "isFeatured"
+  | "status"
+  | "createdAt"
+  | "updatedAt"
+> & { readiness?: Pick<Readiness, "ready"> };
+
 /** Corps de `POST /admin/meals` — seuls `name` et `prepTime` sont exigés. */
 export interface MealInput {
   name: string;
@@ -350,11 +379,7 @@ export interface MenuWeek {
   updatedAt?: string;
 }
 
-export interface MenuWeekInput {
-  year: number;
-  weekNumber: number;
-  mealIds?: string[];
-}
+export type MenuWeekInput = Schemas["CreateMenuWeekDto"];
 
 /* ── Lecture tolérante ─────────────────────────────────────────────────────── */
 
@@ -433,28 +458,84 @@ export function ingredientLines(raw: unknown): string[] {
 /* ── Clés de cache ─────────────────────────────────────────────────────────── */
 
 const MEALS = ["admin", "meals"] as const;
+/* Sous `MEALS` : invalider `MEALS` relit la liste et la fiche ouverte. */
+const MEAL_LIST = [...MEALS, "list"] as const;
+const mealKey = (id: string) => [...MEALS, "detail", id] as const;
 const MENUS = ["admin", "labsfood-menus"] as const;
 const WEEKS = ["admin", "menu-weeks"] as const;
 
 /* ── Plats Lab's Food ──────────────────────────────────────────────────────── */
 
 /**
- * `GET /admin/meals` — toute la bibliothèque, sans pagination côté API.
+ * `GET /admin/meals?view=list` — toute la bibliothèque, sans pagination ni
+ * recette. La fiche complète d'un plat se lit avec `useMeal`.
  *
  * `enabled: false` garde la requête en sommeil sans changer sa clé : la
  * palette de recherche s'en sert pour ne charger ses sources qu'à l'ouverture,
  * tout en partageant le cache des écrans.
  */
-export function useMeals({
-  enabled,
-  refetchOnMount,
-}: { enabled?: boolean; refetchOnMount?: "always" } = {}) {
+export function useMeals({ enabled }: { enabled?: boolean } = {}) {
   const apiFetch = useApiFetch();
   return useQuery({
-    queryKey: MEALS,
-    refetchOnMount,
-    queryFn: async () => unwrapList<Meal>(await apiFetch<unknown>("/admin/meals"), "meals"),
+    queryKey: MEAL_LIST,
+    queryFn: async () =>
+      unwrapList<MealRow>(await apiFetch<unknown>("/admin/meals?view=list"), "meals"),
     enabled: enabled ?? true,
+  });
+}
+
+/** `GET /admin/meals/{id}` — un plat avec sa recette. En sommeil sans `id`. */
+export function useMeal(
+  id: string | null | undefined,
+  { refetchOnMount }: { refetchOnMount?: "always" } = {},
+) {
+  const apiFetch = useApiFetch();
+  return useQuery({
+    queryKey: mealKey(id ?? ""),
+    refetchOnMount,
+    queryFn: () => apiFetch<Meal>(`/admin/meals/${id}`),
+    enabled: Boolean(id),
+  });
+}
+
+/**
+ * Range dans le cache le plat que l'API vient de rendre, au lieu de relire toute
+ * la bibliothèque après chaque enregistrement.
+ */
+async function storeMeal(qc: QueryClient, meal: Meal) {
+  // Une relecture partie avant l'enregistrement ne doit pas remettre l'ancien plat.
+  await qc.cancelQueries({ queryKey: mealKey(meal.id) });
+  qc.setQueryData(mealKey(meal.id), meal);
+  await storeRows(qc, (rows) =>
+    rows.some((m) => m.id === meal.id)
+      ? rows.map((m) => (m.id === meal.id ? meal : m))
+      : [meal, ...rows], // l'API range du plus récent au plus ancien
+  );
+}
+
+async function storeRows(qc: QueryClient, change: (rows: MealRow[]) => MealRow[]) {
+  if (!qc.getQueryData(MEAL_LIST)) {
+    // Pas de liste en mémoire : une lecture en cours, s'il y en a une, repart.
+    await qc.invalidateQueries({ queryKey: MEAL_LIST });
+    return;
+  }
+  await qc.cancelQueries({ queryKey: MEAL_LIST });
+  qc.setQueryData<MealRow[]>(MEAL_LIST, (rows) => rows && change(rows));
+}
+
+/** Une écriture sur un seul plat : la liste se corrige en mémoire, les menus se relisent. */
+function useMealMutation<TInput, TOut>(
+  run: (apiFetch: ReturnType<typeof useApiFetch>, input: TInput) => Promise<TOut>,
+  store: (qc: QueryClient, out: TOut, input: TInput) => Promise<void>,
+) {
+  const apiFetch = useApiFetch();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: TInput) => run(apiFetch, input),
+    onSuccess: (out, input) => {
+      void store(qc, out, input);
+      for (const key of [MENUS, WEEKS]) qc.invalidateQueries({ queryKey: key });
+    },
   });
 }
 
@@ -474,9 +555,9 @@ function useCatalogMutation<TInput, TOut>(
 
 /** `POST /admin/meals` */
 export function useCreateMeal() {
-  return useCatalogMutation<MealInput, Meal>(
+  return useMealMutation<MealInput, Meal>(
     (apiFetch, body) => apiFetch<Meal>("/admin/meals", { method: "POST", body }),
-    [MEALS, MENUS, WEEKS],
+    storeMeal,
   );
 }
 
@@ -487,10 +568,10 @@ export function useCreateMeal() {
  * avant de le modifier — sinon on changerait sous ses yeux ce qu'il a accepté.
  */
 export function useUpdateMeal() {
-  return useCatalogMutation<{ id: string; patch: Partial<MealInput> }, Meal>(
+  return useMealMutation<{ id: string; patch: Partial<MealInput> }, Meal>(
     (apiFetch, { id, patch }) =>
       apiFetch<Meal>(`/admin/meals/${id}`, { method: "PATCH", body: patch }),
-    [MEALS, MENUS, WEEKS],
+    storeMeal,
   );
 }
 
@@ -501,9 +582,9 @@ export function useUpdateMeal() {
  * comptable. Il faut l'archiver (`status: "archived"`) à la place.
  */
 export function useDeleteMeal() {
-  return useCatalogMutation<string, void>(
+  return useMealMutation<string, void>(
     (apiFetch, id) => apiFetch<void>(`/admin/meals/${id}`, { method: "DELETE" }),
-    [MEALS, MENUS, WEEKS],
+    (qc, _, id) => storeRows(qc, (rows) => rows.filter((m) => m.id !== id)),
   );
 }
 
@@ -701,7 +782,7 @@ export function isoWeekRange(year: number, week: number): { start: Date; end: Da
 
 /** La semaine ISO d'aujourd'hui — sert à repérer la semaine en cours. */
 export function currentIsoWeek(): { year: number; week: number } {
-  const now = new Date();
+  const now = aParis();
   const d = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
   const dayOfWeek = d.getUTCDay() || 7;
   d.setUTCDate(d.getUTCDate() + 4 - dayOfWeek); // le jeudi de la semaine

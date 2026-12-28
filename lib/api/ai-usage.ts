@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useApiFetch } from "./client";
+import type { Schemas } from "./schema.gen";
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Budget IA (DAT import de recettes, 6 bis).
@@ -86,11 +87,7 @@ export interface AiBudgets {
   }[];
 }
 
-export interface RecipeImportSetting {
-  mode: "off" | "beta" | "all";
-  betaChefProfileIds: string[];
-  allowNonEuFallback: boolean;
-}
+export type RecipeImportSetting = Schemas["RecipeImportDto"];
 
 const ROOT = ["admin", "ai"] as const;
 

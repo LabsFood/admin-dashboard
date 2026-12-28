@@ -2,7 +2,8 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useApiFetch } from "./client";
-import { euros } from "@/lib/utils";
+import { centimes } from "./money";
+import type { Schemas } from "./schema.gen";
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Les réservations — `GET /admin/bookings`.
@@ -161,6 +162,8 @@ export interface Booking {
    * `null` pour une réservation de l'ancien modèle (« le paiement confirme »).
    */
   request?: BookingRequest | null;
+  /** La série dont fait partie cette session (`weekday` 0 : lundi) ; `null` pour une ponctuelle. */
+  series?: { id: string; everyWeeks: number; weekday: number } | null;
 }
 
 /** Pourquoi on déplace (17/12). */
@@ -247,14 +250,7 @@ export interface BookingRequest {
   chargedAt: string | null;
 }
 
-export interface PageMeta {
-  page: number;
-  limit: number;
-  total: number;
-  totalPages?: number;
-  hasNextPage?: boolean;
-  hasPreviousPage?: boolean;
-}
+export type PageMeta = Schemas["PaginationMetaDto"];
 
 export interface BookingsQuery {
   page?: number;
@@ -272,6 +268,10 @@ export interface BookingsQuery {
   chefId?: string;
   /** Un report en attente (`pending`), ou en attente et tardif (`late`). */
   reschedule?: "pending" | "late";
+  /** Par date de début ; les plus lointaines d'abord sans rien préciser. */
+  order?: "asc" | "desc";
+  /** Les sessions d’une série, ou les ponctuelles (27/12). */
+  series?: "regular" | "single";
   enabled?: boolean;
 }
 
@@ -313,6 +313,8 @@ export function useBookings({ enabled, ...q }: BookingsQuery = {}) {
   if (q.clientId) p.set("clientId", q.clientId);
   if (q.chefId) p.set("chefId", q.chefId);
   if (q.reschedule) p.set("reschedule", q.reschedule);
+  if (q.order) p.set("order", q.order);
+  if (q.series) p.set("series", q.series);
   const qs = p.toString();
 
   return useQuery({
@@ -331,11 +333,12 @@ export interface BookingCounts {
 }
 
 /** `GET /admin/bookings/counts` — combien par statut et par état de demande, sur toute la base. */
-export function useBookingCounts() {
+export function useBookingCounts({ enabled = true }: { enabled?: boolean } = {}) {
   const apiFetch = useApiFetch();
   return useQuery({
     queryKey: [...BOOKINGS, "counts"],
     queryFn: () => apiFetch<BookingCounts>("/admin/bookings/counts"),
+    enabled,
     staleTime: 60_000,
   });
 }
@@ -527,17 +530,22 @@ export const BOOKING_ACTIVE: BookingStatus[] = [
   "delivered",
 ];
 
+/** Les réservations en cours, sur toute la base. */
+export const openBookings = (c: BookingCounts | undefined) =>
+  BOOKING_ACTIVE.reduce((n, s) => n + (c?.status[s] ?? 0), 0);
+
 export const isBookingOpen = (b: Booking) => BOOKING_ACTIVE.includes(b.status);
 
 /**
  * Des centimes en euros lisibles, ou `null`.
  *
+ * Les centimes toujours : 12,94 € ne se lit pas « 13 € » (cahier du 23/12).
  * `euros()` de `lib/utils` attend des euros et un nombre : tous les montants
  * de l'API sont en centimes et parfois absents. Le passage se fait ici, une
  * fois, plutôt que dans chaque écran.
  */
 export const money = (cents?: number | null) =>
-  cents == null || !Number.isFinite(cents) ? null : euros(Math.round(cents / 100));
+  cents == null || !Number.isFinite(cents) ? null : centimes(cents);
 
 export const bookingPortions = (b: Booking) =>
   (b.meals ?? []).reduce((n, m) => n + (m.portions ?? 0), 0);
@@ -713,6 +721,20 @@ export function useAdminCancellationTerms(id: string, enabled: boolean) {
     queryFn: () => apiFetch<CancellationTerms>(`/admin/bookings/${id}/cancellation-terms`),
     enabled,
     staleTime: 0,
+  });
+}
+
+export interface CancellationChargeRow extends CancellationCharge {
+  booking: { id: string; reference: string | null };
+}
+
+/** `GET /admin/cancellation-charges?status=due` — les frais pas encore débités. */
+export function useDueCancellationCharges({ refetchInterval }: { refetchInterval?: number } = {}) {
+  const apiFetch = useApiFetch();
+  return useQuery({
+    queryKey: [...BOOKINGS, "frais-dus"],
+    queryFn: () => apiFetch<CancellationChargeRow[]>("/admin/cancellation-charges?status=due"),
+    refetchInterval,
   });
 }
 

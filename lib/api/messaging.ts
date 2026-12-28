@@ -12,6 +12,7 @@ import {
 } from "@tanstack/react-query";
 import { ApiError, useApiFetch } from "./client";
 import { isMessagingSocketLive, setMessagingSocketLive } from "./socket-state";
+import type { Schemas } from "./schema.gen";
 
 /* ─────────────────────────────────────────────────────────────────────────────
    La messagerie vue de la console.
@@ -99,10 +100,7 @@ export interface MessagePage {
   nextCursor: string | null;
 }
 
-export interface AttachmentRef {
-  uploadId: string;
-  fileName: string;
-}
+export type AttachmentRef = Schemas["AttachmentRefDto"];
 
 export const ATTACHMENT_TYPES = [
   "application/pdf",
@@ -117,7 +115,7 @@ const ROOT = ["admin", "conversations"] as const;
 const KEYS = {
   root: ROOT,
   lists: [...ROOT, "list"] as const,
-  list: (filter: InboxFilter) => [...ROOT, "list", filter] as const,
+  list: (filter: InboxFilter, q: string) => [...ROOT, "list", filter, q] as const,
   counts: [...ROOT, "counts"] as const,
   detail: (id: string) => [...ROOT, "detail", id] as const,
   messages: (id: string) => [...ROOT, "messages", id] as const,
@@ -146,20 +144,25 @@ const FALLBACK_REFRESH_MS = 20 * 1000;
 /** Le filet de sécurité, coupé tant que le WebSocket pousse les événements. */
 const fallbackRefresh = () => (isMessagingSocketLive() ? false : FALLBACK_REFRESH_MS);
 
-export function useAdminConversations(filter: InboxFilter) {
+/** Les 100 fils les plus récents ; la recherche, elle, porte sur tous. */
+export function useAdminConversations(filter: InboxFilter, search = "") {
   const apiFetch = useApiFetch();
+  const q = search.trim().slice(0, 120);
   return useQuery({
-    queryKey: KEYS.list(filter),
+    queryKey: KEYS.list(filter, q),
     queryFn: () =>
       apiFetch<ConversationPage>(
-        `/admin/conversations?${FILTER_QUERY[filter]}&limit=100`,
+        `/admin/conversations?${FILTER_QUERY[filter]}&limit=100${q ? `&q=${encodeURIComponent(q)}` : ""}`,
       ),
+    // La liste reste affichée pendant qu'on tape, dans le même onglet seulement.
+    placeholderData: (previous, query) =>
+      query?.queryKey[3] === filter ? previous : undefined,
     refetchInterval: fallbackRefresh,
   });
 }
 
 /** Ce qui attend l'équipe : messages support non lus, conversations signalées. */
-export function useAdminConversationCounts() {
+export function useAdminConversationCounts({ enabled = true }: { enabled?: boolean } = {}) {
   const apiFetch = useApiFetch();
   return useQuery({
     queryKey: KEYS.counts,
@@ -167,6 +170,7 @@ export function useAdminConversationCounts() {
       apiFetch<{ unread: number; flagged: number }>(
         "/admin/conversations/counts",
       ),
+    enabled,
     refetchInterval: fallbackRefresh,
   });
 }
@@ -408,7 +412,7 @@ export function messagingErrorText(error: unknown): string {
     case "FILE_TOO_LARGE":
       return "Fichier trop lourd : 10 Mo maximum.";
     case "ATTACHMENTS_UNAVAILABLE":
-      return "Le stockage des pièces jointes n'est pas configuré sur l'API.";
+      return "Les pièces jointes ne sont pas disponibles pour l'instant.";
     case "UPLOAD_NOT_CONFIRMED":
       return "Le fichier n'a pas été reçu. Joignez-le à nouveau.";
     default:

@@ -12,7 +12,8 @@ import {
 } from "lucide-react";
 import Badge from "@/components/ui/Badge";
 import EmptyState from "@/components/ui/EmptyState";
-import { euros, formatDate } from "@/lib/utils";
+import { formatDate } from "@/lib/utils";
+import { centimes } from "@/lib/api/money";
 import { countryLabel } from "@/lib/countries";
 import { moderatedLabel, moderatedTone } from "@/lib/catalog-labels";
 import { useChefShowcase } from "@/lib/api/admin";
@@ -35,7 +36,7 @@ export function Contenu({
   const items: ReviewItem[] = q.data ?? [];
   const mot = genre === "dish" ? "plat" : "menu";
 
-  if (q.isError) {
+  if (q.isLoadingError) {
     return (
       <section className="card p-6">
         <p className="flex items-start gap-2 text-sm text-danger">
@@ -148,7 +149,7 @@ export function Vitrine({ chefProfileId }: { chefProfileId: string }) {
     );
   }
 
-  if (q.isError) {
+  if (q.isLoadingError) {
     return (
       <section className="card p-5">
         <p className="text-sm leading-relaxed text-ink-mid">
@@ -230,7 +231,7 @@ export function Prestations({ chefProfileId }: { chefProfileId: string }) {
     );
   }
 
-  if (q.isError) {
+  if (q.isLoadingError) {
     return (
       <section className="card p-5">
         <p className="flex items-start gap-2 text-sm text-danger">
@@ -295,7 +296,7 @@ export function Prestations({ chefProfileId }: { chefProfileId: string }) {
             </div>
             {b.priceCents != null && (
               <p className="font-display text-base font-bold text-navy tabular-nums">
-                {euros(Math.round(b.priceCents / 100))}
+                {centimes(b.priceCents)}
               </p>
             )}
           </li>

@@ -196,7 +196,7 @@ export default function ChefApplicationsList() {
   const [page, setPage] = useState(1);
   const [sorting, setSorting] = useState<SortingState>([]);
 
-  const { data, isPending, isError, error, refetch, isFetching } =
+  const { data, isPending, isLoadingError, error, refetch, isFetching } =
     useChefApplications({
       page,
       limit: 20,
@@ -310,7 +310,7 @@ export default function ChefApplicationsList() {
 
         {isPending ? (
           <SkeletonRows count={4} />
-        ) : isError ? (
+        ) : isLoadingError ? (
           <div className="rounded-lg bg-paper py-10">
             <EmptyState
               Icon={Users}

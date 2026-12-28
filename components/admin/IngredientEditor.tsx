@@ -46,7 +46,7 @@ function fieldOfError(error: unknown): Field | null {
   }
   if (error.status === 409) return "name";
   if (error.status === 422) {
-    const m = `${(error.body as { code?: string } | null)?.code ?? ""} ${error.message}`.toLowerCase();
+    const m = JSON.stringify(error.body ?? "").toLowerCase();
     if (m.includes("status")) return "status";
     if (m.includes("aisle") || m.includes("rayon")) return "aisle";
     if (m.includes("allerg")) return "allergens";

@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   quality:
-    name: Lint + typecheck
+    name: Lint + typecheck + tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
@@ -35,6 +35,13 @@ jobs:
       - run: npm run lint
       # `next build` in the image also type-checks; this fails faster.
       - run: npm run typecheck
+      - run: npm test
+      # Weekly: rewrite the API types from the develop contract and type-check again. A
+      # field renamed or removed by the API fails on the type that reads it. Not on
+      # releases: they must not depend on the develop API being up.
+      - name: Types still match the API
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: npm run types:api && npm run typecheck
 
   sast:
     name: SAST (Semgrep, OWASP Top 10)
@@ -79,5 +86,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-      # Reads the lockfile only, no install. Lists every advisory, blocks on critical.
-      - run: npm audit --omit=dev --audit-level=critical
+      # Reads the lockfile only, no install. Blocks on high and critical.
+      - run: npm audit --omit=dev --audit-level=high

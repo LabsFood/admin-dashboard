@@ -83,11 +83,12 @@ export function useContactMessages(status: ContactStatus | "all") {
 }
 
 /** Le nombre de messages par statut : les onglets, et la pastille du menu. */
-export function useContactCounts() {
+export function useContactCounts({ enabled = true }: { enabled?: boolean } = {}) {
   const apiFetch = useApiFetch();
   return useQuery({
     queryKey: KEYS.counts,
     queryFn: () => apiFetch<ContactCounts>("/admin/contact-messages/counts"),
+    enabled,
     refetchInterval: REFRESH_MS,
   });
 }
@@ -140,7 +141,7 @@ export function contactErrorText(error: unknown): string {
       ? (error.body as { code?: string } | null)?.code
       : undefined;
   if (code === "EMAIL_NOT_SENT") {
-    return "L'email n'a pas pu partir, la réponse n'a donc pas été enregistrée. Vérifiez la configuration Brevo de l'API (BREVO_TPL_CONTACT_REPLY).";
+    return "L'email n'a pas pu partir, la réponse n'a donc pas été enregistrée. Réessayez dans un instant ; si cela continue, prévenez l'équipe technique.";
   }
   if (code === "CONTACT_MESSAGE_NOT_FOUND") {
     return "Ce message n'existe plus.";

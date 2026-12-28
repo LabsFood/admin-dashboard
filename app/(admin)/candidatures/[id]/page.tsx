@@ -45,7 +45,7 @@ export default function CandidatureDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = use(params);
-  const { data, isPending, isError, error, refetch } = useChefApplication(id);
+  const { data, isPending, isLoadingError, error, refetch } = useChefApplication(id);
 
   if (isPending) {
     return (
@@ -65,7 +65,7 @@ export default function CandidatureDetailPage({
     );
   }
 
-  if (isError || !data) {
+  if (isLoadingError || !data) {
     return (
       <div className="rounded-lg bg-paper py-12">
         <EmptyState

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Loader2, MessageCircle } from "lucide-react";
+import { Loader2, MessageCircle, Plus } from "lucide-react";
 import { useToast } from "@/components/ui/Toaster";
 import { cn } from "@/lib/utils";
 import {
@@ -16,7 +16,8 @@ import {
  * nouveau — puis y conduit. C'est le seul moyen pour l'équipe d'écrire la
  * première : la boîte support ne liste que les fils qui ont déjà un message.
  *
- * `card` reprend la carte de la fiche client ; `link` tient dans une ligne de
+ * `primary` est l'action principale de la fiche client ; `nouveau`, le petit bouton
+ * de sa carte Messages quand aucun fil n'existe ; `link` tient dans une ligne de
  * tableau ou un en-tête.
  */
 export default function WriteToUserButton({
@@ -26,7 +27,7 @@ export default function WriteToUserButton({
 }: {
   /** `users.id` du compte, pas l'identifiant Clerk. */
   userId: string;
-  variant?: "card" | "link";
+  variant?: "primary" | "nouveau" | "link";
   className?: string;
 }) {
   const router = useRouter();
@@ -42,26 +43,22 @@ export default function WriteToUserButton({
 
   const Icon = open.isPending ? Loader2 : MessageCircle;
 
-  if (variant === "card") {
+  if (variant !== "link") {
+    const nouveau = variant === "nouveau";
+    const Premier = nouveau && !open.isPending ? Plus : Icon;
     return (
       <button
         type="button"
         onClick={start}
         disabled={open.isPending}
         className={cn(
-          "flex w-full items-center gap-3 rounded-3xl bg-teal p-4 text-left text-white transition-transform hover:-translate-y-0.5 disabled:opacity-70",
+          "btn min-h-10 disabled:opacity-70",
+          nouveau ? "btn-sm btn-outline" : "btn-primary",
           className,
         )}
       >
-        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10">
-          <Icon className={cn("h-4 w-4", open.isPending && "animate-spin")} />
-        </span>
-        <span className="text-sm">
-          <span className="block font-semibold">Envoyer un message</span>
-          <span className="block text-xs text-white/60">
-            Ouvrir sa conversation avec l&apos;équipe
-          </span>
-        </span>
+        <Premier className={cn("h-4 w-4", open.isPending && "animate-spin")} aria-hidden />
+        {nouveau ? "Nouveau message" : "Envoyer un message"}
       </button>
     );
   }

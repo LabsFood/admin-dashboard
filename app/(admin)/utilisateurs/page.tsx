@@ -4,11 +4,8 @@ import { useMemo, useState } from "react";
 import {
   createColumnHelper,
   getCoreRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
   useReactTable,
-  type ColumnFiltersState,
+  type PaginationState,
   type SortingState,
 } from "@tanstack/react-table";
 import Link from "next/link";
@@ -23,13 +20,13 @@ import {
 } from "lucide-react";
 import Badge from "@/components/ui/Badge";
 import { DataTable, TablePagination } from "@/components/ui/DataTable";
-import Drawer from "@/components/ui/Drawer";
 import EmptyState from "@/components/ui/EmptyState";
 import { SkeletonRows } from "@/components/ui/Skeleton";
-import UserForm from "@/components/admin/UserForm";
-import RoleEditor from "@/components/admin/RoleEditor";
+import InfoPopover from "@/components/ui/InfoPopover";
+import NewUserDrawer from "@/components/admin/NewUserDrawer";
 import WriteToUserButton from "@/components/admin/WriteToUserButton";
 import { cn, initials, timeAgo, shownEmail } from "@/lib/utils";
+import { useDebounced } from "@/lib/use-debounced";
 import { roleLabel, roleTone } from "@/lib/status";
 import { useUsers } from "@/lib/api/admin";
 import type { Role } from "@/lib/api/types";
@@ -39,11 +36,12 @@ import type { Role } from "@/lib/api/types";
 
    Tous les comptes, quel que soit leur rôle, depuis `GET /admin/users` : c'est
    la seule liste où figurent les admins, qui n'ont ni fiche client ni fiche
-   batch cooker.
+   batch cooker. La recherche, le filtre et le tri portent sur tous les comptes :
+   c'est l'API qui les fait, page par page.
    ───────────────────────────────────────────────────────────────────────────── */
 
 interface UserRow {
-  /** uuid `users.id` — la clé de `PATCH /admin/users/{id}/role`. */
+  /** uuid `users.id`, le compte. */
   userId: string;
   name: string;
   email: string;
@@ -90,30 +88,27 @@ const COLUMNS = [
   column.accessor("role", {
     header: "Rôle",
     cell: (c) => <Badge tone={roleTone[c.getValue()]}>{roleLabel[c.getValue()]}</Badge>,
-    // Le filtre de rôle est une égalité stricte, pas une recherche de texte.
-    filterFn: (row, id, value) => value === "all" || row.getValue(id) === value,
+    meta: {
+      info: (
+        <InfoPopover label="D’où vient le rôle ?">
+          Il vient du parcours d’inscription de la personne et ne se change pas.
+        </InfoPopover>
+      ),
+    },
   }),
   column.display({
-    id: "roleEditor",
-    header: "Rôle applicatif",
-    cell: (c) => (
-      <div className="flex items-center justify-end gap-4">
-        {/* L'équipe n'a pas de fil support avec elle-même. */}
-        {c.row.original.role !== "admin" && (
-          <WriteToUserButton userId={c.row.original.userId} />
-        )}
-        <div className="w-fit">
-          <RoleEditor
-            userId={c.row.original.userId}
-            role={c.row.original.role}
-            hint={false}
-          />
-        </div>
-      </div>
-    ),
-    meta: { width: "16rem" },
+    id: "ecrire",
+    header: () => <span className="sr-only">Écrire</span>,
+    // L'équipe n'a pas de fil support avec elle-même.
+    cell: (c) =>
+      c.row.original.role !== "admin" && (
+        <WriteToUserButton userId={c.row.original.userId} className="min-h-10" />
+      ),
+    meta: { width: "8rem", cellClass: "text-right" },
   }),
 ];
+
+const PAGE_SIZE = 12;
 
 const ROLE_FILTERS: { id: "all" | Role; label: string }[] = [
   { id: "all", label: "Tous" },
@@ -123,13 +118,29 @@ const ROLE_FILTERS: { id: "all" | Role; label: string }[] = [
 ];
 
 export default function UtilisateursPage() {
-  const { data, isPending, isError, error, refetch } = useUsers();
-
   const [query, setQuery] = useState("");
   const [role, setRole] = useState<"all" | Role>("all");
   const [view, setView] = useState<"table" | "cards">("table");
   const [creating, setCreating] = useState(false);
   const [sorting, setSorting] = useState<SortingState>([{ id: "name", desc: false }]);
+  const [pagee, setPagee] = useState({ cle: "", index: 0 });
+
+  const search = useDebounced(query.trim(), 300);
+  const [tri] = sorting;
+  // Une autre recherche, un autre rôle ou un autre tri repart de la première page.
+  const cle = JSON.stringify([search, role, tri]);
+  const pageIndex = pagee.cle === cle ? pagee.index : 0;
+
+  const { data, isPending, isLoadingError, error, refetch } = useUsers({
+    search,
+    role: role === "all" ? undefined : role,
+    sort: tri?.id as "name" | "email" | "role" | undefined,
+    order: tri?.desc ? "desc" : "asc",
+    page: pageIndex + 1,
+    limit: PAGE_SIZE,
+  });
+  // Combien de comptes en tout, quand un filtre n'en montre qu'une partie.
+  const tous = useUsers({ limit: 1 });
 
   const rows = useMemo<UserRow[]>(
     () =>
@@ -150,41 +161,30 @@ export default function UtilisateursPage() {
     [data],
   );
 
-  const columnFilters: ColumnFiltersState = useMemo(
-    () => (role === "all" ? [] : [{ id: "role", value: role }]),
-    [role],
-  );
+  const matching = data?.meta.total ?? rows.length;
+  const total = tous.data?.meta.total ?? matching;
+  const pagination: PaginationState = { pageIndex, pageSize: PAGE_SIZE };
 
   const table = useReactTable({
     data: rows,
     columns: COLUMNS,
-    state: { sorting, globalFilter: query, columnFilters },
+    state: { sorting, pagination },
     onSortingChange: setSorting,
-    onGlobalFilterChange: setQuery,
-    getRowId: (r) => r.userId,
-    // La recherche porte sur le nom et l'email, pas sur les colonnes rendues.
-    globalFilterFn: (row, _id, value) => {
-      const q = String(value).trim().toLowerCase();
-      if (!q) return true;
-      const r = row.original;
-      return (
-        r.name.toLowerCase().includes(q) || r.email.toLowerCase().includes(q)
-      );
+    onPaginationChange: (maj) => {
+      const suivante = typeof maj === "function" ? maj(pagination) : maj;
+      setPagee({ cle, index: suivante.pageIndex });
     },
+    getRowId: (r) => r.userId,
     getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    initialState: { pagination: { pageSize: 12 } },
+    // L'API trie, filtre et découpe : le tableau montre la page reçue telle quelle.
+    manualSorting: true,
+    manualPagination: true,
+    rowCount: matching,
   });
 
   // La vue en cartes lit les lignes du tableau : même tri, même filtre,
   // même page. Changer de vue ne change que la mise en forme.
   const visible = table.getRowModel().rows.map((r) => r.original);
-  const matching = table.getFilteredRowModel().rows.length;
-  // Au-delà de 100 comptes, seuls les plus récents sont chargés : le total de
-  // l'API le dit (« 100 utilisateurs sur 140 ») au lieu de le taire.
-  const total = data?.meta.total ?? rows.length;
 
   return (
     <div className="space-y-6">
@@ -195,9 +195,8 @@ export default function UtilisateursPage() {
             Utilisateurs
           </h1>
           <p className="mt-1 max-w-2xl text-sm leading-relaxed text-ink-mid">
-            Le rôle est la source de vérité des droits : seuls les comptes{" "}
-            <strong className="font-semibold text-navy">admin</strong> accèdent à
-            cette console. Créer un compte le provisionne dans Clerk et en base.
+            Tous les comptes. Le rôle vient du parcours d’inscription et ne se change pas
+            ici : chaque personne reçoit un lien pour finir le sien.
           </p>
         </div>
         <button onClick={() => setCreating(true)} className="btn btn-primary">
@@ -270,7 +269,7 @@ export default function UtilisateursPage() {
 
         {isPending ? (
           <SkeletonRows count={4} />
-        ) : isError ? (
+        ) : isLoadingError ? (
           <div className="bg-paper py-10">
             <EmptyState
               Icon={Users}
@@ -334,18 +333,7 @@ export default function UtilisateursPage() {
       </p>
 
       {/* ── Création ───────────────────────────────────────────────────── */}
-      <Drawer
-        open={creating}
-        onClose={() => setCreating(false)}
-        eyebrow="Comptes & accès"
-        title="Nouvel utilisateur"
-      >
-        <p className="mb-5 text-xs leading-relaxed text-ink-mid">
-          Seul l&apos;email est obligatoire. Sans mot de passe, Clerk crée un
-          compte « passwordless » et envoie un lien de connexion.
-        </p>
-        <UserForm onCancel={() => setCreating(false)} />
-      </Drawer>
+      <NewUserDrawer open={creating} onClose={() => setCreating(false)} />
     </div>
   );
 }
@@ -408,10 +396,6 @@ function UserCard({ row }: { row: UserRow }) {
         )}
       </div>
 
-      <div className="mt-4 border-t border-[rgba(0,35,75,0.08)] pt-3">
-        <p className="field-label">Rôle applicatif</p>
-        <RoleEditor userId={row.userId} role={row.role} hint={false} />
-      </div>
     </article>
   );
 }

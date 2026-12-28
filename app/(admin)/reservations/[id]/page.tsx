@@ -26,7 +26,7 @@ import {
 import Badge from "@/components/ui/Badge";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { useToast } from "@/components/ui/Toaster";
-import { cn, euros, formatDateLong } from "@/lib/utils";
+import { cn, formatDateLong } from "@/lib/utils";
 import { aisleLabel, displayQuantity } from "@/lib/recipe-fields";
 import { useAisles, useAllergens } from "@/lib/api/referentials";
 import {
@@ -67,6 +67,7 @@ const jour = (ymd: string) =>
     weekday: "short",
     day: "numeric",
     month: "short",
+    timeZone: "Europe/Paris",
   });
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -117,7 +118,7 @@ export default function ReservationDetailPage({
     );
   }
 
-  if (query.isError || !query.data) {
+  if (query.isLoadingError || !query.data) {
     return (
       <section className="card mx-auto max-w-lg p-6 text-center">
         <h2 className="font-display text-lg font-bold text-navy">
@@ -209,11 +210,11 @@ export default function ReservationDetailPage({
           {b.amountTtc != null && (
             <div className="flex flex-col items-start lg:items-end">
               <p className="font-display text-3xl font-bold text-terra-soft tabular-nums">
-                {euros(Math.round(b.amountTtc / 100))}
+                {money(b.amountTtc)}
               </p>
               <p className="text-xs text-white/60">
-                payés par le client
-                {paye && b.paidCents !== b.amountTtc ? ` · ${paye} encaissés` : ""}
+                Prix TTC
+                {paye && (b.paidCents === b.amountTtc ? " · encaissé" : ` · ${paye} encaissés`)}
               </p>
             </div>
           )}
@@ -356,7 +357,7 @@ export default function ReservationDetailPage({
               </h3>
               {conservation.isPending ? (
                 <Skeleton className="h-16 rounded-xl" />
-              ) : conservation.isError || !conservation.data ? (
+              ) : conservation.isLoadingError || !conservation.data ? (
                 <p className="text-sm text-ink-soft">Les dates n’ont pas pu être lues.</p>
               ) : (
                 <>
@@ -458,7 +459,7 @@ export default function ReservationDetailPage({
                         : "Courses pas encore validées"}
                     </span>
                     {b.groceriesAmountCents != null &&
-                      ` · ticket de ${euros(b.groceriesAmountCents / 100)}`}
+                      ` · ticket de ${money(b.groceriesAmountCents)}`}
                     <InfoPopover label="Que veut dire « courses validées » ?">
                       Le batch cooker confirme que les courses sont faites, avec le total
                       du ticket s’il le souhaite. Ce montant est une information : aucun
@@ -850,5 +851,6 @@ function quand(iso: string): string {
     month: "short",
     hour: "2-digit",
     minute: "2-digit",
+    timeZone: "Europe/Paris",
   });
 }

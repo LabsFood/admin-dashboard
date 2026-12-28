@@ -36,6 +36,8 @@ export default function ReasonDialog({
   codes,
   codeLabel = "Motif",
   notify,
+  lecteur = "Lu tel quel par la personne concernée",
+  tone = "primary",
   children,
 }: {
   open: boolean;
@@ -54,6 +56,9 @@ export default function ReasonDialog({
   codeLabel?: string;
   /** Intitulé de la case « prévenir la personne ». Absent = pas de case. */
   notify?: { label: string; hint?: string; defaultOn?: boolean };
+  /** Qui lira ce texte, sous le champ. */
+  lecteur?: string;
+  tone?: "primary" | "danger";
   children?: ReactNode;
 }) {
   const [text, setText] = useState("");
@@ -132,7 +137,7 @@ export default function ReasonDialog({
           <span className={tooShort ? "text-danger" : ""}>
             {tooShort
               ? `Encore ${minLength - trimmed.length} caractères`
-              : "Lu tel quel par la personne concernée"}
+              : lecteur}
           </span>
           <span className="tabular-nums">
             {text.length}/{maxLength}
@@ -184,7 +189,10 @@ export default function ReasonDialog({
           <button
             onClick={() => onConfirm(trimmed, { code, notify: notifyOn })}
             disabled={!ready}
-            className="btn btn-primary flex-1 justify-center"
+            className={cn(
+              "btn flex-1 justify-center",
+              tone === "danger" ? "bg-danger text-white hover:bg-danger/90" : "btn-primary",
+            )}
           >
             {pending ? (
               <>

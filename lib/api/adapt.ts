@@ -24,7 +24,7 @@ import type { AdminClientRow, ClientProfile, Role } from "./types";
 export interface ClientView {
   /** id du profil (`client_profiles.id`) — clé de route, `null` sans profil. */
   id: string | null;
-  /** uuid `users.id` — attendu par `PATCH /admin/users/{id}/role`. */
+  /** uuid `users.id`, le compte. */
   userId: string;
   name: string;
   email: string;
@@ -64,6 +64,9 @@ export interface ClientView {
   deletedAt: string | null;
   /** Fin de la durée légale de conservation d'un compte archivé. */
   retentionUntil: string | null;
+  /** Date du blocage du compte par l'équipe, `null` sinon. */
+  blockedAt: string | null;
+  blockedReason: string | null;
 }
 
 /**
@@ -126,6 +129,8 @@ export function toClientView(p: ClientProfile): ClientView {
     archived: Boolean(p.user?.deletedAt),
     deletedAt: p.user?.deletedAt ?? null,
     retentionUntil: p.user?.retentionUntil ?? null,
+    blockedAt: p.user?.blockedAt ?? null,
+    blockedReason: p.user?.blockedReason ?? null,
   };
 }
 

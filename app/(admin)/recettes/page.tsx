@@ -26,11 +26,11 @@ import {
   difficultyTone,
 } from "@/lib/catalog-labels";
 import { useDiets, refLabel } from "@/lib/api/referentials";
-import { useMeals, type Continent, type Meal } from "@/lib/api/catalog";
+import { useMeals, type Continent, type MealRow } from "@/lib/api/catalog";
 import { adminErrorMessage } from "@/lib/api/errors";
 
 /* ─────────────────────────────────────────────────────────────────────────────
-   La carte des cuisines — `GET /admin/meals`, regroupé par région culinaire.
+   La carte des cuisines — `GET /admin/meals?view=list`, regroupé par région culinaire.
 
    Même patrimoine que l'onglet « Plats » de Plats & menus, lu autrement :
    là-bas par état de publication, ici par origine. C'est la vue qui répond à
@@ -43,7 +43,7 @@ import { adminErrorMessage } from "@/lib/api/errors";
 type Filter = "all" | Continent | "unsorted";
 
 /** Reference stable : `?? []` fabriquerait un tableau neuf a chaque rendu. */
-const NONE: Meal[] = [];
+const NONE: MealRow[] = [];
 
 export default function RecettesPage() {
   const [filter, setFilter] = useState<Filter>("all");
@@ -57,7 +57,7 @@ export default function RecettesPage() {
   const selected = all.find((m) => m.id === selectedId) ?? null;
 
   const byContinent = useMemo(() => {
-    const map = new Map<Filter, Meal[]>();
+    const map = new Map<Filter, MealRow[]>();
     for (const m of all) {
       const key: Filter = m.continent ?? "unsorted";
       const list = map.get(key);
@@ -103,7 +103,7 @@ export default function RecettesPage() {
         </Link>
       </section>
 
-      {meals.isError ? (
+      {meals.isLoadingError ? (
         <section className="card p-6">
           <p className="flex items-start gap-2 text-sm text-danger">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />

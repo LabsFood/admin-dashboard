@@ -107,7 +107,7 @@ export default function DemandeModal({
           </div>
         </div>
 
-        {demande.isError ? (
+        {demande.isLoadingError ? (
           <p className="mt-6 text-sm text-danger">{adminErrorMessage(demande.error)}</p>
         ) : !d ? (
           <div className="mt-6 grid gap-8 md:grid-cols-2">
