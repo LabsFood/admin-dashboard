@@ -68,6 +68,9 @@ export interface AdminChef {
   pausedAt?: string | null;
   /** La formule choisie. `billed` : il paie son abonnement par carte. */
   subscription?: { plan: SubscriptionPlan | null; billed: boolean };
+  /** Compte bloqué par l'équipe : hors ligne, quel que soit `state`. */
+  blockedAt?: string | null;
+  blockedReason?: string | null;
   regions: { code: string; label: string }[];
   /** `null` : compte sans candidature (antérieur au parcours, ou créé à la main). */
   application: { id: string; reference: string; status: string } | null;

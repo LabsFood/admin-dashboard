@@ -12,6 +12,7 @@ import { useChefApplications } from "@/lib/api/admin";
 import { openBookings, useBookingCounts } from "@/lib/api/bookings";
 import { useAdminConversationCounts } from "@/lib/api/messaging";
 import { useContactCounts } from "@/lib/api/contact";
+import { useProtection } from "@/lib/api/protection";
 import { useBookingIssues } from "@/lib/api/signalements";
 
 /*
@@ -48,6 +49,8 @@ function useNavBadges(): Record<string, number> {
     "/messagerie": (messaging?.unread ?? 0) + (messaging?.flagged ?? 0),
     "/batchcookers": candidatures.data?.meta?.total ?? 0,
     "/contact": useContactCounts({ enabled }).data?.new ?? 0,
+    // Les candidatures mises en attente pendant une attaque.
+    "/protection": useProtection({ enabled }).data?.heldApplications ?? 0,
   };
 }
 

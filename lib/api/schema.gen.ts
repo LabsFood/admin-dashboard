@@ -43,6 +43,8 @@ export interface components {
             anonymisedAt: unknown;
             archivedEmail: unknown;
             avatarUrl: unknown;
+            blockedAt: unknown;
+            blockedReason: string | null;
             clerkUserId: string;
             deletedAt: unknown;
             email: string;
@@ -168,6 +170,9 @@ export interface components {
         };
         BackfillPaymentInvoicesDto: {
             dryRun?: boolean;
+        };
+        BlockAccountDto: {
+            reason: string;
         };
         BookingMealDto: {
             /** Format: uuid */
@@ -1066,6 +1071,27 @@ export interface components {
                     quotesNeedingChef: number;
                     urssafRefused: number;
                     urssafRegistrationsFailed: number;
+                };
+            };
+            "GET /admin/blocked-accounts": {
+                reponse: {
+                    data: {
+                        blockedAt: string;
+                        blockedReason: string;
+                        chefProfileId: unknown;
+                        email: string;
+                        fullName: string;
+                        id: string;
+                        role: string;
+                    }[];
+                    meta: {
+                        hasNextPage: boolean;
+                        hasPreviousPage: boolean;
+                        limit: number;
+                        page: number;
+                        total: number;
+                        totalPages: number;
+                    };
                 };
             };
             "GET /admin/bookings": {
@@ -2230,6 +2256,25 @@ export interface components {
                     };
                 };
             };
+            "GET /admin/held-applications": {
+                reponse: {
+                    data: {
+                        city: string;
+                        email: string;
+                        firstName: string;
+                        id: string;
+                        lastName: string;
+                        phone: string;
+                        receivedAt: string;
+                    }[];
+                    meta: {
+                        limit: number;
+                        page: number;
+                        total: number;
+                        totalPages: number;
+                    };
+                };
+            };
             "GET /admin/ingredients": {
                 reponse: {
                     data: {
@@ -2522,6 +2567,32 @@ export interface components {
                     newChefs: number;
                     newClients: number;
                     since: string;
+                };
+            };
+            "GET /admin/protection": {
+                reponse: {
+                    attackMode: {
+                        active: boolean;
+                        by: string;
+                        since: string;
+                        until: string;
+                    };
+                    blockedAccounts: number;
+                    heldApplications: number;
+                    lastHour: {
+                        counts: {
+                            applications: number;
+                            contacts: number;
+                            refused: number;
+                            signUps: number;
+                        };
+                        thresholds: {
+                            applications: number;
+                            contacts: number;
+                            refused: number;
+                            signUps: number;
+                        };
+                    };
                 };
             };
             "GET /admin/quotes": {
@@ -5489,8 +5560,20 @@ export interface components {
                 corps: components["schemas"]["PreRegisterClientDto"];
                 reponse: components["schemas"]["ClientInvitationDto"];
             };
+            "POST /admin/users/{id}/block": {
+                corps: components["schemas"]["BlockAccountDto"];
+                reponse: {
+                    blockedAt: string;
+                    upcomingBookings: number;
+                };
+            };
             "POST /admin/users/{id}/sign-in-link": {
                 reponse: components["schemas"]["ClientInvitationDto"];
+            };
+            "POST /admin/users/{id}/unblock": {
+                reponse: {
+                    blockedAt: unknown;
+                };
             };
             "POST /bookings/{id}/settle": {
                 corps: components["schemas"]["SettleBookingDto"];
@@ -5746,6 +5829,33 @@ export interface components {
                     since: string;
                 }[];
             };
+            "PUT /admin/protection/attack-mode": {
+                corps: components["schemas"]["SetAttackModeDto"];
+                reponse: {
+                    attackMode: {
+                        active: boolean;
+                        by: string;
+                        since: string;
+                        until: string;
+                    };
+                    blockedAccounts: number;
+                    heldApplications: number;
+                    lastHour: {
+                        counts: {
+                            applications: number;
+                            contacts: number;
+                            refused: number;
+                            signUps: number;
+                        };
+                        thresholds: {
+                            applications: number;
+                            contacts: number;
+                            refused: number;
+                            signUps: number;
+                        };
+                    };
+                };
+            };
             "PUT /admin/settings/aisles": {
                 corps: components["schemas"]["AislesDto"];
                 reponse: {
@@ -5989,6 +6099,9 @@ export interface components {
         SessionInvoiceUploadUrlDto: {
             contentType: string;
             sizeBytes: number;
+        };
+        SetAttackModeDto: {
+            active: boolean;
         };
         SettleBookingDto: {
             /** @enum {string} */

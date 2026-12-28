@@ -80,6 +80,7 @@ composants. Les morceaux d'un ecran vivent dans un dossier a son nom :
 | Transactions | `components/money/transactions/` ; factures d'abonnement des batch cookers : `VoletFacturesBatchCookers.tsx`, `lib/api/subscription-invoices.ts` ; remboursements et contestations : `VoletRemboursements.tsx`, `lib/api/payment-incidents.ts` |
 | Messagerie | `components/admin/messagerie/` |
 | Fiche réservation (plats) | `components/admin/reservations/` |
+| Protection (mode attaque, comptes bloqués) | `components/admin/protection/` ; le bandeau est dans `app/(admin)/layout.tsx` |
 
 Viser moins de 500 lignes par fichier. Sous Windows, deux fichiers d'un meme dossier
 ne doivent pas differer que par la casse.

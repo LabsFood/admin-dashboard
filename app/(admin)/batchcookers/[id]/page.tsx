@@ -23,6 +23,7 @@ import ChefTransactions from "@/components/money/ChefTransactions";
 import { cn } from "@/lib/utils";
 import { useChefApplication } from "@/lib/api/admin";
 import { CHEF_STATE_HELP, CHEF_STATE_LABEL, CHEF_STATE_TONE, useAdminChef } from "@/lib/api/chefs";
+import BlocageCompte, { titreBlocage } from "@/components/admin/protection/BlocageCompte";
 import { ChefLegalPanel } from "@/components/legal/ContractPanels";
 import { ApiError } from "@/lib/api/client";
 import DeleteAccountButton from "@/components/admin/DeleteAccountButton";
@@ -179,9 +180,11 @@ export default function BatchCookerPage({
               c.state === "suspended" ? "text-danger" : "text-[#8A6212]",
             )}
           >
-            {c.pausedAt
-              ? "Il a mis son activité en pause. Lui seul peut la reprendre, depuis son espace."
-              : CHEF_STATE_HELP[c.state]}
+            {c.blockedAt
+              ? "Son compte est bloqué : il ne peut plus rien faire sur le site."
+              : c.pausedAt
+                ? "Il a mis son activité en pause. Lui seul peut la reprendre, depuis son espace."
+                : CHEF_STATE_HELP[c.state]}
           </p>
         )}
         {c.reactivatedPendingReview && (
@@ -212,7 +215,7 @@ export default function BatchCookerPage({
           </p>
         )}
 
-        {c.isVerified && !c.pausedAt && <MiseEnLigne chefProfileId={c.id} enLigne={c.isActive} />}
+        {c.isVerified && !c.pausedAt && !c.blockedAt && <MiseEnLigne chefProfileId={c.id} enLigne={c.isActive} />}
 
         {c.userId && <LienConnexion userId={c.userId} email={c.email} />}
 
@@ -223,6 +226,19 @@ export default function BatchCookerPage({
             chefProfileId={c.id}
             urssafActuel={c.urssafTiersPrestationStatus}
           />
+        )}
+
+        {c.userId && (
+          <div className="hairline mt-4 border-t pt-4">
+            <p className="text-[13px] font-semibold text-navy">{titreBlocage(c.blockedAt)}</p>
+            <BlocageCompte
+              userId={c.userId}
+              nom={c.displayName ?? c.fullName ?? "ce batch cooker"}
+              bloqueLe={c.blockedAt}
+              motif={c.blockedReason}
+              batchCooker
+            />
+          </div>
         )}
 
         {c.userId && (

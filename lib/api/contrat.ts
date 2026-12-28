@@ -22,6 +22,7 @@ import type * as money from "./money";
 import type * as paymentIncidents from "./payment-incidents";
 import type * as payouts from "./payouts";
 import type * as photos from "./photos";
+import type * as protection from "./protection";
 import type * as quotes from "./quotes";
 import type * as series from "./series";
 import type * as sessionInvoices from "./session-invoices";
@@ -97,7 +98,7 @@ export type Contrat = Verifies<{
   MenuWeek: Lus<catalog.MenuWeek, Reponse<"GET /admin/menu-weeks">[number], "endDate" | "mealIds" | "startDate" | "status">;
   /* chefs.ts */
   ChefClientOrigin: Lus<chefs.ChefClientOrigin, Reponse<"GET /admin/chefs/{id}/own-clients">[number]>;
-  AdminChef: Lus<chefs.AdminChef, Reponse<"GET /admin/chefs">["data"][number], "legalIdentityComplete" | "pendingDocuments">;
+  AdminChef: Lus<chefs.AdminChef, Reponse<"GET /admin/chefs">["data"][number], "legalIdentityComplete" | "pendingDocuments" | "blockedAt" | "blockedReason">;
   /* client-overview.ts */
   ClientTodo: Lus<clientOverview.ClientTodo, Reponse<"GET /admin/clients/{id}/overview">["todo"][number]>;
   ClientPayment: Lus<clientOverview.ClientPayment, Reponse<"GET /admin/clients/{id}/overview">["payments"][number]>;
@@ -143,6 +144,10 @@ export type Contrat = Verifies<{
   PayoutsSummary: Lus<payouts.PayoutsSummary, Reponse<"GET /admin/payouts/summary">, "nextChefProfileId">;
   /* photos.ts */
   AvatarResponse: Lus<photos.AvatarResponse, Reponse<"DELETE /admin/users/{id}/avatar">>;
+  /* protection.ts */
+  Protection: Lus<protection.Protection, Reponse<"GET /admin/protection">>;
+  HeldApplication: Lus<protection.HeldApplication, Reponse<"GET /admin/held-applications">["data"][number]>;
+  BlockedAccount: Lus<protection.BlockedAccount, Reponse<"GET /admin/blocked-accounts">["data"][number]>;
   /* quotes.ts */
   Quote: Lus<quotes.Quote, Reponse<"GET /admin/quotes">[number]>;
   QuotePatch: Lus<quotes.QuotePatch, Schemas["UpdateQuoteAdminDto"]>;

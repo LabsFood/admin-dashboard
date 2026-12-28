@@ -4,6 +4,7 @@ import {
   CalendarClock,
   CalendarRange,
   Home,
+  Lock,
   Mail,
   MapPin,
   Phone,
@@ -42,6 +43,17 @@ export function CarteIdentite({ client }: { client: ClientView }) {
             >
               Compte supprimé par le client. Gardé jusqu’à la fin de la durée légale, puis
               effacé.
+            </InfoPopover>
+          </p>
+        ) : client.blockedAt ? (
+          <p className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-semibold text-white">
+            <Lock className="h-3.5 w-3.5 text-terra-soft" aria-hidden />
+            Compte bloqué
+            <InfoPopover
+              label="Que veut dire « Compte bloqué » ?"
+              className="text-white/70 hover:text-white"
+            >
+              L’équipe a fermé son espace : il ne peut plus rien faire sur le site.
             </InfoPopover>
           </p>
         ) : (

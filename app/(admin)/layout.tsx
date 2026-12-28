@@ -12,6 +12,7 @@ import Sidebar from "@/components/admin/Sidebar";
 import Topbar from "@/components/admin/Topbar";
 import MobileNav from "@/components/admin/MobileNav";
 import { useTooLong } from "@/lib/use-too-long";
+import BandeauAttaque from "@/components/admin/protection/BandeauAttaque";
 import AdminSignals from "@/components/admin/AdminSignals";
 import { useAdminMessagingSocket } from "@/lib/api/messaging";
 import { estAdminConnu, retenirAdmin } from "@/lib/admin-connu";
@@ -208,6 +209,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         <Sidebar />
         <div className="flex min-w-0 flex-1 flex-col">
           <Topbar />
+          {isAdmin && <BandeauAttaque />}
           {/* Un mot sans espace (email, saisie de test) plus large que l'écran
               élargissait toute la page : Safari sur iPhone dézoomait alors, et
               le contenu ne tenait plus que la moitié de l'écran. On le coupe. */}

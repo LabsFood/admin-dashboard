@@ -99,6 +99,9 @@ const CODE_MESSAGES: Record<string, string> = {
   BOOKING_HAS_CODE: "Cette réservation a déjà un code.",
   SERIES_NOT_FOUND: "Ces sessions régulières sont déjà arrêtées. Rechargez la page.",
   SERIES_PAUSE_INVALID: "Choisissez une date de reprise à venir, dans les six mois.",
+  ACCOUNT_BLOCKED: "Ce compte est bloqué : débloquez-le d'abord.",
+  CANNOT_BLOCK_ADMIN: "Un compte de l'équipe ne se bloque pas depuis la console.",
+  HELD_APPLICATION_NOT_FOUND: "Cette candidature a déjà été traitée. Rechargez la page.",
   ACCOUNT_ARCHIVED: "Ce compte est archivé : il est en lecture seule.",
   CHEF_NOT_FOUND: "Ce batch cooker n'existe plus. Rechargez la page.",
   // Communs à plusieurs écrans (27/12).

@@ -20,6 +20,7 @@ import {
   Messages,
   Signalements,
 } from "@/components/admin/clients/Suivi";
+import BlocageCompte, { titreBlocage } from "@/components/admin/protection/BlocageCompte";
 import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton";
 import { toClientView, type ClientView } from "@/lib/api/adapt";
 import { useClient } from "@/lib/api/admin";
@@ -122,18 +123,28 @@ function Fiche({ id, client }: { id: string; client: ClientView }) {
               </div>
             </Carte>
           ) : (
-            <Carte titre="Fermer ce compte">
-              <p className="mb-3 mt-1 text-xs leading-relaxed text-ink-mid">
-                Le compte est archivé jusqu’à la fin de la durée légale, puis effacé.
-                Impossible tant qu’une réservation est ouverte.
-              </p>
-              <DeleteAccountButton
-                userId={client.userId}
-                nom={client.name || client.email}
-                role="client"
-                retourVers="/clients"
-              />
-            </Carte>
+            <>
+              <Carte titre={titreBlocage(client.blockedAt)}>
+                <BlocageCompte
+                  userId={client.userId}
+                  nom={client.name || client.email}
+                  bloqueLe={client.blockedAt}
+                  motif={client.blockedReason}
+                />
+              </Carte>
+              <Carte titre="Fermer ce compte">
+                <p className="mb-3 mt-1 text-xs leading-relaxed text-ink-mid">
+                  Le compte est archivé jusqu’à la fin de la durée légale, puis effacé.
+                  Impossible tant qu’une réservation est ouverte.
+                </p>
+                <DeleteAccountButton
+                  userId={client.userId}
+                  nom={client.name || client.email}
+                  role="client"
+                  retourVers="/clients"
+                />
+              </Carte>
+            </>
           )}
         </aside>
 

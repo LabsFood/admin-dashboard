@@ -118,6 +118,9 @@ export interface ClientProfile {
     phone: string | null;
     role: Role;
     avatarUrl?: string | null;
+    /** Compte bloqué par l'équipe ; absents d'une API antérieure au 28/12. */
+    blockedAt?: string | null;
+    blockedReason?: string | null;
   } & AccountArchive;
 }
 
