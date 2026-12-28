@@ -81,6 +81,7 @@ composants. Les morceaux d'un ecran vivent dans un dossier a son nom :
 | URSSAF (clients et leurs actions, demandes, journal) | `components/admin/urssaf/` ; `lib/api/urssaf.ts` ; correction du formulaire : `CorrectionFormulaire.tsx`, règles dans `correction.ts`, l'API a le dernier mot |
 | Messagerie | `components/admin/messagerie/` |
 | Fiche réservation (plats) | `components/admin/reservations/` |
+| Notifications de l'équipe (par appareil, puis par sujet) | `components/admin/parametres/Notifications.tsx` ; `lib/notifications/`, réception dans `public/sw.js`, envoi par l'API (`/me/push`) |
 | Protection (mode attaque, comptes bloqués) | `components/admin/protection/` ; le bandeau est dans `app/(admin)/layout.tsx` |
 
 Viser moins de 500 lignes par fichier. Sous Windows, deux fichiers d'un meme dossier
