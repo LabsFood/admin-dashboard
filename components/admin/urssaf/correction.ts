@@ -90,6 +90,9 @@ export function motif(champ: string, code: string): string {
   if (code === "INVALID_DATE") return "Une date passée, au format AAAA-MM-JJ.";
   if (code === "INVALID_MOBILE") return "Un mobile français : 06, 07 ou +33.";
   if (code === "INVALID_POSTAL_CODE") return "Cinq chiffres.";
+  if (code === "INVALID_IBAN") return "L'IBAN n'est pas valide.";
+  if (code === "INVALID_BIC") return "Le BIC n'est pas valide.";
+  if (code === "BIC_NOT_OF_IBAN_BANK") return "Le BIC n'est pas celui de la banque de l'IBAN.";
   if (code === "REQUIRED") return "À remplir.";
   return "L'URSSAF ne l'accepterait pas.";
 }
