@@ -1,6 +1,6 @@
 import { ApiError } from "@/lib/api/client";
 import { adminErrorMessage } from "@/lib/api/errors";
-import { isQuoteOpen, needsChef, type Quote, type QuoteStatus, type TimeSlot } from "@/lib/api/quotes";
+import { isQuoteOpen, needsChef, type Quote, type QuoteStatus } from "@/lib/api/quotes";
 import { plie } from "@/lib/plats-recherche";
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -97,16 +97,3 @@ export const dateCourte = (iso: string) =>
     month: "short",
     timeZone: "Europe/Paris",
   });
-
-export const momentCourt: Record<TimeSlot, string> = {
-  morning: "matin",
-  afternoon: "après-midi",
-  evening: "soir",
-};
-
-/** Les heures du créneau, sous le moment : « 18 h – 22 h ». */
-export const heuresCreneau: Record<TimeSlot, string> = {
-  morning: "9 h – 13 h",
-  afternoon: "14 h – 18 h",
-  evening: "18 h – 22 h",
-};

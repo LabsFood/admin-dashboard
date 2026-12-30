@@ -7,7 +7,7 @@ import {
   centsToEuros,
   dayLabel,
   offerStatusLabel,
-  slotLabel,
+  heuresDites,
   type Quote,
   type QuoteOffer,
 } from "@/lib/api/quotes";
@@ -65,9 +65,9 @@ export function OfferSummary({
         {offer.proposedDate && (
           <Ligne label="Date proposée">
             {dayLabel(offer.proposedDate)}
-            {offer.proposedTimeSlot && (
+            {offer.proposedStartTime && (
               <span className="block text-right text-xs font-normal text-ink-soft">
-                {slotLabel[offer.proposedTimeSlot]}
+                {heuresDites(offer.proposedStartTime, offer.proposedEndTime)}
               </span>
             )}
           </Ligne>

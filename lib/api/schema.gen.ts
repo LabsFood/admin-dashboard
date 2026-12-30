@@ -509,6 +509,7 @@ export interface components {
             menuIds?: string[];
             netCents?: number;
             proposedDate?: string;
+            proposedStartTime?: string;
             /** @enum {string} */
             proposedTimeSlot?: "morning" | "afternoon" | "evening";
             validityDays?: number;
@@ -2655,12 +2656,14 @@ export interface components {
                     cuisine: string;
                     desiredDate: string;
                     diet: string[];
+                    endTime: string;
                     id: string;
                     mealsCount: number;
                     occasion: string;
                     offers: unknown[];
                     persons: number;
                     reference: string;
+                    startTime: string;
                     status: string;
                     timeSlot: string;
                     title: string;
@@ -2680,6 +2683,8 @@ export interface components {
                         id: string;
                         netCents: number;
                         proposedDate: unknown;
+                        proposedEndTime: unknown;
+                        proposedStartTime: unknown;
                         proposedTimeSlot: unknown;
                         status: string;
                         validUntil: string;
@@ -2713,6 +2718,7 @@ export interface components {
                     cuisine: string;
                     desiredDate: string;
                     diet: string[];
+                    endTime: string;
                     id: string;
                     mealsCount: number;
                     occasion: string;
@@ -2727,6 +2733,8 @@ export interface components {
                         id: string;
                         netCents: number;
                         proposedDate: unknown;
+                        proposedEndTime: unknown;
+                        proposedStartTime: unknown;
                         proposedTimeSlot: unknown;
                         status: string;
                         validUntil: string;
@@ -2734,6 +2742,7 @@ export interface components {
                     }[];
                     persons: number;
                     reference: string;
+                    startTime: string;
                     status: string;
                     timeSlot: string;
                     title: string;
@@ -4299,12 +4308,14 @@ export interface components {
                     cuisine: string;
                     desiredDate: string;
                     diet: string[];
+                    endTime: string;
                     id: string;
                     mealsCount: number;
                     occasion: string;
                     offers: unknown[];
                     persons: number;
                     reference: string;
+                    startTime: string;
                     status: string;
                     timeSlot: string;
                     title: string;
@@ -5433,6 +5444,8 @@ export interface components {
                         id: string;
                         netCents: number;
                         proposedDate: unknown;
+                        proposedEndTime: unknown;
+                        proposedStartTime: unknown;
                         proposedTimeSlot: unknown;
                         status: string;
                         validUntil: string;
@@ -5466,6 +5479,7 @@ export interface components {
                     cuisine: string;
                     desiredDate: string;
                     diet: string[];
+                    endTime: string;
                     id: string;
                     mealsCount: number;
                     occasion: string;
@@ -5480,6 +5494,8 @@ export interface components {
                         id: string;
                         netCents: number;
                         proposedDate: unknown;
+                        proposedEndTime: unknown;
+                        proposedStartTime: unknown;
                         proposedTimeSlot: unknown;
                         status: string;
                         validUntil: string;
@@ -5487,6 +5503,7 @@ export interface components {
                     }[];
                     persons: number;
                     reference: string;
+                    startTime: string;
                     status: string;
                     timeSlot: string;
                     title: string;
