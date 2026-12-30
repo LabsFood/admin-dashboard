@@ -87,7 +87,7 @@ const CODE_MESSAGES: Record<string, string> = {
     "Les cartes cadeaux ne sont pas encore activées. Prévenez l'équipe technique.",
   SEND_DATE_INVALID: "Choisissez une date d'envoi dans les 12 prochains mois.",
   CODE_FORMAT: "Ce code n'a pas la bonne forme.",
-  CODE_NOT_VALID: "Ce code n'existe pas, est terminé ou n'a plus d'utilisation.",
+  CODE_NOT_VALID: "Ce code n'existe pas, est éteint, terminé ou n'a plus d'utilisation.",
   CODE_IS_YOURS: "C'est le propre code de ce client.",
   CODE_MIN_ORDER: "Le total n'atteint pas la commande minimum de ce code.",
   CODE_NEW_CLIENTS_ONLY: "Ce code est réservé aux nouveaux clients.",

@@ -4,6 +4,7 @@ import { useState } from "react";
 import Campagnes from "@/components/admin/codes/Campagnes";
 import CartesCadeaux from "@/components/admin/codes/CartesCadeaux";
 import { ChiffresCartes, ChiffresCodes } from "@/components/admin/codes/Chiffres";
+import EnLigne from "@/components/admin/codes/EnLigne";
 import Parrainage from "@/components/admin/codes/Parrainage";
 import { Tabs } from "@/components/uistacks/tabs";
 
@@ -17,6 +18,7 @@ export default function CodesPage() {
   const [onglet, setOnglet] = useState("campagnes");
   return (
     <div className="space-y-5">
+      <EnLigne />
       {onglet === "cartes" ? <ChiffresCartes /> : <ChiffresCodes />}
       <Tabs
         variant="pill"
