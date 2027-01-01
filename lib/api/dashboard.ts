@@ -25,11 +25,11 @@ import { useApiFetch } from "./client";
 /** La réponse telle qu'elle arrive. */
 interface RawDashboard {
   revenue?: {
-    /** Centimes, avant crédit d'impôt. */
+    /** Centimes reçus des clients, remboursements déduits. */
     amountTtc?: number | null;
-    /** Centimes, ce que le client paie réellement. */
-    amountAfterTax?: number | null;
-    priceCents?: number | null;
+    amountHt?: number | null;
+    /** Une ligne par taux de TVA. */
+    vat?: { rateBps: number; amountVat: number }[] | null;
   } | null;
   sessionsByStatus?: { status?: string | null; _count?: { _all?: number } }[] | null;
   serviceOfferSplit?:
@@ -51,9 +51,11 @@ export interface Tally {
 }
 
 export interface AdminFigures {
-  /** En centimes, cumulés sur toutes les réservations. */
+  /** Centimes reçus des clients, remboursements déduits, depuis l'ouverture. */
   revenueTtcCents: number | null;
-  revenueAfterTaxCents: number | null;
+  revenueHtCents: number | null;
+  /** La TVA, un taux par ligne : les taux viennent des paiements. */
+  revenueVat: { rateBps: number; amountCents: number }[];
   /** Réservations par statut, de la plus nombreuse à la moins. */
   sessionsByStatus: Tally[];
   /** Réservations par formule de batch cooker, la plus réservée d'abord. */
@@ -83,9 +85,12 @@ function tallies(
 function normalize(raw: RawDashboard | null | undefined): AdminFigures {
   const sessions = tallies(raw?.sessionsByStatus, (x) => x.status as string);
   return {
-    revenueTtcCents:
-      raw?.revenue?.amountTtc ?? raw?.revenue?.priceCents ?? null,
-    revenueAfterTaxCents: raw?.revenue?.amountAfterTax ?? null,
+    revenueTtcCents: raw?.revenue?.amountTtc ?? null,
+    revenueHtCents: raw?.revenue?.amountHt ?? null,
+    revenueVat: (raw?.revenue?.vat ?? []).map((v) => ({
+      rateBps: v.rateBps,
+      amountCents: v.amountVat,
+    })),
     sessionsByStatus: sessions,
     formuleSplit: (raw?.serviceOfferSplit ?? [])
       .map((s) => ({
@@ -132,6 +137,3 @@ export const bookingStatusLabel: Record<string, string> = {
 
 export const bookingStatusText = (code: string) =>
   bookingStatusLabel[code] ?? code;
-
-/** Les statuts qu'on considère encore en cours. */
-export const BOOKING_ACTIVE = ["pending", "confirmed", "shopping", "cooking"];

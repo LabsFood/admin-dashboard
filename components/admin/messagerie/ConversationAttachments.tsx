@@ -68,7 +68,7 @@ function ImageAttachment({
   const [broken, setBroken] = useState(false);
   const surface = fromTeam ? "bg-white/10" : "bg-cream-soft";
 
-  if (link.isError || broken) {
+  if (link.isLoadingError || broken) {
     return (
       <p className={cn("flex items-center gap-2 rounded-lg px-3 py-2 text-xs", surface)}>
         <ImageOff className="h-4 w-4 shrink-0" />

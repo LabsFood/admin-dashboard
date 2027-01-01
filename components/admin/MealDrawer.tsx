@@ -238,7 +238,7 @@ export default function MealDrawer({
 
           {complet.data ? (
             <MealRecipe meal={complet.data} />
-          ) : complet.isError ? (
+          ) : complet.isLoadingError ? (
             <div className="rounded-2xl bg-cream-soft px-4 py-3">
               <p className="text-[13px] text-danger">{adminErrorMessage(complet.error)}</p>
               <button onClick={() => complet.refetch()} className="btn btn-outline btn-sm mt-3">
@@ -414,7 +414,7 @@ function MealRecipe({ meal }: { meal: Meal }) {
           )}
           <p className="mt-1.5 text-[12px] text-ink-soft">
             {meal.allergensVerifiedAt
-              ? `Allergènes vérifiés le ${new Date(meal.allergensVerifiedAt).toLocaleDateString("fr-FR")}`
+              ? `Allergènes vérifiés le ${new Date(meal.allergensVerifiedAt).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })}`
               : "Allergènes non vérifiés : pas réservable"}
             {meal.recipeVersion != null && ` · version ${meal.recipeVersion}`}
           </p>

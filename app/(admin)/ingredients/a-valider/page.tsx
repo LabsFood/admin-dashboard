@@ -122,7 +122,7 @@ export default function ToValidatePage() {
 
       {liste.isPending ? (
         <Skeleton className="h-40 rounded-xl" />
-      ) : liste.isError ? (
+      ) : liste.isLoadingError ? (
         <p role="alert" className="flex items-start gap-1.5 text-[13px] text-danger">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
           {adminErrorMessage(liste.error)}
@@ -241,7 +241,7 @@ function PendingCard({
             <UserRound className="h-3.5 w-3.5" aria-hidden />
             Créé par{" "}
             <strong className="text-navy">{item.chef?.displayName ?? "un batch cooker inconnu"}</strong>
-            {item.createdAt && <>, le {new Date(item.createdAt).toLocaleDateString("fr-FR")}</>}
+            {item.createdAt && <>, le {new Date(item.createdAt).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })}</>}
           </p>
           <p className="mt-2 flex flex-wrap gap-1.5">
             <span className="chip-muted">{item.aisle ? refLabel(aisles.data, item.aisle) : "Sans rayon"}</span>
@@ -400,7 +400,7 @@ function NearEntries({
         <p className="text-[12px] text-ink-soft">Écrivez au moins deux lettres pour chercher.</p>
       ) : near.isPending ? (
         <Skeleton className="h-8 rounded bg-white/60" />
-      ) : near.isError ? (
+      ) : near.isLoadingError ? (
         <p role="alert" className="text-[12px] text-danger">
           {adminErrorMessage(near.error)}
         </p>
@@ -457,7 +457,7 @@ function Dishes({ id }: { id: string }) {
       </p>
       {dishes.isPending ? (
         <Skeleton className="h-8 rounded bg-white/60" />
-      ) : dishes.isError ? (
+      ) : dishes.isLoadingError ? (
         <p role="alert" className="text-[12px] text-danger">
           {adminErrorMessage(dishes.error)}
         </p>

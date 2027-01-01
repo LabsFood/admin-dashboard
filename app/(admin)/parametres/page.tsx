@@ -1,27 +1,22 @@
 "use client";
 
 import { useState } from "react";
-import { Bell, Building2, CreditCard, Lock, UserCircle2 } from "lucide-react";
+import { Building2, CreditCard, Lock, UserCircle2 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
-import { Field, SaveButton, Section, Toggle } from "@/components/admin/parametres/Formulaire";
-import { FraisCesu, PaliersBatchCookers } from "@/components/admin/parametres/FraisCesu";
+import { Field, SaveButton, Section } from "@/components/admin/parametres/Formulaire";
+import { FraisCesu } from "@/components/admin/parametres/FraisCesu";
 import {
   ModesRechauffage,
   ProfilsRecette,
   RayonsCourses,
 } from "@/components/admin/parametres/ListeReglable";
 import { AlerteConservation, MontantsCourses } from "@/components/admin/parametres/MontantsCourses";
+import { Notifications } from "@/components/admin/parametres/Notifications";
+import { SessionsRegulieres } from "@/components/admin/parametres/SessionsRegulieres";
 
 export default function ParametresPage() {
   const { user } = useAuth();
   const [saved, setSaved] = useState<string | null>(null);
-  const [notifs, setNotifs] = useState({
-    newReservation: true,
-    newDemande: true,
-    newMessage: true,
-    weeklyReport: false,
-  });
-
   const flash = (key: string) => {
     setSaved(key);
     setTimeout(() => setSaved(null), 1800);
@@ -73,46 +68,7 @@ export default function ParametresPage() {
       </Section>
 
       {/* Notifications */}
-      <Section title="Notifications" Icon={Bell}>
-        {[
-          {
-            key: "newReservation",
-            label: "Nouvelle réservation",
-            sub: "Quand un client réserve une session.",
-          },
-          {
-            key: "newDemande",
-            label: "Demande sur-mesure",
-            sub: "Quand un brief est soumis.",
-          },
-          {
-            key: "newMessage",
-            label: "Message client",
-            sub: "Nouveau message dans la messagerie.",
-          },
-          {
-            key: "weeklyReport",
-            label: "Rapport hebdomadaire",
-            sub: "Synthèse de l'activité chaque lundi.",
-          },
-        ].map((row) => (
-          <div
-            key={row.key}
-            className="flex items-center justify-between border-b border-[rgba(0,35,75,0.06)] py-2.5 last:border-0"
-          >
-            <div>
-              <p className="text-sm font-semibold text-navy">{row.label}</p>
-              <p className="text-xs text-ink-soft">{row.sub}</p>
-            </div>
-            <Toggle
-              on={(notifs as Record<string, boolean>)[row.key]}
-              onChange={(v) =>
-                setNotifs({ ...notifs, [row.key]: v } as typeof notifs)
-              }
-            />
-          </div>
-        ))}
-      </Section>
+      <Notifications />
 
       {/* Sécurité */}
       <Section title="Sécurité" eyebrow="Mot de passe" Icon={Lock}>
@@ -169,10 +125,6 @@ export default function ParametresPage() {
       </div>
 
       <div className="lg:col-span-2">
-        <PaliersBatchCookers />
-      </div>
-
-      <div className="lg:col-span-2">
         <ModesRechauffage />
       </div>
 
@@ -187,6 +139,8 @@ export default function ParametresPage() {
       <AlerteConservation />
 
       <MontantsCourses />
+
+      <SessionsRegulieres />
     </div>
   );
 }

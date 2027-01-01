@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { ArrowDownRight, ArrowUpRight, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -21,6 +22,7 @@ export default function StatCard({
   label,
   value,
   sub,
+  hint,
   trend,
   tone = "terra",
   loading = false,
@@ -29,6 +31,8 @@ export default function StatCard({
   label: string;
   value: string | number;
   sub?: string;
+  /** Info-bulle à côté du libellé (`InfoPopover`). */
+  hint?: ReactNode;
   trend?: number;
   tone?: Tone;
   /** Chiffre en cours de chargement : un bloc à la hauteur du chiffre, pas un « … ». */
@@ -71,9 +75,10 @@ export default function StatCard({
       ) : (
         <p className="mt-4 font-display text-3xl font-bold tabular-nums text-navy">{value}</p>
       )}
-      <p className="mt-1 text-xs font-semibold uppercase tracking-[0.12em] text-ink-soft">
+      <div className="mt-1 flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.12em] text-ink-soft">
         {label}
-      </p>
+        {hint}
+      </div>
       {!loading && sub && <p className="mt-0.5 text-xs tabular-nums text-ink-soft">{sub}</p>}
     </div>
   );

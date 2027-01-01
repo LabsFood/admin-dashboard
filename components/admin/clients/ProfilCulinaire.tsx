@@ -83,7 +83,7 @@ function Texte({ titre, children }: { titre: string; children: ReactNode }) {
   );
 }
 
-const jour = (iso: string) => new Date(iso).toLocaleDateString("fr-FR");
+const jour = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" });
 
 /**
  * Recettes lot 1 : les allergies, déclarées par le client seul, avec son

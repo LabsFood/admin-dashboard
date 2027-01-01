@@ -19,7 +19,7 @@ export function Section({
 }: {
   query: {
     isPending: boolean;
-    isError: boolean;
+    isLoadingError: boolean;
     error: unknown;
     refetch: () => void;
   };
@@ -33,7 +33,7 @@ export function Section({
   count: number;
   children: React.ReactNode;
 }) {
-  if (query.isError) {
+  if (query.isLoadingError) {
     return (
       <section className="card p-6">
         <p className="flex items-start gap-2 text-sm text-danger">

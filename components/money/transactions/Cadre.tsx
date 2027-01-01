@@ -37,7 +37,7 @@ export function Corps({
 }: {
   query: {
     isPending: boolean;
-    isError: boolean;
+    isLoadingError: boolean;
     error: unknown;
     refetch: () => void;
     data?: unknown[];
@@ -57,7 +57,7 @@ export function Corps({
     );
   }
 
-  if (query.isError) {
+  if (query.isLoadingError) {
     return (
       <div className="card p-8 text-center">
         <p className="font-display text-base font-bold text-navy">

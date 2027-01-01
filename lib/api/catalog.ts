@@ -5,6 +5,8 @@ import { ApiError, useApiFetch } from "./client";
 import { enLot } from "@/lib/lot";
 import type { PageMeta } from "./types";
 import { displayQuantity } from "@/lib/recipe-fields";
+import { aParis } from "@/lib/time";
+import type { Schemas } from "./schema.gen";
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Le catalogue Lab's Food, côté console.
@@ -377,11 +379,7 @@ export interface MenuWeek {
   updatedAt?: string;
 }
 
-export interface MenuWeekInput {
-  year: number;
-  weekNumber: number;
-  mealIds?: string[];
-}
+export type MenuWeekInput = Schemas["CreateMenuWeekDto"];
 
 /* ── Lecture tolérante ─────────────────────────────────────────────────────── */
 
@@ -784,7 +782,7 @@ export function isoWeekRange(year: number, week: number): { start: Date; end: Da
 
 /** La semaine ISO d'aujourd'hui — sert à repérer la semaine en cours. */
 export function currentIsoWeek(): { year: number; week: number } {
-  const now = new Date();
+  const now = aParis();
   const d = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
   const dayOfWeek = d.getUTCDay() || 7;
   d.setUTCDate(d.getUTCDate() + 4 - dayOfWeek); // le jeudi de la semaine

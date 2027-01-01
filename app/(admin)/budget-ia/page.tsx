@@ -123,7 +123,7 @@ function Periods() {
       />
     );
   };
-  if (summary.isError) {
+  if (summary.isLoadingError) {
     return (
       <ErrorLine
         message={adminErrorMessage(summary.error)}
@@ -177,13 +177,13 @@ function DailyChart() {
         </h2>
         <p className="text-xs tabular-nums text-ink-soft">
           {shown
-            ? `${new Date(shown.date).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })} : ${euros(shown.totalCents)}, ${shown.calls} appel${shown.calls > 1 ? "s" : ""}`
+            ? `${new Date(shown.date).toLocaleDateString("fr-FR", { day: "numeric", month: "short", timeZone: "Europe/Paris" })} : ${euros(shown.totalCents)}, ${shown.calls} appel${shown.calls > 1 ? "s" : ""}`
             : `Total ${euros(total)}`}
         </p>
       </div>
       {daily.isPending ? (
         <Skeleton className="mt-4 h-40" />
-      ) : daily.isError ? (
+      ) : daily.isLoadingError ? (
         <ErrorLine
           message={adminErrorMessage(daily.error)}
           onRetry={() => daily.refetch()}
@@ -244,6 +244,7 @@ function DailyChart() {
                 {new Date(days[i].date).toLocaleDateString("fr-FR", {
                   day: "numeric",
                   month: "short",
+                  timeZone: "Europe/Paris",
                 })}
               </text>
             ))}
@@ -345,7 +346,7 @@ function Breakdown() {
         loading={query.isPending}
         emptyLabel="Aucun appel sur la période."
         error={
-          query.isError
+          query.isLoadingError
             ? {
                 message: adminErrorMessage(query.error),
                 onRetry: () => query.refetch(),
@@ -392,7 +393,7 @@ function BudgetsForm() {
       </p>
       {budgets.isPending ? (
         <Skeleton className="mt-4 h-64" />
-      ) : budgets.isError ? (
+      ) : budgets.isLoadingError ? (
         <ErrorLine
           message={adminErrorMessage(budgets.error)}
           onRetry={() => budgets.refetch()}
@@ -528,7 +529,7 @@ function BudgetsEditor({ data }: { data: AiBudgets }) {
 function BetaChefName({ id }: { id: string }) {
   const chef = useAdminChef(id);
   if (chef.data) return <>{chef.data.displayName}</>;
-  return <>{chef.isError ? "Batch cooker introuvable" : "Batch cooker…"}</>;
+  return <>{chef.isLoadingError ? "Batch cooker introuvable" : "Batch cooker…"}</>;
 }
 
 function RecipeImportCard() {
@@ -707,7 +708,7 @@ function UnlinkedNames() {
       </p>
       {names.isPending ? (
         <Skeleton className="mt-4 h-24" />
-      ) : names.isError ? (
+      ) : names.isLoadingError ? (
         <ErrorLine
           message={adminErrorMessage(names.error)}
           onRetry={() => names.refetch()}

@@ -1,14 +1,40 @@
 import type { BadgeTone } from "@/components/ui/Badge";
 import type { DernierAppel, EtatClient, EtatDemande, Montant } from "@/lib/api/urssaf";
+import { jourParis } from "@/lib/time";
 
 /* Libellés et formats de la page URSSAF. Les codes viennent de l'API. */
 
-export const ETAT_CLIENT: Record<EtatClient, { label: string; tone: BadgeTone }> = {
-  to_register: { label: "À inscrire", tone: "neutral" },
-  registration_failed: { label: "Échec d'inscription", tone: "danger" },
-  pending: { label: "Acceptation attendue", tone: "warning" },
-  active: { label: "Autorisé", tone: "success" },
-  blocked: { label: "Bloqué", tone: "danger" },
+export const ETAT_CLIENT: Record<EtatClient, { label: string; tone: BadgeTone; info: string }> = {
+  form_missing: {
+    label: "Formulaire à remplir",
+    tone: "neutral",
+    info: "Le client n'a pas encore rempli son formulaire : l'inscription est impossible sans lui.",
+  },
+  to_register: {
+    label: "À inscrire",
+    tone: "info",
+    info: "Son formulaire est rempli : vous pouvez lancer son inscription.",
+  },
+  registration_failed: {
+    label: "Échec d'inscription",
+    tone: "danger",
+    info: "L'URSSAF a refusé ou n'a pas répondu : le motif est affiché dessous.",
+  },
+  pending: {
+    label: "Acceptation attendue",
+    tone: "warning",
+    info: "Le client doit valider l'e-mail que l'URSSAF lui a envoyé.",
+  },
+  active: {
+    label: "Inscrit",
+    tone: "success",
+    info: "Le client a accepté : ses sessions peuvent se régler en avance immédiate.",
+  },
+  blocked: {
+    label: "Bloqué",
+    tone: "danger",
+    info: "L'URSSAF n'accepte plus de demande pour ce client.",
+  },
 };
 
 export const ETAT_DEMANDE: Record<EtatDemande, { label: string; tone: BadgeTone }> = {
@@ -47,21 +73,21 @@ export const montantDetail = (m: Montant) =>
   `${centimes(m.htCents)} HT · TVA ${taux(m.vatRateBps)}`;
 
 export const heure = (iso: string) =>
-  new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
 
 /** « 15:00 » aujourd'hui, « 12/12 09:30 » avant. */
 export const quand = (iso: string | null | undefined) => {
   if (!iso) return "—";
   const d = new Date(iso);
-  const today = new Date().toDateString() === d.toDateString();
+  const today = jourParis() === jourParis(d);
   return today
     ? heure(iso)
-    : `${d.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" })} ${heure(iso)}`;
+    : `${d.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", timeZone: "Europe/Paris" })} ${heure(iso)}`;
 };
 
 export const quandSecondes = (iso: string) => {
   const d = new Date(iso);
-  return `${d.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" })} ${d.toLocaleTimeString("fr-FR")}`;
+  return `${d.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", timeZone: "Europe/Paris" })} ${d.toLocaleTimeString("fr-FR", { timeZone: "Europe/Paris" })}`;
 };
 
 export const duree = (ms: number) => (ms >= 1000 ? `${Math.round(ms / 100) / 10} s` : `${ms} ms`);

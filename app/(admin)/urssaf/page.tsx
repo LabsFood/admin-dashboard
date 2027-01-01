@@ -13,8 +13,8 @@ import VueJournal from "@/components/admin/urssaf/VueJournal";
    Suivi URSSAF, pour suivre et déboguer.
 
    Trois vues : les clients (inscription 010, autorisation 020), les demandes
-   de paiement (050, 070) et le journal de chaque appel. Lecture seule : les
-   corrections restent dans Transactions › Avance immédiate.
+   de paiement (050, 070) et le journal de chaque appel. Les actions sur un client
+   sont dans sa ligne ; les corrections restent dans Transactions › Avance immédiate.
    ───────────────────────────────────────────────────────────────────────────── */
 
 type Vue = "clients" | "demandes" | "journal";

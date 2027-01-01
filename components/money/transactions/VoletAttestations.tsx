@@ -5,16 +5,17 @@ import Link from "next/link";
 import { ChevronDown, ScrollText } from "lucide-react";
 import { PAYMENT_METHOD, centimes, useAttestations } from "@/lib/api/money";
 import { Corps, Entete } from "./Cadre";
+import { anneeParis } from "@/lib/time";
 
 /* ── Attestations fiscales ─────────────────────────────────────────────────── */
 
 export function VoletAttestations() {
-  const [annee, setAnnee] = useState(() => new Date().getFullYear());
+  const [annee, setAnnee] = useState(() => anneeParis() - 1);
   const liste = useAttestations(annee);
   const [ouvert, setOuvert] = useState<string | null>(null);
 
   const clients = liste.data ?? [];
-  const annees = [0, 1, 2].map((n) => new Date().getFullYear() - n);
+  const annees = [0, 1, 2].map((n) => anneeParis() - n);
 
   return (
     <div className="space-y-5">

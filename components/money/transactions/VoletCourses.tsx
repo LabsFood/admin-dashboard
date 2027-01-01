@@ -41,7 +41,7 @@ export function VoletCourses() {
       </p>
       {liste.isPending ? (
         <Skeleton className="h-24 rounded-2xl" />
-      ) : liste.isError ? (
+      ) : liste.isLoadingError ? (
         <p role="alert" className="text-[12px] text-danger">{adminErrorMessage(liste.error)}</p>
       ) : lignes.length === 0 ? (
         <p className="text-sm text-ink-soft">Aucunes courses ici.</p>

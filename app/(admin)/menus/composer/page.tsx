@@ -24,7 +24,7 @@ function Composer() {
     return <FormSkeleton />;
   }
 
-  if (menus.isError) {
+  if (menus.isLoadingError) {
     return (
       <section className="card p-6">
         <p className="flex items-start gap-2 text-sm text-danger">

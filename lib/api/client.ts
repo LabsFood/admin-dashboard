@@ -11,6 +11,8 @@
 import { useCallback } from "react";
 import { useAuth } from "@clerk/nextjs";
 
+import { texteRefus } from "./error-text";
+
 // Résolue au build : les `NEXT_PUBLIC_*` sont inlinées par Next, elles ne sont
 // PAS relues au runtime. On retombe donc sur le proxy same-origin `/lf-api`
 // (rewrite dans `next.config.ts`) pour ne rien casser si la variable n'est pas
@@ -18,7 +20,10 @@ import { useAuth } from "@clerk/nextjs";
 // déclencher le fallback.
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL || "/lf-api";
 
-/** Erreur typée levée sur réponse non-2xx. `status` reflète le code HTTP. */
+/**
+ * Erreur typée levée sur réponse non-2xx. `status` reflète le code HTTP ; `message` est
+ * toujours une phrase à afficher, celui de l'API (en anglais) reste dans `body.message`.
+ */
 export class ApiError extends Error {
   status: number;
   body: unknown;
@@ -83,8 +88,8 @@ export async function apiFetch<T>(
     throw new ApiError(
       0,
       expire
-        ? "L'API n'a pas répondu à temps."
-        : "Impossible de joindre l'API.",
+        ? "Le serveur n'a pas répondu à temps. Réessayez dans un instant."
+        : "Le serveur ne répond pas. Vérifiez votre connexion, puis réessayez.",
       cause,
     );
   }
@@ -93,10 +98,7 @@ export async function apiFetch<T>(
   const data = text ? safeJson(text) : null;
 
   if (!res.ok) {
-    const message =
-      (data as { message?: string } | null)?.message ??
-      `Requête ${path} échouée (${res.status}).`;
-    throw new ApiError(res.status, message, data);
+    throw new ApiError(res.status, texteRefus(res.status, data), data);
   }
 
   return data as T;
@@ -132,7 +134,7 @@ async function tokenOrTimeout(getToken: () => Promise<string | null>): Promise<s
   let minuterie: ReturnType<typeof setTimeout> | undefined;
   const expire = new Promise<never>((_, reject) => {
     minuterie = setTimeout(
-      () => reject(new ApiError(0, "La session n'a pas pu être vérifiée à temps.")),
+      () => reject(new ApiError(0, "Votre session n'a pas pu être vérifiée à temps. Rechargez la page.")),
       TOKEN_TIMEOUT_MS,
     );
   });
@@ -175,14 +177,11 @@ export function useApiBlob() {
           signal: AbortSignal.timeout(30_000),
         });
       } catch (cause) {
-        throw new ApiError(0, "Impossible de joindre l'API.", cause);
+        throw new ApiError(0, "Le serveur ne répond pas. Vérifiez votre connexion, puis réessayez.", cause);
       }
       if (!res.ok) {
         const data = safeJson(await res.text());
-        const message =
-          (data as { message?: string } | null)?.message ??
-          `Requête ${path} échouée (${res.status}).`;
-        throw new ApiError(res.status, message, data);
+        throw new ApiError(res.status, texteRefus(res.status, data), data);
       }
       return res.blob();
     },

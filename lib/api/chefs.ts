@@ -1,6 +1,6 @@
 "use client";
 
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { BadgeTone } from "@/components/ui/Badge";
 import { useApiFetch } from "./client";
 
@@ -28,11 +28,14 @@ export type ChefStateFilter = ChefState | "verified";
 export type ChefSort = "recent" | "name";
 
 /**
- * Les quatre paliers (module Recettes, R34). Des codes neutres : leurs noms se
- * règlent dans Paramètres, sans déploiement. Aucune facturation n'en dépend.
+ * Les quatre paliers. Des codes neutres : leurs noms, commissions et abonnements
+ * se règlent dans Finances › Paliers, sans déploiement.
  */
 export const CHEF_TIERS = ["tier_1", "tier_2", "tier_3", "tier_4"] as const;
 export type ChefTier = (typeof CHEF_TIERS)[number];
+
+/** `committed` : engagé 12 mois. `monthly` : sans engagement. */
+export type SubscriptionPlan = "committed" | "monthly";
 
 export interface AdminChef {
   /** Identifiant de la page batch cooker. */
@@ -59,8 +62,15 @@ export interface AdminChef {
   pendingDocuments?: number;
   /** Absent d'une API antérieure aux paliers. */
   tier?: ChefTier;
-  /** Le nom réglé dans Paramètres. */
+  /** Le nom réglé dans Finances › Paliers. */
   tierLabel?: string;
+  /** Mise en pause par le batch cooker lui-même ; `state` vaut alors `offline`. */
+  pausedAt?: string | null;
+  /** La formule choisie. `billed` : il paie son abonnement par carte. */
+  subscription?: { plan: SubscriptionPlan | null; billed: boolean };
+  /** Compte bloqué par l'équipe : hors ligne, quel que soit `state`. */
+  blockedAt?: string | null;
+  blockedReason?: string | null;
   regions: { code: string; label: string }[];
   /** `null` : compte sans candidature (antérieur au parcours, ou créé à la main). */
   application: { id: string; reference: string; status: string } | null;
@@ -203,6 +213,40 @@ export function useAdminChef(id: string | undefined) {
     queryKey: [...ROOT, "detail", id],
     queryFn: () => apiFetch<AdminChefDetail>(`/admin/chefs/${id}`),
     enabled: !!id,
+  });
+}
+
+/** Un client du batch cooker, et qui l'a amené. */
+export interface ChefClientOrigin {
+  clientId: string;
+  fullName: string | null;
+  email: string;
+  /** `true` : amené par le batch cooker. `false` : venu par la vitrine. */
+  ownClient: boolean;
+  since: string | null;
+}
+
+const originKey = (chefId: string) => [...ROOT, "own-clients", chefId] as const;
+
+/** `GET /admin/chefs/{id}/own-clients` — ses clients, par nom. */
+export function useChefClientOrigins(chefId: string) {
+  const apiFetch = useApiFetch();
+  return useQuery({
+    queryKey: originKey(chefId),
+    queryFn: () => apiFetch<ChefClientOrigin[]>(`/admin/chefs/${chefId}/own-clients`),
+  });
+}
+
+/** `PUT|DELETE /admin/chefs/{id}/own-clients/{clientId}` — tracé ; vaut pour la suite. */
+export function useSetChefClientOrigin(chefId: string) {
+  const apiFetch = useApiFetch();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ clientId, ownClient }: { clientId: string; ownClient: boolean }) =>
+      apiFetch<ChefClientOrigin[]>(`/admin/chefs/${chefId}/own-clients/${clientId}`, {
+        method: ownClient ? "PUT" : "DELETE",
+      }),
+    onSuccess: (list) => qc.setQueryData(originKey(chefId), list),
   });
 }
 

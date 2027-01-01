@@ -53,7 +53,7 @@ export function ModesRechauffage() {
       placeholder="Nouveau mode (ex. Air fryer)"
       items={liste.data?.modes}
       isPending={liste.isPending}
-      error={liste.isError ? liste.error : null}
+      error={liste.isLoadingError ? liste.error : null}
       save={save}
     />
   );
@@ -80,7 +80,7 @@ export function RayonsCourses() {
       reorderable
       items={liste.data?.aisles}
       isPending={liste.isPending}
-      error={liste.isError ? liste.error : null}
+      error={liste.isLoadingError ? liste.error : null}
       save={save}
     />
   );
@@ -100,7 +100,7 @@ export function ProfilsRecette() {
       placeholder="Nouveau profil (ex. Sans cuisson)"
       items={liste.data?.profiles}
       isPending={liste.isPending}
-      error={liste.isError ? liste.error : null}
+      error={liste.isLoadingError ? liste.error : null}
       save={save}
     />
   );

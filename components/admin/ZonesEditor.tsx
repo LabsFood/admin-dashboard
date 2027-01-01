@@ -330,7 +330,7 @@ function VillesPicker({
         <p className="flex items-center gap-2 text-[12px] text-ink-soft">
           <Loader2 className="h-3 w-3 animate-spin" /> Chargement des communes…
         </p>
-      ) : communes.isError ? (
+      ) : communes.isLoadingError ? (
         <p className="text-[12px] text-ink-soft">
           La liste des communes est indisponible pour le moment : réessayez, ou posez
           toute la région.

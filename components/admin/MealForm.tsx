@@ -1190,7 +1190,7 @@ export default function MealForm({
               )}
               <p className="mt-2 text-[12px] leading-relaxed text-ink-soft">
                 {meal?.allergensVerifiedAt
-                  ? `Allergènes vérifiés le ${new Date(meal.allergensVerifiedAt).toLocaleDateString("fr-FR")}.`
+                  ? `Allergènes vérifiés le ${new Date(meal.allergensVerifiedAt).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })}.`
                   : "Allergènes non vérifiés : le plat ne peut pas être réservé tant que chaque ingrédient n'est pas relié à la liste commune."}{" "}
                 Mis à jour pendant la saisie.
               </p>

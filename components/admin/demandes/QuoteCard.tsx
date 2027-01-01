@@ -8,15 +8,14 @@ import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { useToast } from "@/components/ui/Toaster";
 import {
   centsToEuros,
-  previewOffer,
   quoteStatusHint,
-  useCommission,
   useCreateQuoteOffer,
+  usePricingRules,
   useUpdateQuote,
   type Quote,
 } from "@/lib/api/quotes";
 import { cn, shownEmail } from "@/lib/utils";
-import OfferEditor, { netEnCentimes } from "./OfferEditor";
+import OfferEditor, { lirePrix } from "./OfferEditor";
 import { OfferSummary, PastOffers } from "./OfferSummary";
 import QuoteFacts from "./QuoteFacts";
 import { quoteError, triageOf } from "./triage";
@@ -35,11 +34,11 @@ export default function QuoteCard({ quote: q, pointee }: { quote: Quote; pointee
   const toast = useToast();
   const update = useUpdateQuote();
   const createOffer = useCreateQuoteOffer();
-  const commission = useCommission();
+  const rules = usePricingRules();
 
   const [editing, setEditing] = useState(false);
-  /** Saisi en euros, envoyé en centimes. */
-  const [net, setNet] = useState("");
+  /** Ce que paie le client, TTC : saisi en euros, envoyé en centimes. */
+  const [prix, setPrix] = useState("");
   const [conditions, setConditions] = useState("");
   const [aConfirmer, setAConfirmer] = useState(false);
   const [aClasser, setAClasser] = useState(false);
@@ -54,13 +53,11 @@ export default function QuoteCard({ quote: q, pointee }: { quote: Quote; pointee
   const acceptee = q.offers.find((o) => o.status === "accepted") ?? null;
   const passees = q.offers.filter((o) => o.id !== offre?.id && o.id !== acceptee?.id);
 
-  const { cents: netCents, valide } = netEnCentimes(net);
-  const apercu =
-    valide && commission.data ? previewOffer(netCents, commission.data.commissionBps) : null;
+  const { cents: clientPriceCents, apercu } = lirePrix(prix, rules.data ?? null);
 
   function ouvrir() {
     setErreur(null);
-    setNet("");
+    setPrix("");
     setConditions("");
     setEditing(true);
   }
@@ -70,7 +67,10 @@ export default function QuoteCard({ quote: q, pointee }: { quote: Quote; pointee
     createOffer.mutate(
       {
         id: q.id,
-        offer: { netCents, ...(conditions.trim() ? { conditions: conditions.trim() } : {}) },
+        offer: {
+          clientPriceCents,
+          ...(conditions.trim() ? { conditions: conditions.trim() } : {}),
+        },
       },
       {
         onSuccess: () => {
@@ -133,11 +133,12 @@ export default function QuoteCard({ quote: q, pointee }: { quote: Quote; pointee
     panneau = (
       <OfferEditor
         chefName={chef.displayName}
-        net={net}
-        onNet={setNet}
+        prix={prix}
+        onPrix={setPrix}
         conditions={conditions}
         onConditions={setConditions}
-        commissionBps={commission.data?.commissionBps ?? null}
+        rules={rules.data ?? null}
+        tauxIndisponibles={rules.isError}
         erreur={aConfirmer ? null : erreur}
         enCours={createOffer.isPending}
         onEnvoyer={() => setAConfirmer(true)}
@@ -288,7 +289,7 @@ export default function QuoteCard({ quote: q, pointee }: { quote: Quote; pointee
         title={`Envoyer cette offre à ${client} ?`}
         lead={
           apercu
-            ? `Il verra ${centsToEuros(apercu.clientPriceCents)}, soit ${centsToEuros(
+            ? `Il verra ${centsToEuros(apercu.clientPriceCents)} TTC, soit ${centsToEuros(
                 apercu.afterTaxCreditCents,
               )} à sa charge après le crédit d'impôt, au nom de ${
                 chef?.displayName ?? "son batch cooker"

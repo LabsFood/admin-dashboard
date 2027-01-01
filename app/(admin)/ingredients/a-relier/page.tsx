@@ -137,7 +137,7 @@ export default function IngredientsALierPage() {
       <section className="card p-5" aria-label="Noms à relier">
         {names.isPending ? (
           <Skeleton className="h-40" />
-        ) : names.isError ? (
+        ) : names.isLoadingError ? (
           <p
             role="alert"
             className="flex flex-wrap items-center gap-2 rounded-xl bg-danger-soft p-3 text-sm text-danger"

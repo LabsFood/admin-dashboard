@@ -103,7 +103,7 @@ export default function RecettesPage() {
         </Link>
       </section>
 
-      {meals.isError ? (
+      {meals.isLoadingError ? (
         <section className="card p-6">
           <p className="flex items-start gap-2 text-sm text-danger">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />

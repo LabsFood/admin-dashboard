@@ -1,47 +1,14 @@
 import type { BadgeTone } from "@/components/ui/Badge";
 import type { Role } from "@/lib/api/types";
 import type { ContactStatus } from "@/lib/api/contact";
-import type {
-  KossamStatus,
-  CandidatureStatus,
-  PaymentStatus,
-} from "@/lib/mock/types";
 
 /* Correspondance statut → couleur de badge, centralisée. */
-
-export const kossamTone: Record<KossamStatus, BadgeTone> = {
-  new: "warning",
-  preparing: "info",
-  delivering: "terra",
-  delivered: "success",
-  cancelled: "danger",
-};
-
-export const candidatureTone: Record<CandidatureStatus, BadgeTone> = {
-  new: "warning",
-  reviewing: "info",
-  interview: "terra",
-  accepted: "success",
-  rejected: "danger",
-};
 
 export const contactTone: Record<ContactStatus, BadgeTone> = {
   new: "warning",
   read: "info",
   replied: "success",
   archived: "neutral",
-};
-
-export const paymentTone: Record<PaymentStatus, BadgeTone> = {
-  pending: "warning",
-  paid: "success",
-  refunded: "neutral",
-};
-
-export const paymentLabel: Record<PaymentStatus, string> = {
-  pending: "Paiement en attente",
-  paid: "Payé",
-  refunded: "Remboursé",
 };
 
 /* Rôle applicatif (`users.role`) — RBAC côté API. */

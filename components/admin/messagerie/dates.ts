@@ -1,21 +1,14 @@
 /* Les dates de la messagerie : un fil se lit par jour, une liste par récence. */
 
-const sameDay = (a: Date, b: Date) =>
-  a.getFullYear() === b.getFullYear() &&
-  a.getMonth() === b.getMonth() &&
-  a.getDate() === b.getDate();
+import { anneeParis, jourParis } from "@/lib/time";
 
-function yesterday(now: Date): Date {
-  const d = new Date(now);
-  d.setDate(d.getDate() - 1);
-  return d;
-}
+const sameDay = (a: Date, b: Date) => jourParis(a) === jourParis(b);
+
+/** La veille à midi : un changement d'heure ne fait pas sauter de jour. */
+const yesterday = (now: Date) => new Date(Date.parse(`${jourParis(now)}T12:00:00Z`) - 86_400_000);
 
 /** La clé d'un jour, pour regrouper les messages. */
-export function dayKey(iso: string): string {
-  const d = new Date(iso);
-  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
-}
+export const dayKey = (iso: string): string => jourParis(iso);
 
 /** « Aujourd’hui », « Hier », « Samedi 12 décembre » (avec l'année si ce n'est pas la nôtre). */
 export function dayLabel(iso: string, now = new Date()): string {
@@ -26,7 +19,8 @@ export function dayLabel(iso: string, now = new Date()): string {
     weekday: "long",
     day: "numeric",
     month: "long",
-    ...(d.getFullYear() !== now.getFullYear() ? { year: "numeric" } : {}),
+    ...(anneeParis(d) !== anneeParis(now) ? { year: "numeric" } : {}),
+    timeZone: "Europe/Paris",
   });
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
@@ -35,13 +29,14 @@ export function dayLabel(iso: string, now = new Date()): string {
 export function shortWhen(iso: string, now = new Date()): string {
   const d = new Date(iso);
   if (sameDay(d, now)) {
-    return d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+    return d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
   }
   if (sameDay(d, yesterday(now))) return "hier";
   return d.toLocaleDateString("fr-FR", {
     day: "numeric",
     month: "short",
-    ...(d.getFullYear() !== now.getFullYear() ? { year: "numeric" } : {}),
+    ...(anneeParis(d) !== anneeParis(now) ? { year: "numeric" } : {}),
+    timeZone: "Europe/Paris",
   });
 }
 
@@ -51,5 +46,6 @@ export function shortDay(iso: string): string {
     weekday: "short",
     day: "numeric",
     month: "short",
+    timeZone: "Europe/Paris",
   });
 }

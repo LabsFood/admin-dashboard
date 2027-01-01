@@ -25,7 +25,11 @@ const nextConfig: NextConfig = {
   // Les chemins de l'API PostHog finissent par « / » : pas de redirection.
   skipTrailingSlashRedirect: true,
   async headers() {
-    return [{ source: "/:path*", headers: SECURITY_HEADERS }];
+    return [
+      { source: "/:path*", headers: SECURITY_HEADERS },
+      // Ni le navigateur ni Cloudflare ne gardent le service worker.
+      { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-store" }] },
+    ];
   },
   /*
    * « Équipe & chefs » a été retirée : les batch cookers ont leur propre
