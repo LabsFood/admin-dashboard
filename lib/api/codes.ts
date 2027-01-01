@@ -161,6 +161,24 @@ function useEcriture<V, R = unknown>(envoyer: (api: ReturnType<typeof useApiFetc
   });
 }
 
+/* ── Ce que le site propose ────────────────────────────────────────────────── */
+
+/** Les trois interrupteurs, tous éteints par défaut (MajorD, 30/12). */
+export type CodesOnline = Schemas["CodesOnlineDto"];
+
+export function useCodesOnline() {
+  const apiFetch = useApiFetch();
+  return useQuery({
+    queryKey: [...CLE, "en-ligne"],
+    queryFn: () => apiFetch<CodesOnline>("/admin/settings/codes-online"),
+  });
+}
+
+export const useSaveCodesOnline = () =>
+  useEcriture((api, body: CodesOnline) =>
+    api<CodesOnline>("/admin/settings/codes-online", { method: "PUT", body }),
+  );
+
 /* ── Campagnes ─────────────────────────────────────────────────────────────── */
 
 export const usePromoCodes = (page: number) =>

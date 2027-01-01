@@ -7,11 +7,12 @@ import Badge from "@/components/ui/Badge";
 import { useAllergens } from "@/lib/api/referentials";
 import {
   centsToEuros,
+  heuresDites,
   quoteStatusLabel,
   quoteStatusTone,
   type Quote,
 } from "@/lib/api/quotes";
-import { dateCourte, heuresCreneau, jourCourt, momentCourt } from "./triage";
+import { dateCourte, jourCourt } from "./triage";
 
 /**
  * Ce que le client a demandé, dans l'ordre où on le lit : qui, quand, où,
@@ -56,8 +57,7 @@ export default function QuoteFacts({ quote: q }: { quote: Quote }) {
           {q.desiredDate ? (
             <>
               {jourCourt(q.desiredDate)}
-              {q.timeSlot && `, ${momentCourt[q.timeSlot]}`}
-              {q.timeSlot && <Sous>{heuresCreneau[q.timeSlot]}</Sous>}
+              {q.startTime && <Sous>{heuresDites(q.startTime, q.endTime)}</Sous>}
             </>
           ) : (
             <Vide>À convenir</Vide>
