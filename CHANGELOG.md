@@ -1,3 +1,15 @@
+## [1.10.0](https://github.com/LabsFood/admin-dashboard/compare/v1.9.0...v1.10.0) (2027-01-01)
+
+### Features
+
+* afficher l'heure d'arrivée des demandes et offres sur-mesure ([55201bc](https://github.com/LabsFood/admin-dashboard/commit/55201bc8ae5f501fdeff7a8a718756f40bba581c))
+* allumer ou éteindre le parrainage, les codes promo et la vente de cartes cadeaux ([6b3d8d9](https://github.com/LabsFood/admin-dashboard/commit/6b3d8d98aed69c0c7858d167ddf437c17cbdc264))
+* **urssaf:** say which bank detail is wrong before a registration ([70454a4](https://github.com/LabsFood/admin-dashboard/commit/70454a47b2af9ab3433b3e7790fce3f3edd146b7))
+
+### Bug Fixes
+
+* **deps:** corriger les vulnérabilités signalées par Dependabot ([aa28640](https://github.com/LabsFood/admin-dashboard/commit/aa28640bab4eaed8087f0f3c10b6efd1be57976a))
+
 ## [1.9.0](https://github.com/LabsFood/admin-dashboard/compare/v1.8.0...v1.9.0) (2026-12-28)
 
 ### Features
