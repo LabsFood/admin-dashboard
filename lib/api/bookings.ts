@@ -336,7 +336,6 @@ export interface BookingCounts {
 export function useBookingCounts({ enabled = true }: { enabled?: boolean } = {}) {
   const apiFetch = useApiFetch();
   return useQuery({
-    enabled,
     queryKey: [...BOOKINGS, "counts"],
     queryFn: () => apiFetch<BookingCounts>("/admin/bookings/counts"),
     enabled,
