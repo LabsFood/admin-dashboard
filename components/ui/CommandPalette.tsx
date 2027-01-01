@@ -15,6 +15,7 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { CornerDownLeft, Loader2, Search, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useDebounced } from "@/lib/use-debounced";
 
 /* ─────────────────────────────────────────────────────────────────────────────
    La recherche de la console.
@@ -40,6 +41,16 @@ export interface PaletteItem {
   run?: () => void;
   Icon?: LucideIcon;
 }
+
+/**
+ * Les sources de la palette. `terme` est ce qui est tapé, une fois la frappe
+ * posée : il part à l'API, qui cherche dans toute la base et pas seulement dans
+ * les lignes déjà chargées.
+ */
+type UseItems = (
+  actif: boolean,
+  terme: string,
+) => { items: PaletteItem[]; loading: boolean };
 
 interface PaletteApi {
   open: () => void;
@@ -68,7 +79,7 @@ export function CommandPaletteProvider({
   placeholder,
   children,
 }: {
-  useItems: (actif: boolean) => { items: PaletteItem[]; loading: boolean };
+  useItems: UseItems;
   placeholder: string;
   children: ReactNode;
 }) {
@@ -127,12 +138,15 @@ function Palette({
 }: {
   open: boolean;
   onClose: () => void;
-  useItems: (actif: boolean) => { items: PaletteItem[]; loading: boolean };
+  useItems: UseItems;
   placeholder: string;
 }) {
   const router = useRouter();
-  const { items, loading } = useItems(open);
   const [q, setQ] = useState("");
+  const pose = useDebounced(q.trim(), 250);
+  const { items, loading: lecture } = useItems(open, pose);
+  // Tant que la frappe n'est pas partie à l'API, « Rien pour » serait prématuré.
+  const loading = lecture || pose !== q.trim();
   const [choix, setChoix] = useState({ q: "", i: 0 });
   const listeRef = useRef<HTMLUListElement>(null);
 
@@ -265,8 +279,8 @@ function Palette({
                     </p>
                     <p className="mx-auto mt-1.5 max-w-sm text-xs leading-relaxed text-ink-soft">
                       Cette recherche porte sur les écrans de la console, les
-                      clients, les candidatures et le catalogue. Pas encore sur
-                      les réservations.
+                      clients, les batch cookers, les candidatures et le
+                      catalogue. Pas encore sur les réservations.
                     </p>
                   </>
                 )}

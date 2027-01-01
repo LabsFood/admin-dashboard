@@ -238,7 +238,7 @@ export default function MealDrawer({
 
           {complet.data ? (
             <MealRecipe meal={complet.data} />
-          ) : complet.isError ? (
+          ) : complet.isLoadingError ? (
             <div className="rounded-2xl bg-cream-soft px-4 py-3">
               <p className="text-[13px] text-danger">{adminErrorMessage(complet.error)}</p>
               <button onClick={() => complet.refetch()} className="btn btn-outline btn-sm mt-3">

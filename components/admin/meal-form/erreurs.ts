@@ -54,6 +54,26 @@ const LINE_REFUSALS: Record<string, string> = {
   "The quantity is required": "Indiquez une quantité.",
 };
 
+/** Le nom qu'un champ refusé porte à l'écran. */
+const CHAMPS: Record<string, string> = {
+  name: "le nom",
+  portions: "les portions",
+  description: "la description",
+  allergens: "les allergènes",
+  declaredDiets: "les régimes",
+  imageUrl: "la photo",
+  prepTime: "le temps de préparation",
+  cookTime: "le temps de cuisson",
+  "recipe.ingredients": "les ingrédients",
+  "recipe.steps": "les étapes",
+  "recipe.storage": "la conservation",
+  "recipe.reheating": "le réchauffage",
+};
+const nomDuChamp = (field: string) => {
+  const chemin = field.replace(/\[\d+\].*$/, "");
+  return CHAMPS[chemin] ?? CHAMPS[chemin.split(".").slice(0, 2).join(".")] ?? "un champ de la fiche";
+};
+
 /** `recipe.ingredients[3].unit` → 3 ; `sent` fait le pont avec les lignes de l'écran. */
 export function lineIssuesOf(error: unknown, sent: number[]): LineIssues {
   if (!(error instanceof ApiError) || error.status !== 422) return NO_ISSUES;
@@ -83,7 +103,7 @@ export function lineIssuesOf(error: unknown, sent: number[]): LineIssues {
       const row = at(Number(m[1]));
       if (row === undefined) continue;
       const message = typeof e.message === "string" ? e.message : "";
-      rows[row] = LINE_REFUSALS[message] || message || "Ligne refusée par l'API.";
+      rows[row] = LINE_REFUSALS[message] ?? "Cette ligne n'est pas acceptée : vérifiez l'ingrédient, la quantité et l'unité.";
     }
   }
   return { rows, duplicates };
@@ -105,7 +125,8 @@ export function saveErrorMessage(error: unknown): string {
       if (Array.isArray(list) && list.length > 0) {
         const onLines = list.some((e) => /^recipe\.ingredients\[\d+\]/.test(e?.field ?? ""));
         if (onLines) return "Certaines lignes sont refusées : le motif est sous chacune.";
-        return list.map((e) => e?.message).filter(Boolean).join(" ");
+        const champs = [...new Set(list.map((e) => nomDuChamp(e?.field ?? "")))];
+        return `À compléter ou à corriger : ${champs.join(", ")}.`;
       }
     }
   }

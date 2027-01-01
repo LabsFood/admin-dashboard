@@ -54,7 +54,7 @@ export default function ClientsPage() {
     return () => clearTimeout(t);
   }, [query]);
 
-  const { data, isPending, isPlaceholderData, isError, error, refetch } =
+  const { data, isPending, isPlaceholderData, isLoadingError, error, refetch } =
     useClients({
       activity: filter === "all" ? undefined : filter,
       search,
@@ -134,7 +134,7 @@ export default function ClientsPage() {
             </div>
           ))}
         </SkeletonGroup>
-      ) : isError ? (
+      ) : isLoadingError ? (
         <div className="card">
           <EmptyState
             Icon={Users}

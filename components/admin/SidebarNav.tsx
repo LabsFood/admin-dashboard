@@ -9,9 +9,10 @@ import { cn } from "@/lib/utils";
 import { useMe } from "@/lib/api/me";
 import { needsChef, useQuotes } from "@/lib/api/quotes";
 import { useChefApplications } from "@/lib/api/admin";
-import { isBookingOpen, useBookings } from "@/lib/api/bookings";
+import { openBookings, useBookingCounts } from "@/lib/api/bookings";
 import { useAdminConversationCounts } from "@/lib/api/messaging";
 import { useContactCounts } from "@/lib/api/contact";
+import { useProtection } from "@/lib/api/protection";
 import { useBookingIssues } from "@/lib/api/signalements";
 
 /*
@@ -29,19 +30,27 @@ function useNavBadges(): Record<string, number> {
   const messaging = useAdminConversationCounts({ enabled }).data;
   // Les demandes sur-mesure que personne ne peut encore traiter.
   const aAttribuer = (useQuotes({ enabled }).data ?? []).filter(needsChef);
-  const candidatures = useChefApplications({ status: "submitted", limit: 1, enabled });
+  // Même fraîcheur que la cloche : le menu est sur chaque page.
+  const candidatures = useChefApplications({
+    status: "submitted",
+    limit: 1,
+    enabled,
+    staleTime: 5 * 60_000,
+  });
   // Cache partagé avec la vue d'ensemble et l'écran des réservations.
-  const reservations = useBookings({ enabled });
+  const reservations = useBookingCounts({ enabled });
   // Cache partagé avec l'écran des signalements.
   const signalements = useBookingIssues("open", { enabled });
 
   return {
     "/signalements": signalements.data?.counts.open ?? 0,
-    "/reservations": (reservations.data?.data ?? []).filter(isBookingOpen).length,
+    "/reservations": openBookings(reservations.data),
     "/demandes": aAttribuer.length,
     "/messagerie": (messaging?.unread ?? 0) + (messaging?.flagged ?? 0),
     "/batchcookers": candidatures.data?.meta?.total ?? 0,
     "/contact": useContactCounts({ enabled }).data?.new ?? 0,
+    // Les candidatures mises en attente pendant une attaque.
+    "/protection": useProtection({ enabled }).data?.heldApplications ?? 0,
   };
 }
 

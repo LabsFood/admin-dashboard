@@ -19,7 +19,7 @@ export default function Reservations({ userId }: { userId: string }) {
   if (liste.isPending) {
     return <CarteEnAttente titre={TITRE} lignes={page > 1 ? PAR_PAGE : 3} />;
   }
-  if (liste.isError) {
+  if (liste.isLoadingError) {
     return (
       <Carte titre={TITRE}>
         <Vide>Les réservations n’ont pas pu être chargées. Réessayez dans un instant.</Vide>

@@ -27,23 +27,22 @@ La console est **branchee sur l'API reelle** (`LF-BackEnd`, NestJS + Clerk + Pos
   qu'une facade d'affichage au-dessus de Clerk + `/me`. Contrat :
   `LF-BackEnd/docs/auth/clerk-integration-contract.md`.
 - **Donnees** : `lib/api/` — `client.ts` (`apiFetch`, Bearer token Clerk, timeout 15 s,
-  `ApiError`), un fichier de hooks TanStack Query par domaine (`bookings`, `quotes`,
-  `messaging`, `catalog`, `admin`, ...), `adapt.ts` pour les vues. Les types de
-  `lib/api/types.ts` sont **ecrits a la main** d'apres le Swagger de l'API (pas encore
-  de client genere depuis `/openapi.json`).
+  `ApiError` ; ses phrases sont dans `error-text.ts`, jamais le message anglais de l'API), un fichier de hooks TanStack Query par domaine (`bookings`, `quotes`,
+  `messaging`, `catalog`, `admin`, ...), `adapt.ts` pour les vues. Les types
+  de l'API sont ecrits par `npm run types:api` dans `lib/api/schema.gen.ts`, depuis son
+  contrat (`/openapi.json` de develop, ou un fichier local : `npm run types:api --
+  ../contrat.json`). Un type ecrit a la main n'est garde que pour ce que le contrat ne dit
+  pas (valeurs possibles, `null`, regles) : **sa ligne dans `lib/api/contrat.ts` verifie
+  ses champs**, un champ renomme ou retire cote API casse `npm run typecheck`. Relancer
+  apres chaque changement de l'API ; la CI le refait chaque lundi.
+- **Dates** : toujours a l'heure de Paris, ou que soit l'ordinateur (`timeZone:
+  "Europe/Paris"`, `lib/time.ts`). Les tests tournent avec l'horloge de New York.
 - **Proxy API** : le navigateur appelle `/lf-api/*` (same-origin), relaye par un rewrite
   de `next.config.ts` vers `API_PROXY_TARGET`. Le WebSocket de la messagerie (`/ws`) ne
   passe pas par ce proxy : via `/lf-api`, la messagerie retombe sur un rafraichissement
   periodique.
 
-**Reste mocke** (`lib/mock/`) :
-
-- `/kossam` et `/kossam/[id]` — retires de la nav, routes encore presentes sur mock.
-- `lib/mock/types.ts` fournit encore quelques types d'affichage (ex. `ClientStatus`)
-  importes par des pages branchees sur l'API.
-
-Pistes restantes : supprimer les pages Kossam et le reste de
-`lib/mock/`, generer les types depuis `/openapi.json` plutot que les maintenir a la main.
+Plus rien n'est mocke.
 
 ## Stack
 
@@ -74,10 +73,16 @@ composants. Les morceaux d'un ecran vivent dans un dossier a son nom :
 | Fiche client | `components/admin/clients/` ; données en un appel, `lib/api/client-overview.ts` |
 | Fiche batch cooker | `components/admin/batchcooker/` |
 | Parametres | `components/admin/parametres/` |
+| Paliers et commissions (grille des batch cookers) | `components/admin/paliers/` |
 | Formules et tarifs (`service_offers`) | `components/admin/formules/` |
-| Transactions | `components/money/transactions/` |
+| Codes promo, parrainage et cartes cadeaux (`/codes`) | `components/admin/codes/` ; carte de la fiche client : `components/admin/clients/Codes.tsx` ; `lib/api/codes.ts`, rien n'est calcule a l'ecran ; interrupteurs du site : `EnLigne.tsx` |
+| Sessions régulières | `components/admin/clients/SessionsRegulieres.tsx`, `components/admin/parametres/SessionsRegulieres.tsx` ; `lib/api/series.ts` |
+| Transactions | `components/money/transactions/` ; factures d'abonnement des batch cookers : `VoletFacturesBatchCookers.tsx`, `lib/api/subscription-invoices.ts` ; remboursements et contestations : `VoletRemboursements.tsx`, `lib/api/payment-incidents.ts` |
+| URSSAF (clients et leurs actions, demandes, journal) | `components/admin/urssaf/` ; `lib/api/urssaf.ts` ; correction du formulaire : `CorrectionFormulaire.tsx`, règles dans `correction.ts`, l'API a le dernier mot |
 | Messagerie | `components/admin/messagerie/` |
 | Fiche réservation (plats) | `components/admin/reservations/` |
+| Notifications de l'équipe (par appareil, puis par sujet) | `components/admin/parametres/Notifications.tsx` ; `lib/notifications/`, réception dans `public/sw.js`, envoi par l'API (`/me/push`) |
+| Protection (mode attaque, comptes bloqués) | `components/admin/protection/` ; le bandeau est dans `app/(admin)/layout.tsx` |
 
 Viser moins de 500 lignes par fichier. Sous Windows, deux fichiers d'un meme dossier
 ne doivent pas differer que par la casse.
@@ -129,13 +134,14 @@ routes-manifest) : dans l'image Docker, elles passent en `ARG`.
 ```bash
 npm run lint       # eslint (flat config, eslint.config.mjs)
 npm run typecheck  # tsc --noEmit
+npm test           # vitest : dates, lots, prix (sans navigateur ni API)
 npm run build      # next build
 ```
 
 Un hook pre-commit (Husky + lint-staged) lance `eslint --fix` sur les fichiers
 stages. Installe automatiquement via `npm install` (`scripts.prepare`).
 
-CI (`.github/workflows/`) : `ci.yml` (lint, typecheck, SAST Semgrep, audit des
+CI (`.github/workflows/`) : `ci.yml` (lint, typecheck, tests, SAST Semgrep, audit des
 dependances, aussi en hebdo) gate `docker.yml`, qui construit l'image et verifie
 qu'elle demarre, sur push/PR vers `develop` et `main`. Les titres de PR suivent
 Conventional Commits (`pr-title.yml`).

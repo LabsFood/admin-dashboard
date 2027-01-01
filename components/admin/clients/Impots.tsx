@@ -11,6 +11,7 @@ import { useAttestation } from "@/lib/api/money";
 import { TAX_CREDIT_BPS } from "@/lib/api/quotes";
 import { Carte } from "./Carte";
 import { dateComplete } from "./Identite";
+import { anneeParis } from "@/lib/time";
 
 /** Compte URSSAF et crédit d'impôt. Le dossier ne s'ouvre qu'au clic : sa lecture est tracée. */
 export default function Impots({
@@ -23,7 +24,7 @@ export default function Impots({
   urssaf: ClientOverview["urssaf"];
 }) {
   const [ouvert, setOuvert] = useState(false);
-  const annee = new Date().getFullYear();
+  const annee = anneeParis();
   const attestation = useAttestation(userId, annee);
   const etat = urssaf.state === "none" ? null : ETAT_CLIENT[urssaf.state];
 

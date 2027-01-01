@@ -8,7 +8,7 @@ import {
   PaletteIconTrigger,
   PaletteTrigger,
 } from "@/components/ui/CommandPalette";
-import { AdminAlertBell } from "./AdminSignals";
+import { AdminAlertBell } from "./AdminAlertBell";
 import { Avatar, AvatarEditor } from "@/components/ui/Avatar";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useMe } from "@/lib/api/me";

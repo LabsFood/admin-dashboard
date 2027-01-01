@@ -156,7 +156,7 @@ export function TablePagination<T>({ table }: { table: TanTable<T> }) {
   if (pageCount <= 1) return null;
 
   const { pageIndex } = table.getState().pagination;
-  const rows = table.getFilteredRowModel().rows.length;
+  const rows = table.getRowCount();
   const size = table.getState().pagination.pageSize;
   const from = pageIndex * size + 1;
   const to = Math.min(rows, (pageIndex + 1) * size);

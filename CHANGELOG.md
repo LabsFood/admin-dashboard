@@ -1,3 +1,45 @@
+## [1.9.0](https://github.com/LabsFood/admin-dashboard/compare/v1.8.0...v1.9.0) (2026-12-28)
+
+### Features
+
+* **clients:** fiche client centralisée, préinscription client ou batch cooker, plus de changement de rôle ([86e4574](https://github.com/LabsFood/admin-dashboard/commit/86e45744b1f92ace934bd230d6c0a4e0b6ecd6fe))
+* **codes:** page Codes et cartes, codes sur la fiche client ([#114](https://github.com/LabsFood/admin-dashboard/issues/114)) ([23740d3](https://github.com/LabsFood/admin-dashboard/commit/23740d3e822a27420ffacabb0c63b98f595d2426))
+* **console:** cloche des urgences, recherche dans toute la base, erreurs en français ([721acc5](https://github.com/LabsFood/admin-dashboard/commit/721acc50bf55aeedfe46c929d180ffd6a0243a7d))
+* **notifications:** notifications de l’équipe, sujet par sujet ([#115](https://github.com/LabsFood/admin-dashboard/issues/115)) ([c102763](https://github.com/LabsFood/admin-dashboard/commit/c1027635a8340d77f44be01e8f7a3e242fd66b10))
+* page Protection, mode attaque et blocage d'un compte ([e0eef7f](https://github.com/LabsFood/admin-dashboard/commit/e0eef7f1d6e42aefdb72b86f32b7b4a1a6c50fb9))
+* **paliers:** page Paliers et commissions, palier sur la fiche batch cooker ([#109](https://github.com/LabsFood/admin-dashboard/issues/109)) ([5c4aa95](https://github.com/LabsFood/admin-dashboard/commit/5c4aa9579817f1c57dfc836469afb122ca5055d2))
+* **reservations:** sessions régulières dans la console ([eb9bde3](https://github.com/LabsFood/admin-dashboard/commit/eb9bde3bf70dad5e71e68f528bef2f28f70225c5))
+* **transactions:** dire qui supporte une contestation perdue ([d0e5f62](https://github.com/LabsFood/admin-dashboard/commit/d0e5f627e6b6be328cea302acbe044bad048840a))
+* **urssaf:** bouton d'action par client et correction du formulaire ([5fb0d37](https://github.com/LabsFood/admin-dashboard/commit/5fb0d37d46613bd6ceddeb073f425787bb46e4f5))
+
+### Bug Fixes
+
+* **console:** montants justes, raison d'une annulation sans frais, date passée ([#111](https://github.com/LabsFood/admin-dashboard/issues/111)) ([9a41e07](https://github.com/LabsFood/admin-dashboard/commit/9a41e07c323734d4701e4c10733fbf3f08a01683))
+* **console:** remboursements à régulariser, encaissé réel et compteurs justes ([0b6fa1f](https://github.com/LabsFood/admin-dashboard/commit/0b6fa1f62d9d8b7ca336d24dfef1de5f8334ad02))
+* **demandes:** chiffrer depuis le prix payé par le client ([27172c8](https://github.com/LabsFood/admin-dashboard/commit/27172c87c112c7d9bc04341672c62b38ec7e7953))
+* revue complète, points 44, 50 et 60 ([d83f73b](https://github.com/LabsFood/admin-dashboard/commit/d83f73bf0f0a8d9fa363568ffed79c7e78231135))
+* **security:** corriger les failles de Next.js et Node, protéger le relais PostHog ([#108](https://github.com/LabsFood/admin-dashboard/issues/108)) ([40a218d](https://github.com/LabsFood/admin-dashboard/commit/40a218df90d89a55cacaf14a0592522de8b50b01))
+
+### Performance Improvements
+
+* **catalogue:** liste des plats légère, recette lue à l'ouverture du plat ([406f82d](https://github.com/LabsFood/admin-dashboard/commit/406f82d27da4797e925bf081024793889c816d09))
+* **console:** afficher le menu et le titre sans attendre la connexion ([da874ad](https://github.com/LabsFood/admin-dashboard/commit/da874ad4b4f45dabdab9a77d3d8519b1e34907dc))
+
+## [1.8.0](https://github.com/LabsFood/admin-dashboard/compare/v1.7.0...v1.8.0) (2026-12-19)
+
+### Features
+
+* **urssaf:** bouton « Dossier » sur chaque client de la page URSSAF ([b39591d](https://github.com/LabsFood/admin-dashboard/commit/b39591dea8cf3891c028da0ff9b55e9392c770ba))
+
+## [1.7.0](https://github.com/LabsFood/admin-dashboard/compare/v1.6.0...v1.7.0) (2026-12-19)
+
+### Features
+
+* **messagerie:** refonte de l'écran avec les composants UI Stacks ([#102](https://github.com/LabsFood/admin-dashboard/issues/102)) ([85c1357](https://github.com/LabsFood/admin-dashboard/commit/85c13575084ef3d1bca7c10cf969fe897c570136))
+* **reservations:** « Modifier les plats » dans la fiche réservation ([#104](https://github.com/LabsFood/admin-dashboard/issues/104)) ([4f45b27](https://github.com/LabsFood/admin-dashboard/commit/4f45b27eb11f047e0e4ff241bbf154cdc3e40c45))
+* **reservations:** annuler pour une partie, frais tardifs, reports sans limite pour l'équipe ([#105](https://github.com/LabsFood/admin-dashboard/issues/105)) ([fd72323](https://github.com/LabsFood/admin-dashboard/commit/fd72323c66d7ddb86ed022c52ec522fc32739a88))
+* **urssaf:** page URSSAF de la console ([#103](https://github.com/LabsFood/admin-dashboard/issues/103)) ([32d0491](https://github.com/LabsFood/admin-dashboard/commit/32d04911678f8d063956bbf77724e5f4b7570641))
+
 ## [1.6.0](https://github.com/LabsFood/admin-dashboard/compare/v1.5.0...v1.6.0) (2026-12-15)
 
 ### Features

@@ -11,6 +11,7 @@ import {
   ChefHat,
   Loader2,
   MapPin,
+  Repeat,
   RotateCw,
   Search,
   Users,
@@ -43,8 +44,11 @@ import {
 } from "@/lib/api/bookings";
 import { useToast } from "@/components/ui/Toaster";
 import { adminErrorMessage } from "@/lib/api/errors";
+import { seriesRhythm } from "@/lib/api/series";
 import { useBookingIssues } from "@/lib/api/signalements";
+import { useDebounced } from "@/lib/use-debounced";
 import { Signalements } from "@/components/admin/reservations/Signalements";
+import { aParis } from "@/lib/time";
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Les réservations — `GET /admin/bookings`.
@@ -69,6 +73,8 @@ type Statut = "all" | BookingStatus;
 type Etat = "all" | BookingRequestState;
 /** Les reports en attente (17/12) : tous, ou seulement les tardifs (moins de 48 h). */
 type Report = "all" | "pending" | "late";
+/** Les sessions d'une série, ou les ponctuelles (27/12). */
+type Rythme = "all" | "regular" | "single";
 
 /* Autant de réservations par page que l'écran en montre sans défiler (MajorD,
    08/12) : la hauteur d'une carte, son écart, la pagination et la marge du bas. */
@@ -94,27 +100,19 @@ function useCartesVisibles(ref: React.RefObject<HTMLElement | null>): number {
   return n;
 }
 
-function useDebounced<T>(value: T, delay: number): T {
-  const [debounced, setDebounced] = useState(value);
-  useEffect(() => {
-    const id = setTimeout(() => setDebounced(value), delay);
-    return () => clearTimeout(id);
-  }, [value, delay]);
-  return debounced;
-}
-
 export default function ReservationsPage() {
   const [onglet, setOnglet] = useState<Onglet>("all");
   const [statut, setStatut] = useState<Statut>("all");
   const [etat, setEtat] = useState<Etat>("all");
   const [report, setReport] = useState<Report>("all");
+  const [rythme, setRythme] = useState<Rythme>("all");
   const [pagee, setPagee] = useState({ cle: "", page: 1 });
   const [recherche, setRecherche] = useState("");
   const q = useDebounced(recherche.trim(), 300);
   const liste = useRef<HTMLDivElement>(null);
   const PAR_PAGE = useCartesVisibles(liste);
   // Changer de filtre ou de recherche ramène à la première page.
-  const cle = `${statut}|${etat}|${report}|${q}|${PAR_PAGE}`;
+  const cle = `${statut}|${etat}|${report}|${rythme}|${q}|${PAR_PAGE}`;
   const page = pagee.cle === cle ? pagee.page : 1;
   const setPage = (f: (p: number) => number) => setPagee({ cle, page: f(page) });
 
@@ -126,6 +124,7 @@ export default function ReservationsPage() {
     status: statut === "all" ? undefined : statut,
     request: etat === "all" ? undefined : etat,
     reschedule: report === "all" ? undefined : report,
+    series: rythme === "all" ? undefined : rythme,
     q: q.length >= 2 ? q : undefined,
     enabled: onglet === "all",
   });
@@ -133,7 +132,8 @@ export default function ReservationsPage() {
   const lignes = query.data?.data ?? [];
   const meta = query.data?.meta;
   const total = meta?.total ?? lignes.length;
-  const filtre = statut !== "all" || etat !== "all" || report !== "all" || q.length >= 2;
+  const filtre =
+    statut !== "all" || etat !== "all" || report !== "all" || rythme !== "all" || q.length >= 2;
 
   const ouvertes = lignes.filter(isBookingOpen).length;
   const sommePage = lignes.reduce((n, b) => n + (b.amountTtc ?? b.priceCents ?? 0), 0);
@@ -142,11 +142,12 @@ export default function ReservationsPage() {
     statut !== "all" ? bookingStatusLabel[statut] : null,
     etat !== "all" ? REQUEST_LABEL[etat] : null,
     report === "pending" ? "Report en attente" : report === "late" ? "Report tardif" : null,
+    rythme === "regular" ? "Régulières" : rythme === "single" ? "Ponctuelles" : null,
   ]
     .filter(Boolean)
     .join(" · ") || "Réservations";
 
-  if (query.isError) {
+  if (query.isLoadingError) {
     return (
       <section className="card p-6">
         <p className="flex items-start gap-2 text-sm text-danger">
@@ -259,6 +260,23 @@ export default function ReservationsPage() {
                   répondre ; ceux-là passent en tête.
                 </InfoPopover>
               </div>
+              <div className="flex items-center gap-1.5">
+                <FilterSelect<Rythme>
+                  label="Filtrer par rythme"
+                  value={rythme}
+                  onChange={setRythme}
+                  className="w-72"
+                  options={[
+                    { id: "all", label: "Régulières et ponctuelles" },
+                    { id: "regular", label: "Régulières" },
+                    { id: "single", label: "Ponctuelles" },
+                  ]}
+                />
+                <InfoPopover label="Que veut dire régulière ?">
+                  Le client garde le même créneau toutes les 1, 2 ou 4 semaines et confirme
+                  chaque session.
+                </InfoPopover>
+              </div>
             </>
           )}
         </div>
@@ -345,10 +363,10 @@ function BookingRow({ booking: b }: { booking: Booking }) {
           {b.startsAt ? (
             <>
               <span className="font-display text-sm font-bold text-navy">
-                {new Date(b.startsAt).getDate()}
+                {aParis(b.startsAt).getDate()}
               </span>
               <span className="text-xs uppercase text-ink-soft tabular-nums">
-                {new Date(b.startsAt).toLocaleDateString("fr-FR", { month: "short" })}
+                {new Date(b.startsAt).toLocaleDateString("fr-FR", { month: "short", timeZone: "Europe/Paris" })}
               </span>
             </>
           ) : (
@@ -371,6 +389,12 @@ function BookingRow({ booking: b }: { booking: Booking }) {
               <Badge tone={b.pendingReschedule.kind === "late" ? "danger" : "warning"} dot>
                 {b.pendingReschedule.kind === "late" ? "Report tardif" : "Report en attente"}
               </Badge>
+            )}
+            {b.series && (
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-navy">
+                <Repeat className="h-3.5 w-3.5" aria-hidden />
+                Régulier, {seriesRhythm(b.series)}
+              </span>
             )}
             {/* Un conflit d'allergie ouvert : signalé sans dire l'allergie. */}
             {b.allergyCheckReasons?.includes("ALLERGEN_CONFLICT") && (
@@ -481,7 +505,7 @@ function SupplementsCard() {
             <p className="text-sm font-semibold text-navy">
               Suppléments de réservation
             </p>
-            {reglages.isError ? (
+            {reglages.isLoadingError ? (
               <p className="text-[12px] text-danger">
                 {adminErrorMessage(reglages.error)}
               </p>

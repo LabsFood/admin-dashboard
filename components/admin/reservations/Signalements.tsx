@@ -36,6 +36,7 @@ const jourEtHeures = (b: BookingIssue["booking"]) =>
     weekday: "short",
     day: "numeric",
     month: "short",
+    timeZone: "Europe/Paris",
   })}, ${formatTime(b.startsAt)}–${formatTime(b.endsAt)}`;
 
 const quand = (iso: string) => `${formatDate(iso)} à ${formatTime(iso)}`;
@@ -63,7 +64,7 @@ export function Signalements() {
         ]}
       />
 
-      {query.isError ? (
+      {query.isLoadingError ? (
         <section className="card p-6">
           <p className="flex items-start gap-2 text-sm text-danger">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />

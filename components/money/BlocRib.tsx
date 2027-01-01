@@ -47,7 +47,7 @@ export default function BlocRib({ chefProfileId }: { chefProfileId: string }) {
   const c = compte.data;
 
   if (compte.isPending) return <Skeleton className="mt-4 h-11 w-full" />;
-  if (compte.isError) {
+  if (compte.isLoadingError) {
     return (
       <p className="mt-4 text-xs text-ink-soft">
         RIB indisponible : {adminErrorMessage(compte.error)}
@@ -278,7 +278,7 @@ function Accordeon({
             {c.status === "verified" && (
               <p className="mt-2 text-xs text-ink-soft">
                 Validé
-                {c.decidedAt ? ` le ${new Date(c.decidedAt).toLocaleDateString("fr-FR")}` : ""}.
+                {c.decidedAt ? ` le ${new Date(c.decidedAt).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })}` : ""}.
                 Chaque lecture de l&apos;IBAN est tracée.
               </p>
             )}

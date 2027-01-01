@@ -76,16 +76,23 @@ export default function DemandesPage() {
   // `useSearchParams` impose une frontière Suspense au rendu statique.
   return (
     <Suspense fallback={<DemandesSkeleton />}>
-      <Demandes />
+      <DemandesDepuisLien />
     </Suspense>
   );
 }
 
-function Demandes() {
+/** `?filtre=a_attribuer` : la cloche ouvre la file des demandes sans batch cooker. */
+function DemandesDepuisLien() {
+  const demande = useSearchParams().get("filtre") as Triage | null;
+  const depart: Filtre = demande && TRIAGE_IDS.has(demande) ? demande : "all";
+  return <Demandes key={depart} depart={depart} />;
+}
+
+function Demandes({ depart }: { depart: Filtre }) {
   const quotes = useQuotes();
   /** `?d=<id>` : la demande que l'email « un batch cooker est à attribuer » désigne. */
   const pointee = useSearchParams().get("d");
-  const [filtre, setFiltre] = useState<Filtre>("all");
+  const [filtre, setFiltre] = useState<Filtre>(depart);
   const [recherche, setRecherche] = useState("");
 
   const toutes = quotes.data ?? [];
@@ -120,7 +127,7 @@ function Demandes() {
       return (b.createdAt ?? "").localeCompare(a.createdAt ?? "");
     });
 
-  if (quotes.isError) {
+  if (quotes.isLoadingError) {
     return (
       <section className="card p-6">
         <p className="flex items-start gap-2 text-sm text-danger">

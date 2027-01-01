@@ -10,6 +10,7 @@ import Logo from "@/components/admin/Logo";
 import { clerkAuthAppearance } from "@/lib/clerk-appearance";
 import { cn } from "@/lib/utils";
 import { fade } from "@/lib/motion";
+import { anneeParis } from "@/lib/time";
 
 /* Bols de nourriture décoratifs qui flottent autour de la carte (desktop only).
    Images Unsplash chargées en <img> simple (pas de config next/image requise). */
@@ -120,7 +121,7 @@ function LoginInner() {
 
       {/* Pied de page */}
       <p className="absolute bottom-5 left-0 right-0 text-center text-xs uppercase tracking-[0.2em] text-ink-soft/70">
-        Lab&apos;s Food · Console · {new Date().getFullYear()}
+        Lab&apos;s Food · Console · {anneeParis()}
       </p>
     </div>
   );

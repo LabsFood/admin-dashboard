@@ -13,6 +13,7 @@ import {
   RotateCw,
   Search,
 } from "lucide-react";
+import PalierChip from "@/components/admin/batchcooker/PalierChip";
 import Badge from "@/components/ui/Badge";
 import EmptyState from "@/components/ui/EmptyState";
 import FilterTabs from "@/components/ui/FilterTabs";
@@ -83,7 +84,7 @@ export default function ChefNetwork() {
     setPage(1);
   };
 
-  if (liste.isError) {
+  if (liste.isLoadingError) {
     return (
       <section className="card p-6">
         <p className="flex items-start gap-2 text-sm text-danger">
@@ -302,8 +303,9 @@ function ChefCard({ chef }: { chef: AdminChef }) {
         <Stat label="Réalisées" value={counts.completedBookings} />
       </dl>
 
-      <div className="hairline mt-auto flex items-center justify-between border-t pt-3">
-        <span className="text-xs text-ink-soft tabular-nums">
+      <div className="hairline mt-auto flex items-center justify-between gap-2 border-t pt-3">
+        {chef.tierLabel && <PalierChip label={chef.tierLabel} />}
+        <span className="min-w-0 flex-1 text-xs text-ink-soft tabular-nums">
           Inscrit le {formatDate(chef.createdAt)}
         </span>
         <ArrowRight className="h-4 w-4 text-terra" aria-hidden />

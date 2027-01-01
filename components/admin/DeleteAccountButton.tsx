@@ -83,6 +83,7 @@ export default function DeleteAccountButton({
                   ? ` · ${new Date(b.startsAt).toLocaleDateString("fr-FR", {
                       day: "numeric",
                       month: "long",
+                      timeZone: "Europe/Paris",
                     })}`
                   : ""}
                 {b.status ? ` · ${b.status}` : ""}
@@ -125,14 +126,20 @@ export default function DeleteAccountButton({
         pending={supprimer.isPending}
         tone="danger"
         title={`Supprimer le compte de ${nom} ?`}
-        lead={`Son compte Clerk est supprimé : ${
-          role === "client" ? "ce client" : role === "batch cooker" ? "ce batch cooker" : "cette personne"
-        } ne pourra plus se connecter.`}
-        detail={
-          role === "batch cooker"
-            ? "Le compte est archivé (messagerie et historique gardés) jusqu’à la fin de la durée légale, puis effacé. Sa vitrine passe hors ligne. Impossible tant qu’une réservation est ouverte."
-            : "Le compte est archivé (messagerie et historique gardés) jusqu’à la fin de la durée légale, puis effacé. Impossible tant qu’une réservation est ouverte."
-        }
+        points={[
+          `${
+            role === "client"
+              ? "Ce client"
+              : role === "batch cooker"
+                ? "Ce batch cooker"
+                : "Cette personne"
+          } ne pourra plus se connecter.`,
+          ...(role === "batch cooker" ? ["Sa vitrine sera retirée du site."] : []),
+          ...(role === "client"
+            ? ["Ses allergies et préférences seront effacées tout de suite."]
+            : []),
+          "Impossible tant qu’une réservation est ouverte.",
+        ]}
         confirmLabel="Supprimer le compte"
       />
     </>

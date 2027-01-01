@@ -7,10 +7,12 @@ import DeleteAccountButton from "@/components/admin/DeleteAccountButton";
 import { ArchiveDates } from "@/components/admin/clients/Archive";
 import { Carte, CarteEnAttente, Vide } from "@/components/admin/clients/Carte";
 import { CarteIdentite, Reperes } from "@/components/admin/clients/Identite";
+import Codes from "@/components/admin/clients/Codes";
 import Impots from "@/components/admin/clients/Impots";
 import Paiements from "@/components/admin/clients/Paiements";
 import ProfilCulinaire from "@/components/admin/clients/ProfilCulinaire";
 import Reservations from "@/components/admin/clients/Reservations";
+import SessionsRegulieres from "@/components/admin/clients/SessionsRegulieres";
 import {
   ATraiter,
   AvisLaisses,
@@ -18,6 +20,7 @@ import {
   Messages,
   Signalements,
 } from "@/components/admin/clients/Suivi";
+import BlocageCompte, { titreBlocage } from "@/components/admin/protection/BlocageCompte";
 import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton";
 import { toClientView, type ClientView } from "@/lib/api/adapt";
 import { useClient } from "@/lib/api/admin";
@@ -37,7 +40,7 @@ const COLONNES = "grid grid-cols-1 items-start gap-6 lg:grid-cols-[320px_minmax(
 
 export default function ClientDetailPage() {
   const params = useParams<{ id: string }>();
-  const { data, isPending, isError, error, refetch } = useClient(params.id);
+  const { data, isPending, isLoadingError, error, refetch } = useClient(params.id);
 
   if (isPending) {
     return (
@@ -55,7 +58,7 @@ export default function ClientDetailPage() {
     );
   }
 
-  if (isError || !data) {
+  if (isLoadingError || !data) {
     const notFound = error instanceof ApiError && error.status === 404;
     return (
       <div className="mx-auto max-w-md py-20 text-center">
@@ -120,18 +123,28 @@ function Fiche({ id, client }: { id: string; client: ClientView }) {
               </div>
             </Carte>
           ) : (
-            <Carte titre="Fermer ce compte">
-              <p className="mb-3 mt-1 text-xs leading-relaxed text-ink-mid">
-                Le compte est archivé jusqu’à la fin de la durée légale, puis effacé.
-                Impossible tant qu’une réservation est ouverte.
-              </p>
-              <DeleteAccountButton
-                userId={client.userId}
-                nom={client.name || client.email}
-                role="client"
-                retourVers="/clients"
-              />
-            </Carte>
+            <>
+              <Carte titre={titreBlocage(client.blockedAt)}>
+                <BlocageCompte
+                  userId={client.userId}
+                  nom={client.name || client.email}
+                  bloqueLe={client.blockedAt}
+                  motif={client.blockedReason}
+                />
+              </Carte>
+              <Carte titre="Fermer ce compte">
+                <p className="mb-3 mt-1 text-xs leading-relaxed text-ink-mid">
+                  Le compte est archivé jusqu’à la fin de la durée légale, puis effacé.
+                  Impossible tant qu’une réservation est ouverte.
+                </p>
+                <DeleteAccountButton
+                  userId={client.userId}
+                  nom={client.name || client.email}
+                  role="client"
+                  retourVers="/clients"
+                />
+              </Carte>
+            </>
           )}
         </aside>
 
@@ -156,6 +169,8 @@ function Fiche({ id, client }: { id: string; client: ClientView }) {
           ) : (
             suivi.isPending && <CarteEnAttente titre="À traiter pour ce client" />
           )}
+          <Codes id={id} nom={client.name || client.email} archived={client.archived} />
+          <SessionsRegulieres userId={client.userId} archived={client.archived} />
           <Reservations userId={client.userId} />
           {o ? (
             <>

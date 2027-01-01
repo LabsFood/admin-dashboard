@@ -44,7 +44,9 @@ import {
   type PayoutPeriod,
   type PayoutView,
 } from "@/lib/api/payouts";
+import { useDebounced } from "@/lib/use-debounced";
 import { cn } from "@/lib/utils";
+import { aParis } from "@/lib/time";
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Versements aux batch cookers (« prix net », 25/11/2026).
@@ -61,7 +63,7 @@ const VIEWS: { id: PayoutView; label: string }[] = [
 ];
 
 /** « Tout », puis le mois en cours et les cinq précédents. */
-function periodOptions(now = new Date()) {
+function periodOptions(now = aParis()) {
   const out: { id: string; label: string; period: PayoutPeriod }[] = [
     { id: "all", label: "Toute période", period: {} },
   ];
@@ -80,10 +82,10 @@ function periodOptions(now = new Date()) {
 }
 
 const heure = (iso: string) =>
-  new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
 
 const dateCourte = (iso?: string | null) =>
-  iso ? new Date(iso).toLocaleDateString("fr-FR") : "—";
+  iso ? new Date(iso).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" }) : "—";
 
 export default function VoletVersements({
   chefId,
@@ -175,15 +177,6 @@ export default function VoletVersements({
 
 /* ── La recherche ──────────────────────────────────────────────────────────── */
 
-function useDebounced<T>(value: T, delay: number): T {
-  const [debounced, setDebounced] = useState(value);
-  useEffect(() => {
-    const id = setTimeout(() => setDebounced(value), delay);
-    return () => clearTimeout(id);
-  }, [value, delay]);
-  return debounced;
-}
-
 function ChefSearch({ onPick }: { onPick: (id: string) => void }) {
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
@@ -268,7 +261,7 @@ function ChefSearch({ onPick }: { onPick: (id: string) => void }) {
                 <Skeleton key={i} className="h-10 rounded-sm" />
               ))}
             </SkeletonGroup>
-          ) : hits.isError ? (
+          ) : hits.isLoadingError ? (
             <p className="px-3 py-3 text-sm text-danger">{adminErrorMessage(hits.error)}</p>
           ) : list.length === 0 ? (
             <p className="px-3 py-3 text-sm text-ink-soft">
@@ -431,7 +424,7 @@ function FicheVersements({
           <Skeleton className="h-4 w-80" />
           <Skeleton className="h-40 w-full" />
         </SkeletonGroup>
-      ) : fiche.isError ? (
+      ) : fiche.isLoadingError ? (
         <div className="py-8 text-center">
           <p className="font-display text-base font-bold text-navy">Fiche indisponible</p>
           <p className="mt-1 text-sm text-ink-soft">{adminErrorMessage(fiche.error)}</p>

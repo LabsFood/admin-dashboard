@@ -35,7 +35,7 @@ const rang = (field: string) => {
  * relus (cahier du 23/12).
  */
 export const allergenesCalcules = (meal: { allergensVerifiedAt?: string | null; status: MealStatus }) =>
-  `Allergènes calculés d'après les ingrédients le ${new Date(meal.allergensVerifiedAt!).toLocaleDateString("fr-FR")}${
+  `Allergènes calculés d'après les ingrédients le ${new Date(meal.allergensVerifiedAt!).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })}${
     meal.status === "published" ? "" : ", à relire avant de publier"
   }`;
 

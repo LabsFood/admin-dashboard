@@ -17,6 +17,7 @@ export function formatDateLong(iso: string): string {
     day: "numeric",
     month: "long",
     year: "numeric",
+    timeZone: "Europe/Paris",
   });
 }
 
@@ -26,6 +27,7 @@ export function formatDate(iso: string): string {
     day: "numeric",
     month: "long",
     year: "numeric",
+    timeZone: "Europe/Paris",
   });
 }
 
@@ -35,6 +37,7 @@ export function formatDateShort(iso: string): string {
     day: "2-digit",
     month: "2-digit",
     year: "2-digit",
+    timeZone: "Europe/Paris",
   });
 }
 
@@ -43,6 +46,7 @@ export function formatTime(iso: string): string {
   return new Date(iso).toLocaleTimeString("fr-FR", {
     hour: "2-digit",
     minute: "2-digit",
+    timeZone: "Europe/Paris",
   });
 }
 

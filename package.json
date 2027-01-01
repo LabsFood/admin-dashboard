@@ -1,6 +1,6 @@
 {
   "name": "admin-labsfood",
-  "version": "1.6.0",
+  "version": "1.9.0",
   "private": true,
   "scripts": {
     "dev": "next dev -p 8035",
@@ -8,7 +8,9 @@
     "start": "next start",
     "lint": "eslint .",
     "prepare": "husky",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "types:api": "node scripts/types-api.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -41,12 +43,19 @@
     "eslint-config-next": "^16.5.2",
     "husky": "^9.1.7",
     "lint-staged": "^15.2.10",
+    "openapi-typescript": "^7.13.0",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^5.1.2"
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx}": [
       "eslint --fix"
     ]
+  },
+  "overrides": {
+    "@sentry/bundler-plugins": {
+      "glob": "^15.0.14"
+    }
   }
 }
