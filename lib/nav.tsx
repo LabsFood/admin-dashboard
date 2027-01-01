@@ -15,6 +15,7 @@ import {
   Settings,
   ShieldAlert,
   ShieldCheck,
+  UserCircle2,
   UserCog,
   Bot,
   Flag,
@@ -258,16 +259,26 @@ export const NAV_SECTIONS: NavSection[] = [
 
 /** Hors des groupes : la roue crantée du pied du menu y mène. */
 export const SETTINGS_ITEM: NavItem = {
+  href: "/reglages",
+  label: "Réglages du site",
+  Icon: Settings,
+  title: "Réglages du site",
+  subtitle: "Ce que le site propose, et les règles des réservations, des courses et des paiements.",
+};
+
+/** Le compte connecté et ses notifications, depuis le menu du compte en haut à droite. */
+export const ACCOUNT_ITEM: NavItem = {
   href: "/parametres",
   label: "Paramètres",
-  Icon: Settings,
+  Icon: UserCircle2,
   title: "Paramètres",
-  subtitle: "Configuration de la console et du compte.",
+  subtitle: "Votre compte et vos notifications.",
 };
 
 export const NAV_ITEMS: NavItem[] = [
   ...NAV_SECTIONS.flatMap((s) => s.items),
   SETTINGS_ITEM,
+  ACCOUNT_ITEM,
 ];
 
 export function navItemByPath(pathname: string): NavItem {

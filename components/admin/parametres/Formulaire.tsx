@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, Check, Save } from "lucide-react";
+import type { Bell } from "lucide-react";
 
 export function Section({
   title,
@@ -51,23 +51,6 @@ export function Field({
       </p>
       {children}
     </div>
-  );
-}
-
-export function SaveButton({
-  saved,
-  onClick,
-  label = "Enregistrer",
-}: {
-  saved: boolean;
-  onClick: () => void;
-  label?: string;
-}) {
-  return (
-    <button onClick={onClick} className="btn btn-primary">
-      {saved ? <Check className="h-4 w-4" /> : <Save className="h-4 w-4" />}
-      {saved ? "Enregistré" : label}
-    </button>
   );
 }
 

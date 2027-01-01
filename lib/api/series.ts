@@ -92,11 +92,12 @@ export type SeriesSetting = Schemas["BookingSeriesSettingsDto"];
 
 const REGLAGE = ["admin", "settings", "booking-series"] as const;
 
-export function useSeriesSetting() {
+export function useSeriesSetting(enabled = true) {
   const apiFetch = useApiFetch();
   return useQuery({
     queryKey: REGLAGE,
     queryFn: () => apiFetch<SeriesSetting>("/admin/settings/booking-series"),
+    enabled,
     staleTime: 5 * 60 * 1000,
   });
 }

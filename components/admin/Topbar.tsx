@@ -103,14 +103,14 @@ export default function Topbar() {
                       onClick={() => setMenuOpen(false)}
                       className="mt-1 flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-navy hover:bg-cream-soft"
                     >
-                      <UserCircle2 className="h-4 w-4 text-terra" /> Mon profil
+                      <UserCircle2 className="h-4 w-4 text-terra" /> Mon compte
                     </Link>
                     <Link
-                      href="/parametres"
+                      href="/reglages"
                       onClick={() => setMenuOpen(false)}
                       className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-navy hover:bg-cream-soft"
                     >
-                      <Settings className="h-4 w-4 text-terra" /> Paramètres
+                      <Settings className="h-4 w-4 text-terra" /> Réglages du site
                     </Link>
                     <button
                       onClick={logout}
