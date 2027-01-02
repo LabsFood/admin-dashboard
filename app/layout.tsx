@@ -30,10 +30,9 @@ const dmMono = DM_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Lab's Food — Console d'administration",
+  title: "Console admin LF",
   description:
     "Console d'administration Lab's Food : batch cooking, demandes sur-mesure, clients et site principal.",
-  icons: { icon: "/favicon.png" },
 };
 
 export const viewport: Viewport = {
