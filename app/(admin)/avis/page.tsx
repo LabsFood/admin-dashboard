@@ -43,16 +43,19 @@ const FILTRES: ReviewFilter[] = ["reported", "published", "hidden", "all"];
 function Avis() {
   // `?etat=published` : ce que la fiche d'un client ouvre directement.
   const etat = useSearchParams().get("etat") as ReviewFilter | null;
-  const [filter, setFilter] = useState<ReviewFilter>(
-    etat && FILTRES.includes(etat) ? etat : "reported",
+  const [choisi, setChoisi] = useState<ReviewFilter | null>(
+    etat && FILTRES.includes(etat) ? etat : null,
   );
+  // On ouvre sur les signalés s'il y en a, sinon sur tous : la page s'ouvrait vide (23/12).
+  const signales = useAdminReviews("reported").data?.stats.reported;
+  const filter = choisi ?? (signales === 0 ? "all" : "reported");
   const [page, setPage] = useState(1);
   const reviews = useAdminReviews(filter, page);
   const stats = reviews.data?.stats;
   const [vue, setVue] = useVue("avis");
 
   const choose = (f: ReviewFilter) => {
-    setFilter(f);
+    setChoisi(f);
     setPage(1);
   };
 
