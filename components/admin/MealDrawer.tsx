@@ -27,7 +27,7 @@ import {
   difficultyTone,
 } from "@/lib/catalog-labels";
 import { readSteps, reheatingLine, seasonsLine, storageLine } from "@/lib/recipe-fields";
-import { problemText } from "@/lib/readiness";
+import { allergenesCalcules, problemText } from "@/lib/readiness";
 import {
   useAllergens,
   useComputedDiets,
@@ -414,8 +414,8 @@ function MealRecipe({ meal }: { meal: Meal }) {
           )}
           <p className="mt-1.5 text-[12px] text-ink-soft">
             {meal.allergensVerifiedAt
-              ? `Allergènes vérifiés le ${new Date(meal.allergensVerifiedAt).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })}`
-              : "Allergènes non vérifiés : pas réservable"}
+              ? allergenesCalcules(meal)
+              : "Allergènes pas encore calculés : pas réservable"}
             {meal.recipeVersion != null && ` · version ${meal.recipeVersion}`}
           </p>
         </Block>

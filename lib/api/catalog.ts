@@ -117,6 +117,19 @@ export interface CatalogIngredientInput {
 export const isIncomplete = (i: CatalogIngredient) =>
   !i.aisle || ((i.allergens?.length ?? 0) === 0 && !i.allergensNone);
 
+/** Les régimes qu'un rayon exclut : une viande n'est ni végétarienne, ni végane, ni pescétarienne. */
+const REGIMES_EXCLUS: Record<string, readonly string[]> = {
+  boucherie: ["vegetarian", "vegan", "pescetarian"],
+  poissonnerie: ["vegetarian", "vegan"],
+};
+
+/**
+ * Les régimes notés qui contredisent le rayon (cahier du 23/12 : un haut de cuisse de poulet
+ * noté végétalien). Sans rayon, on ne sait pas : la fiche est déjà « À compléter ».
+ */
+export const regimesImpossibles = (i: Pick<CatalogIngredient, "aisle" | "diets">): string[] =>
+  i.diets.filter((d) => REGIMES_EXCLUS[i.aisle ?? ""]?.includes(d));
+
 /** Le bilan d'un report dans les recettes (§7.3). */
 export interface Propagation {
   dishes: number;

@@ -65,6 +65,10 @@ export default function MenuDrawer({
   // Plats non dépliés et bibliothèque pas encore là : on n'affiche pas « Aucun plat » à tort.
   const chargePlats = !menu?.dishes && meals.isPending;
 
+  // Un menu sans plat se publiait, et partait vide chez les batch cookers (cahier du 23/12).
+  // On compte ce que le menu porte, pas ce que la bibliothèque a pu afficher.
+  const vide = (menu?.dishes ?? menu?.dishIds)?.length === 0;
+
   const missing = menu?.dishes
     ? 0
     : (menu?.dishIds?.length ?? 0) - dishes.length;
@@ -264,7 +268,9 @@ export default function MenuDrawer({
                 <button
                   key={s}
                   onClick={() => demander(s)}
-                  disabled={update.isPending || offered}
+                  disabled={
+                    update.isPending || offered || (s === "published" && s !== menu.status && vide)
+                  }
                   className={cn(
                     "rounded-md px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50",
                     s === menu.status
@@ -276,6 +282,11 @@ export default function MenuDrawer({
                 </button>
               ))}
             </div>
+            {vide && menu.status !== "published" && (
+              <p className="mt-2 text-[12px] leading-relaxed text-[#8A6212]">
+                Ajoutez au moins un plat avant de publier ce menu.
+              </p>
+            )}
           </div>
 
           {!offered && (

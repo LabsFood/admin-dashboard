@@ -13,6 +13,7 @@ import {
   alreadyListed,
   isIncomplete,
   isTimeout,
+  regimesImpossibles,
   TIMEOUT_HINT,
   useCatalogIngredients,
   useIngredientDishes,
@@ -183,6 +184,7 @@ function PendingCard({
   const replay = useReplay();
 
   const conflict = alreadyListed(validate.error);
+  const impossibles = regimesImpossibles(item);
   const busy = validate.isPending || merge.isPending;
   const actionError = validate.error && !conflict ? validate.error : merge.error;
 
@@ -216,6 +218,11 @@ function PendingCard({
         onDone={() => setCorrecting(false)}
         onSaved={(patched) => {
           validate.reset();
+          // Toujours contradictoire : enregistré, mais pas validé. La carte dit pourquoi.
+          if (regimesImpossibles(patched.ingredient).length > 0) {
+            setCorrecting(false);
+            return;
+          }
           validate.mutate(item.id, {
             onSuccess: (write) =>
               onDone(
@@ -263,7 +270,12 @@ function PendingCard({
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button type="button" disabled={busy} onClick={doValidate} className="btn btn-sm btn-primary">
+          <button
+            type="button"
+            disabled={busy || impossibles.length > 0}
+            onClick={doValidate}
+            className="btn btn-sm btn-primary"
+          >
             {validate.isPending ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
             ) : (
@@ -288,6 +300,20 @@ function PendingCard({
           </button>
         </div>
       </div>
+
+      {impossibles.length > 0 && (
+        <p
+          role="alert"
+          className="flex items-start gap-2 rounded-md bg-danger-soft p-3 text-[13px] leading-relaxed text-danger"
+        >
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+          <span>
+            Rangé en « {refLabel(aisles.data, item.aisle ?? "")} », mais noté{" "}
+            {impossibles.map((d) => refLabel(diets.data, d).toLowerCase()).join(", ")}. Retirez ces
+            régimes avec « Corriger puis valider ».
+          </span>
+        </p>
+      )}
 
       {conflict && (
         <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-warning bg-cream-soft p-3 text-sm">

@@ -48,7 +48,6 @@ const FIELD_LABELS: Record<string, string> = {
   cookMinutes: "temps de cuisson",
   storageDays: "durée de conservation",
   stepTypes: "types d'étape",
-  country: "pays d'origine",
   category: "type de plat",
   description: "description",
   difficulty: "difficulté",
@@ -61,14 +60,25 @@ const FIELD_LABELS: Record<string, string> = {
   equipment: "matériel",
 };
 
-/** Ce que le formulaire reprend d'un brouillon. */
+/** Les champs qu'Artemis a estimés, en mots. Le pays n'en fait pas partie : estimé, il est vidé. */
+const champsEstimes = (fields: string[]) =>
+  fields.filter((f) => f !== "country").flatMap((f) => FIELD_LABELS[f] ?? []);
+
+/**
+ * Ce que le formulaire reprend d'un brouillon (cahier du 23/12).
+ *
+ * Rien n'est coché à la place de l'équipe : ni « Masqué au client » (sans valeur, l'API
+ * le coche pour un basique comme la farine), ni « Quantité fixe », ni groupe. Un pays
+ * que la recette ne donne pas reste à renseigner : Artemis l'aurait deviné.
+ */
 export function draftToMeal(draft: ImportDraft): Partial<Meal> {
   const d = draft.dish;
+  const pays = draft.estimatedFields.includes("country") ? null : d.country;
   return {
     name: d.name,
     description: d.description,
-    country: d.country && COUNTRIES.some((c) => c.code === d.country) ? d.country : null,
-    continent: regionOf(d.country),
+    country: pays && COUNTRIES.some((c) => c.code === pays) ? pays : null,
+    continent: regionOf(pays),
     category: (d.category as Meal["category"]) ?? null,
     portions: d.portions,
     prepTime: d.prepMinutes,
@@ -76,7 +86,12 @@ export function draftToMeal(draft: ImportDraft): Partial<Meal> {
     difficulty: d.difficulty,
     equipment: d.equipment,
     profiles: d.profiles ?? [],
-    ingredients: d.recipe.ingredients,
+    ingredients: d.recipe.ingredients.map((ligne) => ({
+      ...ligne,
+      group: null,
+      fixedQuantity: false,
+      hiddenFromClient: false,
+    })),
     steps: d.recipe.steps,
     storage: d.recipe.storage ?? null,
     reheating: d.recipe.reheating ?? null,
@@ -121,10 +136,13 @@ const seconds = (from?: string | null, to?: string | null) =>
  */
 export default function MealImportPanel({
   onDraft,
+  ouvert = false,
 }: {
   onDraft: (draft: ImportDraft, warnings: string[], origin: Origin) => void;
+  /** Arrivé par « Importer plusieurs recettes » : la fenêtre est déjà ouverte. */
+  ouvert?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(ouvert);
   return (
     <section className="card flex flex-wrap items-center gap-3 p-4" aria-label="Importer une recette via Artemis">
       <Sparkles className="h-4 w-4 shrink-0 text-teal" aria-hidden />
@@ -340,7 +358,7 @@ function ImportDialog({
       >
         <div className="flex items-start justify-between gap-3">
           <h2 id="import-dialog-title" className="font-display text-lg font-bold text-navy">
-            Importer une recette via Artemis
+            Importer des recettes via Artemis
           </h2>
           <button
             type="button"
@@ -355,8 +373,9 @@ function ImportDialog({
         {phase === "source" ? (
           <div className="mt-4 space-y-3">
             <p className="text-sm text-ink-mid">
-              Choisissez la source. Rien n&apos;est enregistré : le formulaire se remplit et vous
-              relisez avant de créer.
+              Choisissez la source : un texte ou un PDF peut contenir plusieurs recettes. Une seule
+              remplit le formulaire, que vous relisez avant de créer. Plusieurs : vous cochez
+              celles à garder, elles sont enregistrées en brouillon.
             </p>
             <FilterTabs options={SOURCES} value={source} onChange={setSource} />
             {source === "file" && (
@@ -731,7 +750,7 @@ function buildSteps({
 
     // 5. Ce qui a été estimé ou soupçonné : à relire.
     const estimated = [
-      ...new Set(data.drafts.flatMap((d) => d.estimatedFields).map((f) => FIELD_LABELS[f]).filter(Boolean)),
+      ...new Set(champsEstimes(data.drafts.flatMap((d) => d.estimatedFields))),
     ];
     const allergens = [...new Set(data.drafts.flatMap((d) => d.suspectedAllergens))];
     const notes = [...data.warnings, ...data.drafts.flatMap((d) => d.warnings)];
@@ -786,9 +805,7 @@ export function ImportReviewNote({
   const allergens = useAllergens();
   const label = (code: string) =>
     allergens.data.find((a) => a.code === code)?.label ?? code;
-  const estimated = draft.estimatedFields
-    .map((f) => FIELD_LABELS[f])
-    .filter((f): f is string => Boolean(f));
+  const estimated = champsEstimes(draft.estimatedFields);
   const notes = [...warnings, ...draft.warnings];
   return (
     <section
@@ -803,6 +820,9 @@ export function ImportReviewNote({
           {draft.linked > 1 ? "s" : ""} à la liste commune
           {draft.toVerify > 0 && <>, {draft.toVerify} à vérifier</>}.
           {estimated.length > 0 && <> Estimé : {estimated.join(", ")}.</>}
+          {draft.estimatedFields.includes("country") && (
+            <> Pays et région à renseigner : la recette ne les donne pas.</>
+          )}
         </p>
         {draft.suspectedAllergens.length > 0 && (
           <p className="text-ink-mid">

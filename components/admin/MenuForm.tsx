@@ -241,10 +241,12 @@ export default function MenuForm({ menu }: { menu?: LabsFoodMenu }) {
     }
   }
 
+  // Publier un menu vide le proposait aux batch cookers sans aucun plat (cahier du 23/12).
+  const publieVide = publieIci && picked.length === 0;
   const ready =
     effectiveMode === "semaine"
       ? weekNumber >= 1 && weekNumber <= 53 && year > 2000
-      : title.trim().length > 0;
+      : title.trim().length > 0 && !publieVide;
 
   return (
     <form onSubmit={onSubmit} className="space-y-6">
@@ -705,6 +707,11 @@ export default function MenuForm({ menu }: { menu?: LabsFoodMenu }) {
                       ? "Un brouillon reste dans la console."
                       : "Archivé : plus proposé, toujours lisible."}
                 </p>
+                {publieVide && (
+                  <p role="alert" className="mt-2 text-[12px] leading-relaxed text-danger">
+                    Ajoutez au moins un plat, ou gardez ce menu en brouillon.
+                  </p>
+                )}
               </div>
             </section>
           ) : (
@@ -744,8 +751,8 @@ export default function MenuForm({ menu }: { menu?: LabsFoodMenu }) {
                 )}
               </p>
               <p className="text-[12px] leading-relaxed text-ink-soft">
-                Une semaine se crée mais ne se modifie pas. Pour en corriger une,
-                composez-la de nouveau.
+                Pour corriger ou supprimer une semaine déjà créée, ouvrez-la dans l&apos;onglet
+                Semaines de Plats et menus.
               </p>
             </section>
           )}
